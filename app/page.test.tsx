@@ -7,6 +7,8 @@ const PREVIEWED_PAGES = [
   { label: 'スコア＆メッセージ', href: '/obs-overlay' },
   { label: 'バーンダウンチャート', href: '/burndown-overlay' },
   { label: '字幕', href: '/caption-overlay' },
+  { label: 'フォロワーゲージ', href: '/follower-gauge-overlay' },
+  { label: 'フォロワーゲージ 縦型配信用', href: '/follower-gauge-overlay/vertical' },
   { label: 'サイドパネル', href: '/side-panel-overlay' },
   { label: 'サイドパネル 縦型配信用', href: '/side-panel-overlay/vertical' },
   { label: '実況テロップ', href: '/telop-overlay' },
