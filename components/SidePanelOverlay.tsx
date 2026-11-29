@@ -12,11 +12,9 @@ import {
     FULL_HEIGHT_SLOTS,
     SidePanelSettings,
     SidePanelSlot,
-    VERTICAL_GAUGE_WIDTH,
     VERTICAL_PANEL_HEIGHT,
     VERTICAL_PANEL_PADDING,
     VERTICAL_PANEL_WIDTH,
-    getFollowerProgress,
     pickRotationSlot,
     verticalSlotArea,
     verticalSlotScale,
@@ -25,29 +23,26 @@ import {
 import BossRanking from './BossRanking';
 import BurndownChart from './BurndownChart';
 import ChallengeList from './ChallengeList';
-import InkTankGauge from './InkTankGauge';
 import SalmonSchedule from './SalmonSchedule';
 import SalmonStats from './SalmonStats';
 import WeaponCard from './WeaponCard';
-
-import type {TwitchData} from '../app/api/twitch/route';
 
 const POLLING_INTERVAL = 2000; // 2秒
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 interface SidePanelOverlayProps {
-    // side: 配信画面右側（250x584）の縦並び。vertical: 縦型配信（1080x1920）の上部の横長の枠（990x440）に横並び
+    // side: 配信画面右側（250x440。上に置くフォロワーゲージの下）の縦並び。vertical: 縦型配信（1080x1920）の上部の横長の枠（990x440）に横並び
     layout: 'side' | 'vertical';
 }
 
 /**
- * サイドパネル。フォロワーゲージと、コントロールパネルで選んだスロットを表示する（設定はどちらのレイアウトも共通）。
+ * サイドパネル。コントロールパネルで選んだスロットを表示する（設定はどちらのレイアウトも共通）。
+ * フォロワーゲージは Twitch 以外の配信（TikTok など）で外せるように、別のオーバーレイ（FollowerGaugeOverlay）にしている
  */
 const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
     const [settings, setSettings] = useState<SidePanelSettings | null>(null);
     const [salmon, setSalmon] = useState<SalmonSummary | null>(null);
     const [streamData, setStreamData] = useState<StreamData | null>(null);
-    const [twitch, setTwitch] = useState<TwitchData | null>(null);
     const [schedule, setSchedule] = useState<SalmonScheduleData | null>(null);
     const [weaponCard, setWeaponCard] = useState<WeaponCardData | null>(null);
     // スケジュールの開催中の判定と残り時間に使う現在時刻（ポーリングのたびに更新する）
@@ -57,11 +52,10 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
 
     const fetchData = useCallback(async () => {
         // 1つの API が落ちていても、他のスロットは表示し続ける
-        const [settingsRes, salmonRes, streamRes, twitchRes, scheduleRes, weaponCardRes] = await Promise.allSettled([
+        const [settingsRes, salmonRes, streamRes, scheduleRes, weaponCardRes] = await Promise.allSettled([
             axios.get<SidePanelSettings>('/api/side-panel', {headers: NO_CACHE_HEADERS}),
             axios.get<SalmonSummary>('/api/salmon', {headers: NO_CACHE_HEADERS}),
             axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE_HEADERS}),
-            axios.get<TwitchData>('/api/twitch', {headers: NO_CACHE_HEADERS}),
             // 外部 API への問い合わせはサーバー側で5分ごとにまとめている
             axios.get<SalmonScheduleData>('/api/salmon-schedule', {headers: NO_CACHE_HEADERS}),
             axios.get<WeaponCardData>('/api/weapon-card', {headers: NO_CACHE_HEADERS}),
@@ -70,7 +64,6 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
         if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value.data);
         if (salmonRes.status === 'fulfilled') setSalmon(salmonRes.value.data);
         if (streamRes.status === 'fulfilled') setStreamData(streamRes.value.data);
-        if (twitchRes.status === 'fulfilled') setTwitch(twitchRes.value.data);
         if (scheduleRes.status === 'fulfilled') setSchedule(scheduleRes.value.data);
         if (weaponCardRes.status === 'fulfilled') setWeaponCard(weaponCardRes.value.data);
     }, []);
@@ -95,7 +88,7 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
         return () => clearInterval(timer);
     }, [rotationKey, rotateSeconds]);
 
-    if (!settings) return layout === 'side' ? <div className="w-[250px] h-[584px]"/> : <div style={{width: VERTICAL_PANEL_WIDTH, height: VERTICAL_PANEL_HEIGHT}}/>;
+    if (!settings) return layout === 'side' ? <div className="w-[250px] h-[440px]"/> : <div style={{width: VERTICAL_PANEL_WIDTH, height: VERTICAL_PANEL_HEIGHT}}/>;
 
     // 何も表示しないスロットはローテーションで飛ばす（renderSlot が null を返す条件と合わせる）
     const canShow = (slot: SidePanelSlot) => {
@@ -116,8 +109,6 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
         }
     };
     const rotationSlot = pickRotationSlot(settings, rotationIndex, canShow);
-    // Twitch 連携スクリプトが未起動、または目標が無いときはゲージを出さない
-    const followerProgress = twitch && getFollowerProgress(twitch, settings.followerGoal);
 
     const renderSlot = (slot: SidePanelSlot) => {
         switch (slot) {
@@ -138,14 +129,11 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
     };
 
     const fontFamily = streamData?.fontFamily || 'sans-serif';
-    const gauge = followerProgress && twitch && (
-        <InkTankGauge current={followerProgress.current} target={followerProgress.target} lastFollowAt={twitch.lastFollowAt}/>
-    );
 
     if (layout === 'vertical') {
         // カードはサイドパネルの幅（250px）前提なので、枠に収まる倍率で拡大する。CSS の zoom ではなく、拡大前の大きさの領域を transform で拡大する
-        const area = verticalSlotArea(Boolean(gauge));
-        const scale = verticalSlotScale(settings, Boolean(gauge), canShow);
+        const area = verticalSlotArea();
+        const scale = verticalSlotScale(settings, canShow);
         return (
             <div
                 className="relative overflow-hidden flex items-center"
@@ -158,9 +146,7 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
                     fontFamily,
                 }}
             >
-                {/* 左: フォロワーゲージ（泡と花火はパネル全体を覆う） */}
-                {gauge && <div className="shrink-0" style={{width: VERTICAL_GAUGE_WIDTH}}>{gauge}</div>}
-                {/* 右: 固定枠を左から順に並べ、最後の列でローテーション枠を1つずつ切り替える */}
+                {/* 固定枠を左から順に並べ、最後の列でローテーション枠を1つずつ切り替える */}
                 <div className="relative shrink-0" style={{width: area.width, height: area.height}}>
                     <div
                         className="absolute left-0 top-0 flex items-center justify-center gap-3"
@@ -208,12 +194,10 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
     return (
         <div
             // 左右に少し余白を取り、配信画面の枠にぴったり付かないようにする（カードは max-w-full で縮む）
-            className="relative overflow-hidden w-[250px] h-[584px] flex flex-col px-2"
+            className="relative overflow-hidden w-[250px] h-[440px] flex flex-col px-2"
             style={{backgroundColor: 'transparent', fontFamily}}
         >
-            {/* 上段: フォロワーゲージ（泡と花火はパネル全体を覆う） */}
-            {gauge}
-            {/* 下段: 固定枠を上から順に並べ、その下の残りのスペースでローテーション枠を1つずつ切り替える */}
+            {/* 固定枠を上から順に並べ、その下の残りのスペースでローテーション枠を1つずつ切り替える */}
             <div className="relative flex-1 min-h-0 flex flex-col items-center gap-3" data-testid="side-panel-slot">
                 {settings.fixedSlots.map((slot) => (
                     <div

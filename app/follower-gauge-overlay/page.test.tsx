@@ -1,0 +1,91 @@
+import { render, screen } from '@testing-library/react';
+import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getDefaultSidePanelSettings, SidePanelSettings } from '../../lib/sidePanelTypes';
+import { getInitialStreamData } from '../api/stream-data/route';
+
+import FollowerGaugeOverlayPage from './page';
+import VerticalFollowerGaugeOverlayPage from './vertical/page';
+
+vi.mock('../../components/InkTankGauge', () => ({
+  default: ({ current, target }: { current: number; target: number }) => <div data-testid="InkTankGauge">{current} / {target}</div>,
+}));
+
+vi.mock('axios');
+const mockedAxios = vi.mocked(axios);
+
+const noTwitch = { followerTotal: null, goal: null, lastFollowAt: null, updatedAt: null, revision: 0 };
+const twitch = { ...noTwitch, followerTotal: 10, updatedAt: 1, revision: 1 };
+
+const mockApis = (settings: SidePanelSettings, twitchData: object = noTwitch, failing: string[] = []) => {
+  mockedAxios.get.mockImplementation(async (url: string) => {
+    if (failing.includes(url)) throw new Error('500');
+    if (url === '/api/side-panel') return { data: settings, status: 200 };
+    if (url === '/api/stream-data') return { data: getInitialStreamData(), status: 200 };
+    if (url === '/api/twitch') return { data: twitchData, status: 200 };
+    throw new Error(`unexpected ${url}`);
+  });
+};
+
+// 何も出さないことを確かめる前に、すべての問い合わせが終わるのを待つ
+const settled = () => vi.waitFor(() => expect(mockedAxios.get).toHaveBeenCalledTimes(3)).then(() => new Promise((r) => setTimeout(r, 0)));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('FollowerGaugeOverlayPage', () => {
+  it('fits above the side panel', () => {
+    mockedAxios.get.mockReturnValue(new Promise(() => {}));
+    const { container } = render(<FollowerGaugeOverlayPage />);
+    expect(container.firstChild).toHaveStyle({ width: '250px', height: '144px' });
+  });
+
+  it('shows the Twitch follower goal', async () => {
+    mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 }, { ...twitch, goal: { current: 12, target: 30 } });
+    render(<FollowerGaugeOverlayPage />);
+
+    expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('12 / 30');
+  });
+
+  it('uses the manual goal when Twitch has no follower goal', async () => {
+    mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 }, twitch);
+    render(<FollowerGaugeOverlayPage />);
+
+    expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('10 / 50');
+  });
+
+  it('shows the Twitch follower goal even when the settings cannot be fetched', async () => {
+    mockApis(getDefaultSidePanelSettings(), { ...twitch, goal: { current: 12, target: 30 } }, ['/api/side-panel']);
+    render(<FollowerGaugeOverlayPage />);
+
+    expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('12 / 30');
+  });
+
+  it('is hidden without any goal', async () => {
+    mockApis(getDefaultSidePanelSettings(), twitch);
+    render(<FollowerGaugeOverlayPage />);
+
+    await settled();
+    expect(screen.queryByTestId('InkTankGauge')).not.toBeInTheDocument();
+  });
+
+  it('is hidden while the Twitch script is not running', async () => {
+    mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 });
+    render(<FollowerGaugeOverlayPage />);
+
+    await settled();
+    expect(screen.queryByTestId('InkTankGauge')).not.toBeInTheDocument();
+  });
+});
+
+describe('VerticalFollowerGaugeOverlayPage', () => {
+  it('fits the column next to the vertical side panel', async () => {
+    mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 }, twitch);
+    const { container } = render(<VerticalFollowerGaugeOverlayPage />);
+
+    expect(container.firstChild).toHaveStyle({ width: '260px', height: '440px' });
+    expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('10 / 50');
+  });
+});

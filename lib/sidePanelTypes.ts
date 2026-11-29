@@ -147,7 +147,7 @@ export function getFollowerProgress(
 
 // ---- 下段の高さの目安（コントロールパネルの警告用） ----
 
-// フォロワーゲージを表示しているときの下段の高さ（584px からゲージ分を引いたもの）
+// サイドパネル（横長）の高さ。フォロワーゲージは別のオーバーレイ（/follower-gauge-overlay、250x144）にしたので、その下に置く
 export const SLOT_AREA_HEIGHT = 440;
 const SLOT_GAP = 12;
 
@@ -183,18 +183,16 @@ export function exceedsSlotArea(settings: Pick<SidePanelSettings, 'fixedSlots' |
 
 export const VERTICAL_PANEL_WIDTH = 990;
 export const VERTICAL_PANEL_HEIGHT = 440;
-// 枠の端に付かないようにする余白と、左に置くフォロワーゲージの列の幅
+// 枠の端に付かないようにする余白
 export const VERTICAL_PANEL_PADDING = 16;
-export const VERTICAL_GAUGE_WIDTH = 260; // 5 桁の「12,345 / 50,000」が 1 行に収まる幅
 // スロットのカードの幅（サイドパネルの幅）と、拡大の上限（スロットが少ないときに大きくなりすぎないように）
 const SLOT_WIDTH = 250;
 const MAX_VERTICAL_SCALE = 1.5;
 
-/** 縦型レイアウトでスロットを並べる領域の大きさ（px）。ゲージを出すときはその分だけ狭い */
-export function verticalSlotArea(gaugeShown: boolean): {width: number; height: number} {
-    const width = VERTICAL_PANEL_WIDTH - VERTICAL_PANEL_PADDING * 2;
+/** 縦型レイアウトでスロットを並べる領域の大きさ（px） */
+export function verticalSlotArea(): {width: number; height: number} {
     return {
-        width: gaugeShown ? width - VERTICAL_GAUGE_WIDTH - SLOT_GAP : width,
+        width: VERTICAL_PANEL_WIDTH - VERTICAL_PANEL_PADDING * 2,
         height: VERTICAL_PANEL_HEIGHT - VERTICAL_PANEL_PADDING * 2,
     };
 }
@@ -206,7 +204,6 @@ export function verticalSlotArea(gaugeShown: boolean): {width: number; height: n
  */
 export function verticalSlotScale(
     settings: Pick<SidePanelSettings, 'fixedSlots' | 'rotationSlots' | 'challenges'>,
-    gaugeShown: boolean,
     canShow: (slot: SidePanelSlot) => boolean = () => true,
 ): number {
     const heights = (slots: SidePanelSlot[]) => slots.filter(canShow).map((slot) => estimateSlotHeight(slot, settings.challenges.length)).filter((h) => h > 0);
@@ -214,7 +211,7 @@ export function verticalSlotScale(
     const rotation = Math.max(0, ...heights(settings.rotationSlots));
     const columns = rotation > 0 ? [...fixed, rotation] : fixed;
     if (columns.length === 0) return 1;
-    const area = verticalSlotArea(gaugeShown);
+    const area = verticalSlotArea();
     const width = SLOT_WIDTH * columns.length + SLOT_GAP * (columns.length - 1);
     return Math.min(MAX_VERTICAL_SCALE, area.width / width, area.height / Math.max(...columns));
 }

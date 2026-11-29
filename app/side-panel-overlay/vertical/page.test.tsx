@@ -22,9 +22,6 @@ vi.mock('motion/react', () => ({
 vi.mock('../../../components/SalmonStats', () => ({
   default: ({ totals }: { totals: { goldenEggs: number } }) => <div data-testid="SalmonStats">金イクラ {totals.goldenEggs}</div>,
 }));
-vi.mock('../../../components/InkTankGauge', () => ({
-  default: ({ current, target }: { current: number; target: number }) => <div data-testid="InkTankGauge">{current} / {target}</div>,
-}));
 vi.mock('../../../components/SalmonSchedule', () => ({
   default: ({ schedule }: { schedule: { stage: { name: string } } | null }) => (
     <div data-testid="SalmonSchedule">{schedule ? schedule.stage.name : 'none'}</div>
@@ -53,20 +50,17 @@ const salmonSummary = {
   bossRanking: { lastJob: [], session: [] },
 };
 
-const noTwitch = { followerTotal: null, goal: null, lastFollowAt: null, updatedAt: null, revision: 0 };
-
 const scheduleData = (stage: string) => ({
   entries: [{ kind: 'regular', startTime: Date.now() - 60_000, endTime: Date.now() + 60 * 60_000, stage: { name: stage, image: '' }, weapons: [] }],
   fetchedAt: Date.now(),
 });
 
-const mockApis = (settings: SidePanelSettings, failing: string[] = [], twitch: object = noTwitch, schedule: object = scheduleData('アラマキ砦')) => {
+const mockApis = (settings: SidePanelSettings, failing: string[] = [], schedule: object = scheduleData('アラマキ砦')) => {
   mockedAxios.get.mockImplementation(async (url: string) => {
     if (failing.includes(url)) throw new Error('500');
     if (url === '/api/side-panel') return { data: settings, status: 200 };
     if (url === '/api/salmon') return { data: salmonSummary, status: 200 };
     if (url === '/api/stream-data') return { data: getInitialStreamData(), status: 200 };
-    if (url === '/api/twitch') return { data: twitch, status: 200 };
     if (url === '/api/salmon-schedule') return { data: schedule, status: 200 };
     if (url === '/api/weapon-card') return { data: { startedAt: 0, total: 71, obtained: [{ key: 'sshooter', at: 1, source: 'job' }] }, status: 200 };
     throw new Error(`unexpected ${url}`);
@@ -95,27 +89,28 @@ afterEach(() => {
 });
 
 describe('VerticalSidePanelOverlayPage', () => {
-  const twitch = { ...noTwitch, followerTotal: 10, updatedAt: 1, revision: 1 };
-
   it('fits the frame at the top of a 1080x1920 canvas', () => {
     mockedAxios.get.mockReturnValue(new Promise(() => {}));
     const { container } = render(<VerticalSidePanelOverlayPage />);
     expect(container.firstChild).toHaveStyle({ width: '990px', height: '440px' });
   });
 
-  it('shows the gauge and the fixed slots side by side with the rotation slot last', async () => {
-    mockApis(
-      { ...rotating, fixedSlots: ['schedule', 'salmon'], rotationSlots: ['weaponCard', 'burndown'], followerGoal: 50 },
-      [],
-      twitch,
-    );
+  it('shows the fixed slots side by side across the frame with the rotation slot last', async () => {
+    mockApis({ ...rotating, fixedSlots: ['schedule', 'salmon'], rotationSlots: ['weaponCard', 'burndown'], followerGoal: 50 });
     render(<VerticalSidePanelOverlayPage />);
 
-    expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('10 / 50');
     expect(await screen.findByTestId('WeaponCard')).toBeInTheDocument();
+    // フォロワーゲージは別のオーバーレイ（/follower-gauge-overlay/vertical）
+    expect(screen.queryByTestId('ink-tank-gauge')).not.toBeInTheDocument();
     expect(fixedSlots()).toEqual(['schedule', 'salmon']);
     expect(rotationSlot()).toBe('weaponCard');
-    // 3 列とゲージを横に並べるので、カードは縮める
+  });
+
+  it('shrinks the cards to fit four columns', async () => {
+    mockApis({ ...rotating, fixedSlots: ['schedule', 'salmon', 'weaponCard'], rotationSlots: ['burndown'] });
+    render(<VerticalSidePanelOverlayPage />);
+
+    expect(await screen.findByTestId('WeaponCard')).toBeInTheDocument();
     expect(Number(screen.getByTestId('side-panel-slot').getAttribute('data-scale'))).toBeLessThan(1);
   });
 

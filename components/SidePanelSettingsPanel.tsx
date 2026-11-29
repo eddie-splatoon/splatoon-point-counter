@@ -117,7 +117,7 @@ const SidePanelForm: React.FC<{settings: SidePanelSettings; update: SidePanelSet
             </Typography>
             {overflows && (
                 <Alert severity="warning" sx={{mt: 2}}>
-                    固定枠とローテーション枠を合わせると、サイドパネル下段（約 {SLOT_AREA_HEIGHT}px）に収まらず、下が見切れる可能性があります。固定枠を減らすか、ローテーション枠に移してください（高さは目安です）。
+                    固定枠とローテーション枠を合わせると、サイドパネル（約 {SLOT_AREA_HEIGHT}px）に収まらず、下が見切れる可能性があります。固定枠を減らすか、ローテーション枠に移してください（高さは目安です）。
                 </Alert>
             )}
 
@@ -144,7 +144,7 @@ const SidePanelForm: React.FC<{settings: SidePanelSettings; update: SidePanelSet
                 />
             </Box>
             <Typography variant="caption" sx={{display: 'block', mt: 2}}>
-                フォロワーのゲージは Twitch 連携（<code>pnpm twitch</code>）を起動しているときだけ出ます。Twitch でフォロワー目標を設定していればそちらを優先します。
+                フォロワーのゲージは別のオーバーレイ（<code>/follower-gauge-overlay</code>）です。Twitch 以外の配信では OBS に置かなければ出ません。Twitch 連携（<code>pnpm twitch</code>）を起動しているときだけ出ます。Twitch でフォロワー目標を設定していればそちらを優先します。
             </Typography>
         </>
     );

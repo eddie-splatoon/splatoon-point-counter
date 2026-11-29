@@ -22,9 +22,6 @@ vi.mock('motion/react', () => ({
 vi.mock('../../components/SalmonStats', () => ({
   default: ({ totals }: { totals: { goldenEggs: number } }) => <div data-testid="SalmonStats">金イクラ {totals.goldenEggs}</div>,
 }));
-vi.mock('../../components/InkTankGauge', () => ({
-  default: ({ current, target }: { current: number; target: number }) => <div data-testid="InkTankGauge">{current} / {target}</div>,
-}));
 vi.mock('../../components/SalmonSchedule', () => ({
   default: ({ schedule }: { schedule: { stage: { name: string } } | null }) => (
     <div data-testid="SalmonSchedule">{schedule ? schedule.stage.name : 'none'}</div>
@@ -58,22 +55,19 @@ const salmonSummary = {
 // オオモノの数はイカリング3から取り込んだバイトにしか無い（手入力だけの日は空）
 const salmonWithoutBosses = { ...salmonSummary, bossRanking: { lastJob: [], session: [] } };
 
-const noTwitch = { followerTotal: null, goal: null, lastFollowAt: null, updatedAt: null, revision: 0 };
-
 const scheduleData = (stage: string) => ({
   entries: [{ kind: 'regular', startTime: Date.now() - 60_000, endTime: Date.now() + 60 * 60_000, stage: { name: stage, image: '' }, weapons: [] }],
   fetchedAt: Date.now(),
 });
 
 const mockApis = (
-  settings: SidePanelSettings, failing: string[] = [], twitch: object = noTwitch, schedule: object = scheduleData('アラマキ砦'), salmon: object = salmonSummary,
+  settings: SidePanelSettings, failing: string[] = [], schedule: object = scheduleData('アラマキ砦'), salmon: object = salmonSummary,
 ) => {
   mockedAxios.get.mockImplementation(async (url: string) => {
     if (failing.includes(url)) throw new Error('500');
     if (url === '/api/side-panel') return { data: settings, status: 200 };
     if (url === '/api/salmon') return { data: salmon, status: 200 };
     if (url === '/api/stream-data') return { data: getInitialStreamData(), status: 200 };
-    if (url === '/api/twitch') return { data: twitch, status: 200 };
     if (url === '/api/salmon-schedule') return { data: schedule, status: 200 };
     if (url === '/api/weapon-card') return { data: { startedAt: 0, total: 71, obtained: [{ key: 'sshooter', at: 1, source: 'job' }] }, status: 200 };
     throw new Error(`unexpected ${url}`);
@@ -147,7 +141,7 @@ describe('SidePanelOverlayPage', () => {
   });
 
   it('skips the boss ranking until a boss is recorded today', async () => {
-    mockApis({ ...rotating, rotationSlots: ['salmon', 'bossRanking', 'weaponCard'] }, [], noTwitch, scheduleData('アラマキ砦'), salmonWithoutBosses);
+    mockApis({ ...rotating, rotationSlots: ['salmon', 'bossRanking', 'weaponCard'] }, [], scheduleData('アラマキ砦'), salmonWithoutBosses);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<SidePanelOverlayPage />);
     await waitFor(() => expect(rotationSlot()).toBe('salmon'));
@@ -317,37 +311,13 @@ describe('SidePanelOverlayPage', () => {
     expect(await screen.findByTestId('SalmonStats')).toBeInTheDocument();
   });
 
-  describe('follower gauge', () => {
-    const twitch = { ...noTwitch, followerTotal: 10, updatedAt: 1, revision: 1 };
+  it('does not show the follower gauge, which is a separate overlay', async () => {
+    mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 });
+    const { container } = render(<SidePanelOverlayPage />);
 
-    it('shows the Twitch follower goal', async () => {
-      mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 }, [], { ...twitch, goal: { current: 12, target: 30 } });
-      render(<SidePanelOverlayPage />);
-
-      expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('12 / 30');
-    });
-
-    it('uses the manual goal when Twitch has no follower goal', async () => {
-      mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 }, [], twitch);
-      render(<SidePanelOverlayPage />);
-
-      expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('10 / 50');
-    });
-
-    it('is hidden without any goal', async () => {
-      mockApis(getDefaultSidePanelSettings(), [], twitch);
-      render(<SidePanelOverlayPage />);
-
-      await screen.findByTestId('SalmonStats');
-      expect(screen.queryByTestId('InkTankGauge')).not.toBeInTheDocument();
-    });
-
-    it('is hidden while the Twitch script is not running', async () => {
-      mockApis({ ...getDefaultSidePanelSettings(), followerGoal: 50 });
-      render(<SidePanelOverlayPage />);
-
-      await screen.findByTestId('SalmonStats');
-      expect(screen.queryByTestId('InkTankGauge')).not.toBeInTheDocument();
-    });
+    await screen.findByTestId('SalmonStats');
+    expect(screen.queryByTestId('ink-tank-gauge')).not.toBeInTheDocument();
+    expect(mockedAxios.get).not.toHaveBeenCalledWith('/api/twitch', expect.anything());
+    expect(container.firstChild).toHaveClass('h-[440px]');
   });
 });
