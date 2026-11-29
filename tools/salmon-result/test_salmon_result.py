@@ -783,6 +783,18 @@ def test_read_waves_keeps_the_column_width_when_a_header_is_missing(monkeypatch)
     assert max(right - left for left, _, right, _ in crops) == pytest.approx(column)
 
 
+@pytest.mark.parametrize("text", ["EX-WAVE", "EXWAVE", "EK-WAVE", "EXーWAVE", "ex-wave"])
+def test_wave_headers_reads_misread_ex_wave(text):
+    """2 倍の全体の OCR で「EX-WAVE」を「EK-WAVE」と読むことがある（オカシラが無かったことにしない）"""
+    boxes = [Box("WAVE 3", 0.56, 0.4, 0.1, 0.015), Box(text, 0.78, 0.4, 0.1, 0.015)]
+    assert [wave for wave, _ in s.wave_headers(boxes)] == [3, s.EX_WAVE]
+
+
+def test_wave_headers_ignores_other_texts():
+    boxes = [Box(text, 0.5, 0.4, 0.1, 0.015) for text in ("WAVE", "NEXT-WAVE", "WAVE 12", "GJ!")]
+    assert s.wave_headers(boxes) == []
+
+
 class FakeApi:
     def __init__(self, recorded, celebrated=False):
         self.recorded_played_at = recorded
