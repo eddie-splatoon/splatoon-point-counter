@@ -1007,7 +1007,8 @@ def read_header(image, boxes: list[Box], ocr_fn=ocr) -> dict:
     }
 
 
-WAVE_HEADER_PATTERN = re.compile(r"^(EX-?WAVE|WAVE(\d))$")
+# EX-WAVE の「X」を「K」などと読むことがある（EK-WAVE）ので、「-WAVE」の前は英字 2 文字までなら EX-WAVE とみなす
+WAVE_HEADER_PATTERN = re.compile(r"^([A-Z]{1,2}-WAVE|EXWAVE|WAVE(\d))$")
 # EX-WAVE は WAVE 6 として送る（バイトチームコンテストの WAVE 4・5 と重ならないように。lib/salmonBosses.ts の EX_WAVE）
 EX_WAVE = 6
 # WAVE の見出しの高さの範囲（バイトチームコンテストは WAVE 4・5 が 2 段目に並ぶ）
