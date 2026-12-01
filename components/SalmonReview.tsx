@@ -43,8 +43,10 @@ interface SalmonReviewProps {
 }
 
 /** 開いたときに上から順にカードを出す（ポーリングで再生し直さないよう、初回の表示だけ） */
-const Card: React.FC<{title: string; order: number; animate: boolean; className?: string; children: React.ReactNode; testId?: string}> = (
-    {title, order, animate, className, children, testId},
+const Card: React.FC<{
+    title: string; note?: string; order: number; animate: boolean; className?: string; children: React.ReactNode; testId?: string;
+}> = (
+    {title, note, order, animate, className, children, testId},
 ) => (
     <motion.section
         className={`rounded-2xl p-5 flex flex-col min-h-0 ${className ?? ''}`}
@@ -54,7 +56,11 @@ const Card: React.FC<{title: string; order: number; animate: boolean; className?
         transition={{duration: 0.5, delay: 0.15 * order}}
         data-testid={testId}
     >
-        <h2 className="font-bold mb-3" style={{fontSize: 24, color: INK.secondary}}>{title}</h2>
+        {/* 補足は見出しの横に置く（行を足すと横長の下段がはみ出すため） */}
+        <h2 className="font-bold mb-3 flex items-baseline gap-3" style={{fontSize: 24, color: INK.secondary}}>
+            {title}
+            {note && <span className="font-normal" style={{fontSize: 16, color: INK.muted}}>{note}</span>}
+        </h2>
         {children}
     </motion.section>
 );
@@ -300,8 +306,10 @@ const SalmonReview: React.FC<SalmonReviewProps> = ({review, layout = 'landscape'
         </Card>
     );
 
+    // オオモノの欄を読めなかったバイト（取り込み中にスクロールが届かなかったなど）は数に入らないので、何件分かを添える
+    const bossNote = review.bossJobs > 0 && review.bossJobs < totals.jobs ? `${review.bossJobs} / ${totals.jobs} バイト分` : undefined;
     const bossesCard = (
-        <Card title="オオモノ討伐（自分）" order={4} animate={animate} className={`overflow-hidden ${portrait ? '' : 'flex-1'}`}>
+        <Card title="オオモノ討伐（自分）" note={bossNote} order={4} animate={animate} className={`overflow-hidden ${portrait ? '' : 'flex-1'}`}>
             {review.bosses.length > 0
                 ? <BossBars bosses={review.bosses}/>
                 : <p style={{color: INK.muted, fontSize: 18}}>イカリング3から取り込んだバイトがありません</p>}

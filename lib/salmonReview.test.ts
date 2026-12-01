@@ -65,6 +65,7 @@ describe('getSessionReview', () => {
       lastGrade: { name: 'でんせつ', point: 420 },
       waveFailures: [1, 1, 0],
       kings: { appeared: 1, defeated: 0 },
+      bossJobs: 2,
       bestJobId: first.id,
       weapons: [{ key: 'sshooter', count: 3 }, { key: 'pablo', count: 1 }],
     });
@@ -80,6 +81,16 @@ describe('getSessionReview', () => {
     addJob({ ...job, cleared: false, waveReached: 4, jobKind: 'teamContest' }, 1000);
     addJob({ ...job, cleared: false, waveReached: 2 }, 1100);
     expect(getSessionReview()!.waveFailures).toEqual([0, 1, 0, 1, 0]);
+  });
+
+  it('counts only the jobs whose bosses were read', () => {
+    startSession('', 1000);
+    addJob(job, 1100, '2026/11/10 10:00', details());
+    // オオモノの欄を読めなかったバイト（詳細はある）
+    addJob(job, 1200, '2026/11/10 10:10', details({ bosses: [] }));
+    const review = getSessionReview();
+    expect(review).toMatchObject({ detailedJobs: 2, bossJobs: 1 });
+    expect(review?.bosses.find((b) => b.boss === 'tower')?.selfKills).toBe(4);
   });
 
   it('picks the job with the most bosses I defeated, the earlier job first on a tie', () => {

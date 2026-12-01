@@ -179,6 +179,7 @@ export interface SalmonSessionReview {
     waveFailures: number[]; // WAVE ごとに失敗した数（[W1, W2, W3]。バイトチームコンテストがあれば W5 まで）
     kings: {appeared: number; defeated: number}; // オカシラ（EX-WAVE）
     bosses: BossCount[]; // 出現したオオモノすべて（自分の討伐数の多い順）
+    bossJobs: number; // オオモノごとの数があるバイトの数（bosses はこのバイトだけの合計。オオモノの欄を読めなかったバイトは入らない）
     bestJobId: number | null; // 金イクラがいちばん多いバイト
     bestBossJobId: number | null; // 自分のオオモノ討伐数がいちばん多いバイト（同数なら先のバイト。0 体だけなら null）
     teamHighScores: SalmonTeamHighScore[]; // チームの金イクラ納品数の多い順（取り込んだバイトだけ。REVIEW_HIGH_SCORE_LIMIT 件まで）

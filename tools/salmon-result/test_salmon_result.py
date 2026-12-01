@@ -656,6 +656,8 @@ def test_is_slash():
 class FakeWindow:
     def __init__(self):
         self.scrolls = []
+        self.scrolled_at = []
+        self.x, self.y, self.width, self.height = 100, 50, 400, 900
 
 
 END_OF_LIST = Box("※カッコ内の数字は自分で倒した数です", 0.25, 0.8, 0.5, 0.02)
@@ -668,9 +670,16 @@ def self_rows(kills: int) -> list[Box]:
 
 
 def fake_boss_screens(monkeypatch, screens, played_at_after=PLAYED_AT):
-    """read_bosses の画面の操作と読み取りを差し替える。screens はスクロールごとの (OCR の文字, オオモノの行)"""
+    """read_bosses の画面の操作と読み取りを差し替える。screens はスクロールごとの (OCR の文字, オオモノの行)。
+    スクロールは届いたものとする"""
     window = FakeWindow()
-    monkeypatch.setattr(s, "scroll", lambda w, pixels: w.scrolls.append(pixels))
+
+    def fake_scroll(w, pixels, at=(0.5, 0.5)):
+        w.scrolls.append(pixels)
+        w.scrolled_at.append(at)
+
+    monkeypatch.setattr(s, "scroll", fake_scroll)
+    monkeypatch.setattr(s, "scrolled", lambda before, after: True)
     monkeypatch.setattr(s, "time", type("T", (), {"sleep": staticmethod(lambda seconds: None)}))
     screens = iter(screens)
     current = {"boxes": [], "rows": {}}
@@ -694,7 +703,7 @@ def test_read_bosses_scrolls_until_the_end_of_the_list_and_back_to_the_top(monke
         ([], {"bakudan": (8, 7, 3)}),
         ([END_OF_LIST], {"hebi": (4, 3, 2)}),
     ])
-    bosses, kills = s.read_bosses(window, capture_screen, 5, PLAYED_AT, print)
+    bosses, kills = s.read_bosses(window, capture_screen, 5, PLAYED_AT, None, print)
     assert [b["boss"] for b in bosses] == ["bakudan", "hebi"]
     assert kills == 5
     assert window.scrolls == [s.BOSS_SCROLL_PIXELS, s.BOSS_SCROLL_PIXELS, s.SCROLL_TO_TOP_PIXELS]
@@ -705,7 +714,7 @@ def test_read_bosses_scrolls_until_the_end_of_the_list_and_back_to_the_top(monke
 def test_read_bosses_returns_nothing_when_the_counts_do_not_add_up(monkeypatch):
     window, capture_screen, _ = fake_boss_screens(monkeypatch, [([END_OF_LIST], {"bakudan": (8, 7, 3)})])
     logs = []
-    assert s.read_bosses(window, capture_screen, 4, PLAYED_AT, logs.append) == ([], 4)
+    assert s.read_bosses(window, capture_screen, 4, PLAYED_AT, None, logs.append) == ([], 4)
     assert "合わない" in logs[0]
     assert window.scrolls[-1] == s.SCROLL_TO_TOP_PIXELS
 
@@ -717,7 +726,7 @@ def test_read_bosses_corrects_the_self_kills_misread_on_the_detail_screen(monkey
         ([END_OF_LIST], {"hebi": (20, 20, 13)}),
     ])
     logs = []
-    bosses, kills = s.read_bosses(window, capture_screen, 35, PLAYED_AT, logs.append)
+    bosses, kills = s.read_bosses(window, capture_screen, 35, PLAYED_AT, None, logs.append)
     assert kills == 33
     assert [b["selfKills"] for b in bosses] == [20, 13]
     assert "読み直しました" in logs[0]
@@ -729,14 +738,14 @@ def test_read_bosses_does_not_correct_without_all_the_player_rows(monkeypatch):
         (self_rows(33)[1:], {"bakudan": (10, 10, 20)}),
         ([END_OF_LIST], {"hebi": (20, 20, 13)}),
     ])
-    assert s.read_bosses(window, capture_screen, 35, PLAYED_AT, lambda m: None) == ([], 35)
+    assert s.read_bosses(window, capture_screen, 35, PLAYED_AT, None, lambda m: None) == ([], 35)
 
 
 def test_read_bosses_drops_the_bosses_of_another_job(monkeypatch):
     """イカリング3の読み込みが遅れて、スクロールしている間に別のバイトに切り替わっていたら捨てる"""
     window, capture_screen, _ = fake_boss_screens(monkeypatch, [([END_OF_LIST], {"bakudan": (8, 7, 3)})], played_at_after="2026/11/10 18:31")
     logs = []
-    assert s.read_bosses(window, capture_screen, 3, PLAYED_AT, logs.append) == ([], 3)
+    assert s.read_bosses(window, capture_screen, 3, PLAYED_AT, None, logs.append) == ([], 3)
     assert "別のバイト" in logs[0]
 
 
@@ -747,7 +756,7 @@ def test_read_bosses_scrolls_back_to_the_top_when_reading_fails(monkeypatch):
         raise s.ImportError_("撮影できません")
 
     with pytest.raises(s.ImportError_):
-        s.read_bosses(window, broken, 4, PLAYED_AT, print)
+        s.read_bosses(window, broken, 4, PLAYED_AT, None, print)
     assert window.scrolls == [s.BOSS_SCROLL_PIXELS, s.SCROLL_TO_TOP_PIXELS]
 
 
@@ -755,11 +764,70 @@ def test_read_bosses_without_the_end_of_the_list_relies_on_the_total(monkeypatch
     window, capture_screen, _ = fake_boss_screens(monkeypatch, [([], {"bakudan": (8, 7, 3)})] * s.MAX_BOSS_SCROLLS)
     logs = []
     # 下の注記を読み間違えただけかもしれないので、読めた行の合計が合えば記録する
-    bosses, _ = s.read_bosses(window, capture_screen, 3, PLAYED_AT, logs.append)
+    bosses, _ = s.read_bosses(window, capture_screen, 3, PLAYED_AT, None, logs.append)
     assert [b["boss"] for b in bosses] == ["bakudan"]
     assert window.scrolls.count(s.BOSS_SCROLL_PIXELS) == s.MAX_BOSS_SCROLLS
     assert window.scrolls[-1] == s.SCROLL_TO_TOP_PIXELS
     assert "終わり" in logs[0]
+
+
+def shifted_screen(offset: int):
+    """縦にずらした縞模様（スクロールした画面の代わり）"""
+    image = Image.new("L", (40, 100))
+    image.putdata([255 if (y + offset) // 5 % 2 else 0 for y in range(100) for _ in range(40)])
+    return image.convert("RGB")
+
+
+def test_scrolled():
+    top = shifted_screen(0)
+    assert not s.scrolled(top, top.copy())
+    assert s.scrolled(top, shifted_screen(3))
+    # 上のステータスバー（時計）・下のボタンだけ変わっても、スクロールしたことにしない
+    changed = top.copy()
+    changed.paste((128, 0, 0), (0, 0, 40, 10))
+    changed.paste((128, 0, 0), (0, 90, 40, 100))
+    assert not s.scrolled(top, changed)
+
+
+def test_uncovered_scroll_point():
+    window = FakeWindow()  # x 100〜500, y 50〜950
+    assert s.uncovered_scroll_point(window, []) == (0.5, 0.5)
+    # 真ん中の帯を覆うウインドウを避ける
+    assert s.uncovered_scroll_point(window, [(0, 400, 1000, 200)]) == (0.5, 0.35)
+    # 全体を覆われていれば None
+    assert s.uncovered_scroll_point(window, [(0, 0, 2000, 2000)]) is None
+
+
+def test_read_bosses_scrolls_again_where_no_window_covers(monkeypatch):
+    """常に手前に出るウインドウがスクロールを吸ったら、重なっていない位置で送り直す"""
+    window, capture_screen, _ = fake_boss_screens(monkeypatch, [([], {}), ([END_OF_LIST], {"bakudan": (8, 7, 3)})])
+    results = iter([False, True])
+    monkeypatch.setattr(s, "scrolled", lambda before, after: next(results))
+    monkeypatch.setattr(s, "floating_windows_above", lambda w: [(0, 400, 1000, 200)])
+    bosses, _ = s.read_bosses(window, capture_screen, 3, PLAYED_AT, None, print)
+    assert [b["boss"] for b in bosses] == ["bakudan"]
+    assert window.scrolled_at == [(0.5, 0.5), (0.5, 0.35), (0.5, 0.35)]
+    assert window.scrolls[-1] == s.SCROLL_TO_TOP_PIXELS
+
+
+def test_read_bosses_gives_up_when_the_screen_does_not_scroll(monkeypatch):
+    window, capture_screen, labels = fake_boss_screens(monkeypatch, [([], {}), ([], {})])
+    monkeypatch.setattr(s, "scrolled", lambda before, after: False)
+    monkeypatch.setattr(s, "floating_windows_above", lambda w: [(0, 400, 1000, 200)])
+    logs = []
+    assert s.read_bosses(window, capture_screen, 3, PLAYED_AT, None, logs.append) == ([], 3)
+    assert s.SCROLL_BLOCKED_WARNING in logs
+    assert labels == ["bosses", "bosses"]
+    assert window.scrolls[-1] == s.SCROLL_TO_TOP_PIXELS
+
+
+def test_read_bosses_does_not_retry_at_the_same_point(monkeypatch):
+    """重なっているウインドウが見つからなければ（真ん中が空いている）、同じ位置では送り直さない"""
+    window, capture_screen, labels = fake_boss_screens(monkeypatch, [([], {})])
+    monkeypatch.setattr(s, "scrolled", lambda before, after: False)
+    monkeypatch.setattr(s, "floating_windows_above", lambda w: [])
+    assert s.read_bosses(window, capture_screen, 3, PLAYED_AT, None, lambda m: None) == ([], 3)
+    assert labels == ["bosses"]
 
 
 def test_read_file_shows_the_bosses_of_a_boss_capture(capsys):
@@ -828,7 +896,8 @@ def test_process_request_reads_the_bosses_of_new_jobs_only(monkeypatch, tmp_path
     monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: next(screens))
     read_for = []
 
-    def fake_read_bosses(window, capture_screen, self_kills, played_at, log):
+    def fake_read_bosses(window, capture_screen, self_kills, played_at, top_image, log):
+        assert top_image is not None  # スクロールできたかを比べる詳細画面
         read_for.append((self_kills, played_at))
         capture_screen("bosses")
         # 詳細画面の x26 を、オオモノの欄と合う x25 に読み直した
@@ -869,6 +938,20 @@ def test_process_request_keeps_the_details_when_reading_the_bosses_fails(monkeyp
     assert api.updates[-1]["status"] == "succeeded"
     assert api.updates[-1]["jobs"][0]["details"] == {"waves": []}
     assert any("オオモノの欄を読み取れませんでした" in m for m in logs)
+
+
+def test_process_request_tells_when_the_bosses_were_not_read(monkeypatch, tmp_path):
+    """オオモノの内訳を記録できなかったら、配信中に気づけるようテロップに添える"""
+    monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
+    monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
+    monkeypatch.setattr(s, "open_latest_job", lambda window: None)
+    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: False)
+    monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
+    monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: ({"bossKills": 26}, "2026/11/10 10:51", {"waves": []}))
+    monkeypatch.setattr(s, "read_bosses", lambda *args: ([], 26))
+    api = FakeApi(set())
+    s.process_request(1, api, {}, tmp_path, log=lambda m: None)
+    assert api.telops == [s.TELOP_SUCCEEDED + s.TELOP_BOSSES_MISSING]
 
 
 @pytest.mark.parametrize("celebrated, telops", [(False, [s.TELOP_SUCCEEDED]), (True, [])])
@@ -929,14 +1012,14 @@ def test_read_bosses_does_not_correct_a_distant_number(monkeypatch):
         (self_rows(33), {"bakudan": (10, 10, 20)}),
         ([END_OF_LIST], {"hebi": (20, 20, 13)}),
     ])
-    assert s.read_bosses(window, capture_screen, 24, PLAYED_AT, lambda m: None) == ([], 24)
+    assert s.read_bosses(window, capture_screen, 24, PLAYED_AT, None, lambda m: None) == ([], 24)
 
 
 def test_read_bosses_keeps_the_bosses_when_the_date_cannot_be_read_again(monkeypatch):
     """先頭に戻した画面の日時が読めなくても、切り替わったとは限らないので、合計が合えば記録する"""
     window, capture_screen, _ = fake_boss_screens(monkeypatch, [([END_OF_LIST], {"bakudan": (8, 7, 3)})], played_at_after=None)
     logs = []
-    bosses, _ = s.read_bosses(window, capture_screen, 3, PLAYED_AT, logs.append)
+    bosses, _ = s.read_bosses(window, capture_screen, 3, PLAYED_AT, None, logs.append)
     assert [b["boss"] for b in bosses] == ["bakudan"]
     assert "読めませんでした" in logs[0]
 

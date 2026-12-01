@@ -42,6 +42,7 @@ const EMPTY_REVIEW: Omit<SalmonSessionReview, 'session' | 'totals'> = {
     waveFailures: Array.from({length: MAX_WAVE}, () => 0),
     kings: {appeared: 0, defeated: 0},
     bosses: [],
+    bossJobs: 0,
     bestJobId: null,
     bestBossJobId: null,
     teamHighScores: [],
@@ -110,6 +111,9 @@ export function getSessionReview(sessionId?: number): SalmonSessionReview | null
         .filter((b) => salmonBossOrder(b.boss) >= 0)
         .map((b) => ({boss: b.boss, selfKills: Number(b.selfKills), teamKills: Number(b.teamKills), appearances: Number(b.appearances)}))
         .sort((a, b) => b.selfKills - a.selfKills || salmonBossOrder(a.boss) - salmonBossOrder(b.boss));
+    const bossJobs = (db.prepare(`
+        SELECT COUNT(DISTINCT b.job_id) AS n FROM salmon_job_bosses b JOIN salmon_jobs j ON j.id = b.job_id
+        WHERE j.session_id = ?`).get(session.id) as {n: number}).n;
 
     const graded = rows.filter((row) => row.grade_name !== null && row.grade_point !== null);
     // バイトチームコンテストのバイトがあれば WAVE 5 まで並べる
@@ -172,6 +176,7 @@ export function getSessionReview(sessionId?: number): SalmonSessionReview | null
         waveFailures,
         kings: {appeared: Number(detail.kingsAppeared), defeated: Number(detail.kingsDefeated)},
         bosses,
+        bossJobs: Number(bossJobs),
         bestJobId: best && best.goldenEggs > 0 ? best.id : null,
         bestBossJobId: bestBoss && bestBoss.bossKills > 0 ? bestBoss.id : null,
         teamHighScores,

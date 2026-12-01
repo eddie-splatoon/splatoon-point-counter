@@ -34,6 +34,7 @@ const review = (overrides: Partial<SalmonSessionReview> = {}): SalmonSessionRevi
   lastGrade: { name: 'でんせつ', point: 460 },
   waveFailures: [0, 1, 0],
   kings: { appeared: 2, defeated: 1 },
+  bossJobs: 4,
   bosses: [
     { boss: 'tower', selfKills: 12, teamKills: 30, appearances: 31 },
     { boss: 'mogura', selfKills: 0, teamKills: 4, appearances: 5 },
@@ -90,6 +91,15 @@ describe('SalmonReview', () => {
     const bosses = within(screen.getByTestId('review-bosses')).getAllByRole('listitem');
     expect(bosses[0]).toHaveTextContent('タワー12チーム 30 / 出現 31');
     expect(bosses[1]).toHaveTextContent('モグラ0チーム 4 / 出現 5');
+  });
+
+  it('tells how many jobs the boss counts cover when some jobs have none', () => {
+    const { rerender } = render(<SalmonReview review={review()} />);
+    expect(screen.queryByText(/バイト分/)).not.toBeInTheDocument();
+
+    // オオモノの欄を読めなかったバイトがあると、何件分の合計かを添える
+    rerender(<SalmonReview review={review({ bossJobs: 2 })} />);
+    expect(screen.getByText('2 / 4 バイト分')).toBeInTheDocument();
   });
 
   it('shows the high scores of the team golden eggs', () => {
