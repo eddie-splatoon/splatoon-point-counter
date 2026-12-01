@@ -53,6 +53,7 @@ FULL_OCR_SCALE = 2
 CELL_OCR_SCALE = 4
 HEADER_OCR_SCALES = (3, 4)  # 見出しの「Clear!!」は倍率によって読めたり読めなかったりする
 TELOP_SUCCEEDED = "リザルトを記録しました"
+TELOP_BOSSES_MISSING = "（オオモノの内訳は読めませんでした）"
 TELOP_FAILED = "リザルトを取り込めませんでした"
 
 
@@ -401,11 +402,12 @@ def tap(window: Window, rx: float, ry: float) -> None:
         time.sleep(0.05)
 
 
-def scroll(window: Window, pixels: int) -> None:
-    """負の値で下へ（ページの続きを表示する方向へ）スクロールする"""
+def scroll(window: Window, pixels: int, at: tuple[float, float] = (0.5, 0.5)) -> None:
+    """負の値で下へ（ページの続きを表示する方向へ）スクロールする。at はウインドウに対する相対位置。
+    スクロールはカーソルの下のウインドウに届くので、常に手前に出るウインドウが重なっているとそちらに吸われる"""
     import Quartz
 
-    point = Quartz.CGPointMake(window.x + window.width / 2, window.y + window.height / 2)
+    point = Quartz.CGPointMake(window.x + at[0] * window.width, window.y + at[1] * window.height)
     steps = 10
     with _FocusRestorer():
         _post_mouse(Quartz.kCGEventMouseMoved, point)
@@ -1238,6 +1240,34 @@ def read_result(image, refs: dict, special_refs: dict, log=print) -> tuple[dict,
     return job, played_at, details
 
 
+def floating_windows_above(window: Window) -> list[tuple[float, float, float, float]]:
+    """ミラーリングより手前にある、常に手前に出るウインドウ（OBS のプロジェクター・ピクチャ・イン・ピクチャなど）の矩形。
+    ふつうのウインドウはミラーリングを前面にすれば後ろに回るので数えない"""
+    import Quartz
+
+    windows = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenAboveWindow, window.window_id) or []
+    rects = []
+    for info in windows:
+        if info.get(Quartz.kCGWindowLayer, 0) <= 0 or info.get(Quartz.kCGWindowAlpha, 1) <= 0:
+            continue
+        bounds = info[Quartz.kCGWindowBounds]
+        rects.append((bounds["X"], bounds["Y"], bounds["Width"], bounds["Height"]))
+    return rects
+
+
+# スクロールを送る位置の候補（ウインドウに対する相対位置）。上のタイトル・下のボタンを避けた内容の部分
+SCROLL_POINT_CANDIDATES = [(0.5, y) for y in (0.5, 0.35, 0.65, 0.25, 0.75)] + [(x, y) for y in (0.5, 0.3, 0.7) for x in (0.2, 0.8)]
+
+
+def uncovered_scroll_point(window: Window, covers: list[tuple[float, float, float, float]]) -> tuple[float, float] | None:
+    """重なっているウインドウ（covers の矩形）に隠れていない、スクロールを送る位置。どこも隠れていれば None"""
+    for rx, ry in SCROLL_POINT_CANDIDATES:
+        px, py = window.x + rx * window.width, window.y + ry * window.height
+        if not any(x <= px < x + w and y <= py < y + h for x, y, w, h in covers):
+            return rx, ry
+    return None
+
+
 # ---- オオモノシャケの欄（詳細画面を下にスクロールした先） ----
 
 # 「バクダン   4(3) / 出現数x4」（チームの討伐数・カッコ内が自分の討伐数（0 なら出ない）・出現数）。
@@ -1254,6 +1284,10 @@ BOSS_APPEARANCES_REGION = (0.79, 0.95)  # 「出現数x4」
 BOSS_LIST_END = "カッコ内"  # 一覧の下の「※カッコ内の数字は自分で倒した数です」
 BOSS_SCROLL_PIXELS = -400  # 1 画面に見えるオオモノの行（0.16〜0.84）より短くして、取りこぼさない
 BOSS_SCROLL_SETTLE_SECONDS = 0.5
+# スクロールできたかを、内容の部分（上のタイトル・下のボタンを除く）の明るさの差の平均で見分ける。
+# 届かなかったときは 1 前後（背景の動きだけ）、400px 動いたときは 30 以上になる
+SCROLL_CHECK_Y = (0.16, 0.84)
+SCROLL_MIN_DIFF = 8
 # 読み終えたら先頭に戻す（最新のバイトで「最新のバイトへ」を押してもスクロールの位置は戻らない）
 SCROLL_TO_TOP_PIXELS = 3000
 MAX_BOSS_SCROLLS = 5
@@ -1492,9 +1526,25 @@ def is_single_digit_misread(read: int, reread: int) -> bool:
     return len(longer) - len(shorter) == 1 and any(longer[:i] + longer[i + 1:] == shorter for i in range(len(longer)))
 
 
-def read_bosses(window: Window, capture_screen, self_kills: int, played_at: str, log=print) -> tuple[list[dict], int]:
+def scrolled(before, after) -> bool:
+    """2 枚の撮影の間に画面がスクロールしたか（内容の部分が変わったか）"""
+    from PIL import ImageChops, ImageStat
+
+    box = (0, int(before.height * SCROLL_CHECK_Y[0]), before.width, int(before.height * SCROLL_CHECK_Y[1]))
+    diff = ImageChops.difference(before.convert("L").crop(box), after.convert("L").crop(box))
+    return ImageStat.Stat(diff).mean[0] >= SCROLL_MIN_DIFF
+
+
+SCROLL_BLOCKED_WARNING = "警告: スクロールできませんでした。iPhone ミラーリングの上に別のウインドウが重なっていないか確かめてください"
+
+
+def read_bosses(window: Window, capture_screen, self_kills: int, played_at: str, top_image, log=print) -> tuple[list[dict], int]:
     """詳細画面を少しずつ下にスクロールしてオオモノの欄を読み、先頭に戻す。capture_screen(label) は撮影して画像を返す。
+    top_image はスクロールする前の詳細画面の撮影。
     (オオモノごとの数, 記録する自分のオオモノの数) を返す。読めなければオオモノごとの数は空（記録は止めない）。
+
+    - 最初のスクロールで画面が動かなければ（常に手前に出るウインドウがスクロールを吸ったなど）、
+      重なっていない位置で 1 回だけ送り直す。それでも動かなければ読まない
 
     - 自分の討伐数の合計が、詳細画面で読んだ「オオモノシャケ xN」と合わなければ、スクロールした画面に写る自分の行で読み直す。
       そちらと合えば、詳細画面の読み間違い（x33 を 35 など）とみなして、その数で記録する
@@ -1502,11 +1552,23 @@ def read_bosses(window: Window, capture_screen, self_kills: int, played_at: str,
     names = load_boss_names()
     readings = []
     rereads = []
+    at = (0.5, 0.5)
     try:
-        for _ in range(MAX_BOSS_SCROLLS):
-            scroll(window, BOSS_SCROLL_PIXELS)
+        for index in range(MAX_BOSS_SCROLLS):
+            scroll(window, BOSS_SCROLL_PIXELS, at)
             time.sleep(BOSS_SCROLL_SETTLE_SECONDS)
             image = capture_screen("bosses")
+            if index == 0 and not scrolled(top_image, image):
+                retry_at = uncovered_scroll_point(window, floating_windows_above(window))
+                if retry_at is not None and retry_at != at:
+                    log(f"スクロールが届かなかったので、位置を変えて送り直します（{retry_at}）")
+                    at = retry_at
+                    scroll(window, BOSS_SCROLL_PIXELS, at)
+                    time.sleep(BOSS_SCROLL_SETTLE_SECONDS)
+                    image = capture_screen("bosses")
+                if not scrolled(top_image, image):
+                    log(SCROLL_BLOCKED_WARNING)
+                    return [], self_kills
             boxes = ocr(image, FULL_OCR_SCALE)
             readings.append(read_boss_rows(image, boxes, names))
             rereads.append(read_self_kills_on_scroll(boxes))
@@ -1516,7 +1578,7 @@ def read_bosses(window: Window, capture_screen, self_kills: int, played_at: str,
             # 下の注記を読み間違えただけかもしれないので、読めた行で合計を突き合わせる
             log("警告: オオモノの欄の終わりが見つかりませんでした")
     finally:
-        scroll(window, SCROLL_TO_TOP_PIXELS)
+        scroll(window, SCROLL_TO_TOP_PIXELS, at)
 
     time.sleep(BOSS_SCROLL_SETTLE_SECONDS)
     top = capture_screen("recheck")
@@ -1734,6 +1796,8 @@ def process_request(request_id: int, api: Api, refs: dict, capture_dir: Path, lo
         return
     log(f"依頼 {request_id}: 最新のリザルトを取り込みます")
     captures: list[str] = []
+    last_image = None  # 最後に撮った画面（オオモノの欄でスクロールできたかを比べる）
+    bosses_missing = False  # オオモノの内訳を記録できなかったバイトがあるか（テロップで知らせる）
     window: Window | None = None
     deadline = time.monotonic() + MAX_WAIT_FOR_NEW_JOB_SECONDS
     try:
@@ -1742,12 +1806,14 @@ def process_request(request_id: int, api: Api, refs: dict, capture_dir: Path, lo
         while True:
             recorded, session_started_at = api.recorded()
             open_latest_job(window)
+            bosses_missing = False
 
             def capture_screen(label: str):
-                nonlocal captures
+                nonlocal captures, last_image
                 name = capture_name(datetime.now(), label)
                 image = capture(window, capture_dir / name)
                 captures = [*captures, name][-MAX_CAPTURES:]
+                last_image = image
                 return image
 
             def read_current(label: str) -> tuple[dict, str, dict | None]:
@@ -1756,13 +1822,17 @@ def process_request(request_id: int, api: Api, refs: dict, capture_dir: Path, lo
             def add_bosses(job: dict, played_at: str, details: dict | None) -> None:
                 """詳細が読めたバイトだけ、オオモノの欄も読む（詳細と同じく「おまけ」なので、失敗しても記録は続ける）。
                 自分の「オオモノシャケ xN」を読み直したら、バイトと自分の行の数も直す"""
+                nonlocal bosses_missing
                 if details is None or "bosses" in details:  # 中断したバイトは読み取りの時点で空にしている
                     return
                 try:
-                    details["bosses"], boss_kills = read_bosses(window, capture_screen, job["bossKills"], played_at, log)
+                    details["bosses"], boss_kills = read_bosses(window, capture_screen, job["bossKills"], played_at, last_image, log)
                 except Exception as error:
                     log(f"警告: オオモノの欄を読み取れませんでした: {error}")
+                    bosses_missing = True
                     return
+                if not details["bosses"]:
+                    bosses_missing = True
                 job["bossKills"] = boss_kills
                 for player in details.get("players", []):
                     if player.get("position") == 0:
@@ -1800,7 +1870,7 @@ def process_request(request_id: int, api: Api, refs: dict, capture_dir: Path, lo
                 log(f"依頼 {request_id}: {len(jobs)} 件記録しました")
                 # 本日の最高記録などが出たら、サーバーがお祝いのテロップを出している（上書きしないように知らせない）
                 if not body.get("celebrated"):
-                    api.telop(TELOP_SUCCEEDED)
+                    api.telop(TELOP_SUCCEEDED + (TELOP_BOSSES_MISSING if bosses_missing else ""))
                 return
             if status != 409:
                 raise ImportError_(f"結果を記録できませんでした（HTTP {status}）")
