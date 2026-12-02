@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "caption": "tools/caption-stt/run.sh",
     "salmon-result": "tools/salmon-result/run.sh",
-    "twitch": "node --env-file-if-exists=.env.local tools/twitch-eventsub/twitch_eventsub.ts"
+    "twitch": "node --env-file-if-exists=.env.local tools/twitch-eventsub/twitch_eventsub.ts",
+    "tiktok-probe": "node --env-file-if-exists=.env.local tools/tiktok-live/tiktok_probe.ts"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",

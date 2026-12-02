@@ -25,6 +25,7 @@
 15. **文字起こしスクリプト** (`tools/caption-stt/`) - マイク音声を文字起こしして `/api/caption` へ送信。「クリップ撮って」などで `/api/clip` にクリップを依頼。休憩中に拾った声を `/api/break` に知らせる（Python, Mac ネイティブ実行）
 16. **リザルト取り込みスクリプト** (`tools/salmon-result/`) - iPhone ミラーリングのイカリング3を操作し、サーモンランの最新のリザルトを OCR で読み取って `/api/salmon/import` へ送信（Python, Mac ネイティブ実行）
 17. **Twitch連携スクリプト** (`tools/twitch-eventsub/`) - フォロワー数・フォロワー目標を EventSub で受信して `/api/twitch` へ送信。チャットの初コメの挨拶・配信者のコメントを `/api/speech` へ送信。`/api/clip` の依頼で Twitch のクリップを作成。チャットの `!参加` / `!取消`・削除・BAN・配信の終了・再接続を `/api/join-queue` へ、短いチャットとスタンプの名前を `/api/screen-stamp` へ送る（Node, 依存なし）
+18. **TikTok LIVE の下調べスクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで受け取れるイベントの種類・件数・形を記録する（`pnpm tiktok-probe`。アプリの API には送らない。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。視聴者の名前・本文・ID はログに出さない）
 
 ## 技術スタック
 
@@ -247,7 +248,8 @@
 ├── tools/
 │   ├── caption-stt/              # 文字起こしスクリプト（Python, README参照）
 │   ├── salmon-result/            # リザルト取り込みスクリプト（Python, README参照）
-│   └── twitch-eventsub/          # Twitch連携スクリプト（Node, README参照）
+│   ├── twitch-eventsub/          # Twitch連携スクリプト（Node, README参照）
+│   └── tiktok-live/              # TikTok LIVE で取れるイベントの下調べ（Node, README参照）
 ├── .github/
 │   ├── workflows/
 │   │   └── ci.yml                # CI/CDパイプライン
