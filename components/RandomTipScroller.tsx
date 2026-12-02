@@ -29,11 +29,11 @@ const RandomTipScroller: React.FC<RandomTipScrollerProps> = ({fontSize, interval
                     .filter(line => !line.startsWith('**')); // 補足説明行をスキップ
                 setTips(parsedTips);
             } catch (error) {
-                console.error('Failed to fetch tips.tsv:', error);
+                console.warn('Failed to fetch tips.tsv:', error);
             }
         };
 
-        fetchTips().catch(console.error);
+        fetchTips().catch(console.warn);
     }, []);
 
     // 2. 一定間隔でランダムなインデックスを選ぶ
