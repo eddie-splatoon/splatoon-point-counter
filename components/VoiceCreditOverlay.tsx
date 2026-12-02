@@ -38,13 +38,13 @@ const VoiceCreditOverlay: React.FC<VoiceCreditOverlayProps> = ({layout}) => {
             setCredit(data.showCredit && data.speakerName ? voiceCredit(data.speakerName) : null);
         } catch (error) {
             // 取れなければ直前の表示のまま（クレジットを消さない）
-            console.error('Failed to fetch voice settings:', error);
+            console.warn('Failed to fetch voice settings:', error);
         }
         try {
             const {data} = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
             setFontFamily(data.fontFamily);
         } catch (error) {
-            console.error('Failed to fetch font setting:', error);
+            console.warn('Failed to fetch font setting:', error);
         }
     }, []);
 

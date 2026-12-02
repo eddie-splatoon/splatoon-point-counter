@@ -74,12 +74,12 @@ describe('ObsOverlayPage', () => {
 
         it('handles data fetch failure gracefully', async () => {
             mockedAxios.get.mockRejectedValue(new Error('Network Error'));
-            const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
             render(<ObsOverlayPage />);
 
             await waitFor(() => {
-                expect(consoleErrorSpy).toHaveBeenCalledWith('Failed to fetch stream data:', expect.any(Error));
+                expect(consoleWarnSpy).toHaveBeenCalledWith('Failed to fetch stream data:', expect.any(Error));
             });
             
             expect(screen.getByText('Loading Overlay...')).toBeInTheDocument();

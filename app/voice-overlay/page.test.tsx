@@ -94,7 +94,7 @@ describe('VoiceOverlayPage', () => {
   });
 
   it('moves on when the browser refuses to play', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(FakeAudio.prototype, 'play').mockRejectedValueOnce(new Error('NotAllowedError'));
     await renderWithInitialQueue();
     await pollWith(7, 8);

@@ -27,7 +27,7 @@ const CaptionOverlayPage: React.FC = () => {
                 setData(res.data);
             }
         } catch (error) {
-            console.error('Failed to fetch caption data:', error);
+            console.warn('Failed to fetch caption data:', error);
         } finally {
             // 表示期限の判定に使う現在時刻をポーリングごとに更新する
             setNow(Date.now());
@@ -37,7 +37,7 @@ const CaptionOverlayPage: React.FC = () => {
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchDataInternal().catch(error => {
-            console.error('Initial caption fetch error:', error);
+            console.warn('Initial caption fetch error:', error);
         });
         const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
         return () => clearInterval(interval);
