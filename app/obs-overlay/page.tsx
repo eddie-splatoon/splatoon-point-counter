@@ -32,12 +32,12 @@ const ObsOverlayPage: React.FC = () => {
                     setData(json);
                 }
             } catch (error) {
-                console.error('Failed to fetch stream data:', error);
+                console.warn('Failed to fetch stream data:', error);
             }
         };
 
         fetchDataInternal().catch(error => {
-            console.error("Initial data fetch error:", error);
+            console.warn("Initial data fetch error:", error);
         });
         const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
         return () => clearInterval(interval);

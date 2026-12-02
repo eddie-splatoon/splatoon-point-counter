@@ -37,7 +37,7 @@ const BreakOverlay: React.FC<BreakOverlayProps> = ({layout}) => {
             setStartedAt(localBreakStart(res.data));
         } catch (error) {
             // 取れなければ直前の表示のまま
-            console.error('Failed to fetch break state:', error);
+            console.warn('Failed to fetch break state:', error);
         } finally {
             setNow(Date.now());
         }
@@ -55,7 +55,7 @@ const BreakOverlay: React.FC<BreakOverlayProps> = ({layout}) => {
             const res = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
             if (res.status === 200) setFontFamily(res.data.fontFamily);
         } catch (error) {
-            console.error('Failed to fetch font setting:', error);
+            console.warn('Failed to fetch font setting:', error);
         }
     }, []);
 

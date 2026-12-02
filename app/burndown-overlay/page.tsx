@@ -29,14 +29,14 @@ const BurndownOverlayPage: React.FC = () => {
                 setData(json);
             }
         } catch (error) {
-            console.error('Failed to fetch stream data:', error);
+            console.warn('Failed to fetch stream data:', error);
         }
     }, []);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchDataInternal().catch(error => {
-            console.error("Initial data fetch error:", error);
+            console.warn("Initial data fetch error:", error);
         });
         const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
         return () => clearInterval(interval);
@@ -54,7 +54,7 @@ const BurndownOverlayPage: React.FC = () => {
             if (!data.lastEvent || data.lastEvent.name !== 'FIREWORKS' || (Date.now() - data.lastEvent.timestamp) > FIREWORKS_DURATION) {
                 // エフェクトだけを出す（設定を丸ごと送ると、開いたときの古い値でコントロールパネルの設定を上書きしてしまう）
                 axios.patch('/api/stream-data', {event: 'FIREWORKS'}).catch(error => {
-                    console.error('Failed to trigger fireworks:', error);
+                    console.warn('Failed to trigger fireworks:', error);
                 });
             }
         }

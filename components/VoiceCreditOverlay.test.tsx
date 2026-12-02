@@ -59,13 +59,13 @@ describe('VoiceCreditOverlay', () => {
   });
 
   it('keeps showing nothing when the settings cannot be fetched', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedAxios.get.mockRejectedValue(new Error('network'));
     await act(async () => {
       render(<VoiceCreditOverlay layout="landscape" />);
     });
 
-    expect(console.error).toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalled();
     expect(screen.getByTestId('voice-credit-area')).toBeInTheDocument();
     expect(screen.queryByTestId('voice-credit')).not.toBeInTheDocument();
   });

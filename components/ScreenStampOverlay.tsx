@@ -54,7 +54,7 @@ const ScreenStampOverlay: React.FC<ScreenStampOverlayProps> = ({layout}) => {
                 setShown({stamp: current, hideAt: Date.now() + SCREEN_STAMP_DISPLAY_MS - (serverTime - current.timestamp)});
             }
         } catch (error) {
-            console.error('Failed to fetch screen stamp:', error);
+            console.warn('Failed to fetch screen stamp:', error);
         } finally {
             setNow(Date.now());
         }
@@ -79,7 +79,7 @@ const ScreenStampOverlay: React.FC<ScreenStampOverlayProps> = ({layout}) => {
             const res = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
             if (res.status === 200) setFontFamily(res.data.fontFamily);
         } catch (error) {
-            console.error('Failed to fetch font setting:', error);
+            console.warn('Failed to fetch font setting:', error);
         }
     }, []);
 

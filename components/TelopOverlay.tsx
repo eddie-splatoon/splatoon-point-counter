@@ -77,7 +77,7 @@ const TelopOverlay: React.FC<TelopOverlayProps> = ({layout}) => {
                 if (lastEffectIdRef.current === undefined || effectId !== null) lastEffectIdRef.current = effectId;
             }
         } catch (error) {
-            console.error('Failed to fetch telop data:', error);
+            console.warn('Failed to fetch telop data:', error);
         } finally {
             // 表示期限の判定に使う現在時刻をポーリングごとに更新する
             setNow(Date.now());
@@ -87,7 +87,7 @@ const TelopOverlay: React.FC<TelopOverlayProps> = ({layout}) => {
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchDataInternal().catch(error => {
-            console.error('Initial telop fetch error:', error);
+            console.warn('Initial telop fetch error:', error);
         });
         const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
         return () => clearInterval(interval);
@@ -101,7 +101,7 @@ const TelopOverlay: React.FC<TelopOverlayProps> = ({layout}) => {
             if (res.status === 200) setFontFamily(res.data.fontFamily);
         } catch (error) {
             // 取れなければ直前のフォントのまま（初回なら既定のフォント）で表示を続ける
-            console.error('Failed to fetch font setting:', error);
+            console.warn('Failed to fetch font setting:', error);
         }
     }, []);
 

@@ -13,7 +13,7 @@ const playSpeech = (id: number) => new Promise<void>((resolve) => {
     audio.onended = () => resolve();
     audio.onerror = () => resolve();
     audio.play().catch((error) => {
-        console.error('Failed to play speech:', error);
+        console.warn('Failed to play speech:', error);
         resolve();
     });
 });
@@ -64,7 +64,7 @@ const VoiceOverlayPage: React.FC = () => {
             }
             void playPending();
         } catch (error) {
-            console.error('Failed to fetch speech queue:', error);
+            console.warn('Failed to fetch speech queue:', error);
         }
     }, [playPending]);
 

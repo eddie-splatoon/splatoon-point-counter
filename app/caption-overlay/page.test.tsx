@@ -71,13 +71,13 @@ describe('CaptionOverlayPage', () => {
   });
 
   it('renders nothing and logs when the fetch fails', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedAxios.get.mockRejectedValueOnce(new Error('network'));
     const { container } = render(<CaptionOverlayPage />);
 
     // DOMが変化しないため waitFor ではなく、保留中の Promise を流してから検証する
     await act(async () => {});
-    expect(consoleError).toHaveBeenCalledWith('Failed to fetch caption data:', expect.any(Error));
+    expect(consoleWarn).toHaveBeenCalledWith('Failed to fetch caption data:', expect.any(Error));
     expect(container.textContent).toBe('');
   });
 });

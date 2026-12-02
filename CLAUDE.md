@@ -790,6 +790,7 @@ docker-compose down
 2. `lib/overlayPages.ts` の `OVERLAY_PAGES` に追加（映像の大きさ `size` を入れるとランチャーにプレビューが出て、設定の「OBS のブラウザソース」に大きさが出る）
 3. 必要に応じて `StreamData` インターフェースを拡張
 4. テストファイルを作成
+5. データの取得・再生に失敗したときのログは `console.warn` にする（`console.error` は開発モード（`pnpm dev`）で Next.js の「Issue」のバッジになり、OBS の配信画面に映るため。サーバーの再起動中や VOICEVOX が止まっているときなど、配信中に起こりうる失敗で出る）
 
 ## トラブルシューティング
 
