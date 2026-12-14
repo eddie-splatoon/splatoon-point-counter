@@ -10,6 +10,7 @@ export interface OverlayPage {
 /** オーバーレイの一覧（ランチャー・設定の「OBS のブラウザソース」）。オーバーレイを追加したらここに足す */
 export const OVERLAY_PAGES: OverlayPage[] = [
     {href: '/obs-overlay', label: 'スコア＆メッセージ', size: {width: 1450, height: 160}},
+    {href: '/obs-overlay/vertical', label: 'スコア＆メッセージ 縦型配信用', size: {width: 640, height: 300}},
     {href: '/burndown-overlay', label: 'バーンダウンチャート', size: {width: 250, height: 584}},
     {href: '/caption-overlay', label: '字幕', size: {width: 1920, height: 1080}},
     {href: '/follower-gauge-overlay', label: 'フォロワーゲージ', size: {width: 250, height: 144}},

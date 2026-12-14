@@ -5,11 +5,15 @@ import React, {useEffect, useState} from 'react';
 
 import {MessagePreset, StreamData} from '@/app/api/stream-data/route';
 
+import {useFitFontSize} from './useFitFontSize';
+
 interface MessageScrollerProps {
     messages: MessagePreset['messages'];
     transitionEffect: 'fade' | 'slide';
     transitionDuration: number;  // 秒
     fontSize: number;
+    /** 長い文を折り返さず、枠の幅に収まるまで文字を縮める（縦型配信用） */
+    fitToWidth?: boolean;
 }
 
 const MessageScroller: React.FC<MessageScrollerProps> = ({
@@ -17,6 +21,7 @@ const MessageScroller: React.FC<MessageScrollerProps> = ({
                                                              transitionEffect,
                                                              transitionDuration,
                                                              fontSize,
+                                                             fitToWidth = false,
                                                          }) => {
     const [index, setIndex] = useState(0);
 
@@ -37,6 +42,8 @@ const MessageScroller: React.FC<MessageScrollerProps> = ({
     const displayIndex = (messages.length < 2 || transitionDuration < 1) ? 0 : index;
     const current = messages[displayIndex]?.text ?? '';
 
+    const {containerRef, measureRef, fittedFontSize} = useFitFontSize(current, fontSize, fitToWidth);
+
     const variants = {
         fade: {
             initial: {opacity: 0},
@@ -52,9 +59,15 @@ const MessageScroller: React.FC<MessageScrollerProps> = ({
 
     return (
         <div
+            ref={containerRef}
             className="relative overflow-hidden w-full flex items-center justify-center"
             style={{height: `${fontSize * 1.5}px`}}
         >
+            {fitToWidth && (
+                <span ref={measureRef} aria-hidden className="absolute invisible whitespace-nowrap font-semibold" style={{fontSize: `${fontSize}px`}}>
+                    {current}
+                </span>
+            )}
             <AnimatePresence mode="wait">
                 <motion.p
                     key={displayIndex}
@@ -65,7 +78,8 @@ const MessageScroller: React.FC<MessageScrollerProps> = ({
                     className="absolute font-semibold text-white drop-shadow-lg"
                     style={{
                         transitionProperty: 'opacity, transform',
-                        fontSize: `${fontSize}px`,
+                        fontSize: `${fittedFontSize}px`,
+                        whiteSpace: fitToWidth ? 'nowrap' : undefined,
                     }}
                 >
                     {current}
