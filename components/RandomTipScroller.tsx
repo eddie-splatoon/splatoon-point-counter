@@ -4,12 +4,16 @@ import axios from 'axios';
 import {motion, AnimatePresence} from 'motion/react';
 import React, {useEffect, useState} from 'react';
 
+import {useFitFontSize} from './useFitFontSize';
+
 interface RandomTipScrollerProps {
     fontSize: number;
     intervalSeconds: number;
+    /** 長い Tips を折り返さず、枠の幅に収まるまで文字を縮める（縦型配信用） */
+    fitToWidth?: boolean;
 }
 
-const RandomTipScroller: React.FC<RandomTipScrollerProps> = ({fontSize, intervalSeconds}) => {
+const RandomTipScroller: React.FC<RandomTipScrollerProps> = ({fontSize, intervalSeconds, fitToWidth = false}) => {
     const [tips, setTips] = useState<string[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -49,10 +53,16 @@ const RandomTipScroller: React.FC<RandomTipScrollerProps> = ({fontSize, interval
     }, [tips, intervalSeconds]);
 
     const currentTip = tips[currentIndex] ?? '';
+    const {containerRef, measureRef, fittedFontSize} = useFitFontSize(currentTip, fontSize, fitToWidth);
 
     return (
-        <div className="relative overflow-hidden w-full flex items-center justify-center"
+        <div ref={containerRef} className="relative overflow-hidden w-full flex items-center justify-center"
              style={{height: `${fontSize * 1.5}px`}}>
+            {fitToWidth && (
+                <span ref={measureRef} aria-hidden className="absolute invisible whitespace-nowrap font-medium" style={{fontSize: `${fontSize}px`}}>
+                    {currentTip}
+                </span>
+            )}
             <AnimatePresence mode="wait">
                 <motion.p
                     key={currentIndex}
@@ -62,7 +72,8 @@ const RandomTipScroller: React.FC<RandomTipScrollerProps> = ({fontSize, interval
                     transition={{duration: 0.5, ease: 'easeInOut'}}
                     className="absolute font-medium text-white/80 drop-shadow-lg"
                     style={{
-                        fontSize: `${fontSize}px`,
+                        fontSize: `${fittedFontSize}px`,
+                        whiteSpace: fitToWidth ? 'nowrap' : undefined,
                     }}
                 >
                     {currentTip}
