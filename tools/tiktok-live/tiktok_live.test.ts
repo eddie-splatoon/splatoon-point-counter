@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 
-import { TIKTOK_ANCHOR_ID, WarnOnce, speakTikTokChat, toSpeechChatEvent } from './tiktok_live';
+import { TIKTOK_ANCHOR_ID, WarnOnce, giftEffect, publishEffect, sendTikTokStamp, speakTikTokChat, toSpeechChatEvent } from './tiktok_live';
 
 import type { ChatSpeechContext } from '../twitch-eventsub/twitch_eventsub.ts';
 
@@ -78,6 +78,92 @@ describe('speakTikTokChat', () => {
     const send = vi.fn().mockResolvedValue(true);
     await speakTikTokChat(viewerChat({ user: { id: '1', nickname: '​', displayId: 'ika_taro' } }), newContext(), send);
     expect(send).toHaveBeenCalledWith('ika_taroさん、いらっしゃい！');
+  });
+});
+
+describe('sendTikTokStamp', () => {
+  const stampUrl = 'http://localhost:3000/api/screen-stamp';
+  const respond = (body: unknown) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+
+  it('言葉だけのコメントを tiktok: 付きの ID で送り、ログに ID・本文を出さない', async () => {
+    const fetchFn = respond({ result: 'shown', stampId: 'nice' });
+    const log = vi.fn();
+    const shown = await sendTikTokStamp(viewerChat({ content: 'ナイス！' }), stampUrl, newContext(), fetchFn, log);
+    expect(shown).toBe(true);
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({
+      action: 'chat',
+      userId: 'tiktok:7012345678901234567',
+      text: 'ナイス!',
+      emotes: [],
+    });
+    expect(log).toHaveBeenCalledWith('画面スタンプ: nice → shown');
+    expect(log.mock.calls.flat().join('\n')).not.toMatch(/7012345678901234567|イカ太郎|ナイス/);
+  });
+
+  it('配信者のコメントも送る', async () => {
+    const fetchFn = respond({ result: 'shown', stampId: 'nice' });
+    await sendTikTokStamp(viewerChat({ content: 'ナイス', userIdentity: { isAnchor: true } }), stampUrl, newContext(), fetchFn, vi.fn());
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body).userId).toBe(TIKTOK_ANCHOR_ID);
+  });
+
+  it('長いコメントは送らない', async () => {
+    const fetchFn = respond({ result: 'none', stampId: null });
+    const shown = await sendTikTokStamp(viewerChat({ content: 'あ'.repeat(21) }), stampUrl, newContext(), fetchFn, vi.fn());
+    expect(shown).toBe(false);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('間隔の制限で出さなかったら false', async () => {
+    const shown = await sendTikTokStamp(viewerChat({ content: 'ナイス' }), stampUrl, newContext(), respond({ result: 'throttled', stampId: 'nice' }), vi.fn());
+    expect(shown).toBe(false);
+  });
+});
+
+describe('giftEffect', () => {
+  const gift = (name: string, diamondCount: number, extra: Record<string, unknown> = {}) => ({
+    gift: { name, diamondCount, combo: false },
+    repeatCount: 1,
+    repeatEnd: 0,
+    ...extra,
+  });
+
+  it('ハートを含むギフトは LOVE', () => {
+    expect(giftEffect(gift('Heart Me', 1))?.effect).toBe('LOVE');
+    expect(giftEffect(gift('ハートミー', 1))?.effect).toBe('LOVE');
+  });
+
+  it('ダイヤの合計が 100 以上なら FIREWORKS、それ未満は SPARKLE', () => {
+    expect(giftEffect(gift('人気UP', 1))).toEqual({ effect: 'SPARKLE', name: '人気UP', count: 1, diamonds: 1 });
+    expect(giftEffect(gift('Galaxy', 1000))?.effect).toBe('FIREWORKS');
+    expect(giftEffect(gift('Rose', 1, { repeatCount: 100, repeatEnd: 1, gift: { name: 'Rose', diamondCount: 1, combo: true } }))).toEqual({
+      effect: 'FIREWORKS',
+      name: 'Rose',
+      count: 100,
+      diamonds: 100,
+    });
+  });
+
+  it('連続で送れるギフトは送り終わりのときだけ', () => {
+    const rose = (repeatEnd: number) => ({ gift: { name: 'Rose', diamondCount: 1, combo: true }, repeatCount: 3, repeatEnd });
+    expect(giftEffect(rose(0))).toBeNull();
+    expect(giftEffect(rose(1))?.count).toBe(3);
+  });
+
+  it('形が違うものは null', () => {
+    expect(giftEffect(null)).toBeNull();
+  });
+});
+
+describe('publishEffect', () => {
+  it('PATCH /api/stream-data {event} を送る', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    await publishEffect('http://localhost:3000/api/stream-data', 'LOVE', fetchFn);
+    expect(fetchFn.mock.calls[0][1]).toMatchObject({ method: 'PATCH', body: '{"event":"LOVE"}' });
+  });
+
+  it('失敗したら投げる', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response('{}', { status: 400 }));
+    await expect(publishEffect('http://x/api/stream-data', 'LOVE', fetchFn)).rejects.toThrow('400');
   });
 });
 

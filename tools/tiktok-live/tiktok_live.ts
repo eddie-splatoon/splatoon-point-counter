@@ -3,7 +3,9 @@
  *
  * 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、イベントをアプリの API に流す。
  * - コメント → `/api/speech`（初コメの「〇〇さん、いらっしゃい！」と配信者のコメント。Twitch 連携スクリプトと同じ判定）
+ * - コメント → `/api/screen-stamp {action: 'chat'}`（「ナイス」など言葉だけのコメントを画面スタンプに。判定・間隔の制限はアプリ側）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
+ * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ハート系は LOVE、ダイヤの合計が多ければ FIREWORKS、ほかは SPARKLE）
  *
  * TikTok には何も書き込まない（Cookie を渡さない。`sendMessage` は使わない）。
  * 視聴者の名前・コメントの本文・ユーザー ID はログに出さない。
@@ -15,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import {
   type ChatSpeechContext,
   describeError,
+  handleStampChat,
   parseIgnoredLogins,
   publishFollowTelop,
   publishSpeech,
@@ -69,6 +72,66 @@ export async function speakTikTokChat(
   await speakChatMessage(event, context, send);
 }
 
+/**
+ * TikTok のコメントを画面スタンプの判定に送る（Twitch 連携スクリプトの `handleStampChat` と同じ判定）。
+ * ログからは視聴者の ID を除く。出したら（`shown`）true
+ */
+export async function sendTikTokStamp(
+  data: unknown,
+  stampUrl: string,
+  context: ChatSpeechContext,
+  fetchFn: typeof fetch = fetch,
+  log: (message: string) => void = console.log,
+): Promise<boolean> {
+  const event = toSpeechChatEvent(data);
+  if (!event) return false;
+  let shown = false;
+  await handleStampChat(event, stampUrl, context, fetchFn, (message: string) => {
+    if (message.endsWith('→ shown')) shown = true;
+    log(message.replace(/user_id=\S+\s*/, ''));
+  });
+  return shown;
+}
+
+/** ダイヤの合計がこれ以上のギフトは花火にする */
+export const GIFT_FIREWORKS_DIAMONDS = 100;
+
+export type GiftEffect = { effect: 'LOVE' | 'SPARKLE' | 'FIREWORKS'; name: string; count: number; diamonds: number };
+
+/** ライブラリの `gift` イベントのうち使う項目 */
+interface TikTokGift {
+  gift?: { name?: unknown; diamondCount?: unknown; combo?: unknown };
+  repeatCount?: unknown;
+  repeatEnd?: unknown;
+}
+
+const asCount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0);
+
+/**
+ * ギフトから出すエフェクトを決める。連続で送れるギフト（`gift.combo`）は、送り終わり（`repeatEnd`）のときに 1 回だけ出す（途中は null）。
+ * 名前にハートを含むもの（「ハートミー」など）は LOVE、ダイヤの合計（1 個のダイヤ × 個数）が `GIFT_FIREWORKS_DIAMONDS` 以上なら FIREWORKS、ほかは SPARKLE
+ */
+export function giftEffect(data: unknown): GiftEffect | null {
+  if (!data || typeof data !== 'object') return null;
+  const gift = data as TikTokGift;
+  if (gift.gift?.combo === true && !gift.repeatEnd) return null;
+  const name = asString(gift.gift?.name);
+  const count = Math.max(1, asCount(gift.repeatCount));
+  const diamonds = asCount(gift.gift?.diamondCount) * count;
+  const effect = /heart|ハート/i.test(name) ? 'LOVE' : diamonds >= GIFT_FIREWORKS_DIAMONDS ? 'FIREWORKS' : 'SPARKLE';
+  return { effect, name, count, diamonds };
+}
+
+/** エフェクトを出す（コントロールパネルのボタンと同じ `PATCH /api/stream-data {event}`） */
+export async function publishEffect(streamDataUrl: string, effect: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  const res = await fetchFn(streamDataUrl, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event: effect }),
+  });
+  if (!res.ok) throw new Error(`${streamDataUrl} への送信に失敗しました: ${res.status}`);
+}
+
 /** 同じ警告を続けて出さない（Next.js が止まっている間、コメントのたびに同じ警告を出さない） */
 export class WarnOnce {
   private warned = new Set<string>();
@@ -99,6 +162,8 @@ async function main(): Promise<void> {
   const appUrl = process.env.TIKTOK_APP_URL ?? 'http://localhost:3000';
   const speechUrl = new URL('/api/speech', appUrl).toString();
   const telopUrl = new URL('/api/telop', appUrl).toString();
+  const stampUrl = new URL('/api/screen-stamp', appUrl).toString();
+  const streamDataUrl = new URL('/api/stream-data', appUrl).toString();
   const log = (message: string) => console.log(`[tiktok] ${message}`);
   const warnings = new WarnOnce(log);
 
@@ -125,12 +190,12 @@ async function main(): Promise<void> {
   };
 
   // 止まるときに出す件数（名前・本文は数えるだけで残さない）
-  const counts = { chats: 0, greetings: 0, ownMessages: 0, follows: 0 };
+  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0 };
   const stop = async (code: number): Promise<void> => {
     if (stopping) return;
     stopping = true;
     log(
-      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / フォロー ${counts.follows} 件`,
+      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件`,
     );
     try {
       await connection.disconnect();
@@ -152,6 +217,13 @@ async function main(): Promise<void> {
       () => warnings.ok('speech'),
       (error) => warnings.warn('speech', `警告: 読み上げを送れませんでした: ${describeError(error)}`),
     );
+    sendTikTokStamp(data, stampUrl, speechContext, fetch, log).then(
+      (shown) => {
+        if (shown) counts.stamps += 1;
+        warnings.ok('stamp');
+      },
+      (error) => warnings.warn('stamp', `警告: 画面スタンプを送れませんでした: ${describeError(error)}`),
+    );
   });
   connection.on(WebcastEvent.FOLLOW, () => {
     counts.follows += 1;
@@ -159,6 +231,17 @@ async function main(): Promise<void> {
     publishFollowTelop(telopUrl).then(
       () => warnings.ok('follow'),
       (error) => warnings.warn('follow', `警告: フォローのお礼を出せませんでした: ${describeError(error)}`),
+    );
+  });
+  connection.on(WebcastEvent.GIFT, (data: unknown) => {
+    const gift = giftEffect(data);
+    if (!gift) return;
+    counts.gifts += 1;
+    // ギフトの名前・ダイヤ数は視聴者の情報ではないので出す（エフェクトの決め方を見直すため）
+    log(`ギフト「${gift.name}」x${gift.count}（${gift.diamonds} ダイヤ）→ ${gift.effect}`);
+    publishEffect(streamDataUrl, gift.effect).then(
+      () => warnings.ok('gift'),
+      (error) => warnings.warn('gift', `警告: ギフトのエフェクトを出せませんでした: ${describeError(error)}`),
     );
   });
   connection.on(WebcastEvent.STREAM_END, () => {
