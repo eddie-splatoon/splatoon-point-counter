@@ -6,6 +6,7 @@ import {
   ProbeStats,
   describeError,
   describeShape,
+  findFollowerCounts,
   formatDuration,
   publicValues,
 } from './tiktok_probe';
@@ -44,6 +45,24 @@ describe('describeShape', () => {
 
   it('関数は数えない', () => {
     expect(describeShape({ toJSON: () => 'x', a: 1 })).toEqual([{ path: 'a', type: 'number', filled: true }]);
+  });
+});
+
+describe('findFollowerCounts', () => {
+  it('配信者のフォロワー数を探し、配列の中（視聴者）は見ない', () => {
+    const roomInfo = {
+      owner: { nickname: 'streamer', follow_info: { follower_count: 136, following_count: 5 } },
+      stats: { followerCount: '136' },
+      ranks: [{ user: { follow_info: { follower_count: 999 } } }],
+    };
+    expect(findFollowerCounts(roomInfo)).toEqual([
+      { path: 'owner.follow_info.follower_count', value: '136' },
+      { path: 'stats.followerCount', value: '136' },
+    ]);
+  });
+
+  it('部屋の情報が無ければ空', () => {
+    expect(findFollowerCounts(null)).toEqual([]);
   });
 });
 

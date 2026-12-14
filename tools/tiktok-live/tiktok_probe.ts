@@ -34,6 +34,26 @@ export function publicValues(name: string, data: unknown): Record<string, string
   return values;
 }
 
+/**
+ * 接続時の部屋の情報（`connection.roomInfo`）から、配信者のフォロワー数らしい値（`follower_count` など）を探す。
+ * 配列の中（視聴者のランキングなど）は見ない（視聴者の情報を出さないため）
+ */
+export function findFollowerCounts(value: unknown, prefix = '', depth = 0): { path: string; value: string }[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 5) return [];
+  const found: { path: string; value: string }[] = [];
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (/^follower_?count$/i.test(key)) {
+      if ((typeof child === 'string' && /^\d+$/.test(child)) || typeof child === 'number') {
+        found.push({ path, value: String(child) });
+      }
+    } else {
+      found.push(...findFollowerCounts(child, path, depth + 1));
+    }
+  }
+  return found;
+}
+
 export type FieldShape = {
   path: string;
   type: string;
@@ -236,6 +256,13 @@ async function main(): Promise<void> {
   connection.on(ControlEvent.CONNECTED, () => {
     stats.recordConnected(Date.now());
     console.log('つながりました');
+    // 配信の開始時のフォロワー数が取れるか（フォロワーゲージの初期値に要る）
+    const counts = findFollowerCounts(connection.roomInfo);
+    console.log(
+      counts.length > 0
+        ? `接続時のフォロワー数: ${counts.map(({ path, value }) => `${path}=${value}`).join(' ')}`
+        : '接続時のフォロワー数: 部屋の情報に見つかりませんでした',
+    );
   });
   connection.on(ControlEvent.DISCONNECTED, () => {
     stats.recordDisconnected();
