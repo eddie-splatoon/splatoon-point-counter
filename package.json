@@ -13,6 +13,7 @@
     "caption": "tools/caption-stt/run.sh",
     "salmon-result": "tools/salmon-result/run.sh",
     "twitch": "node --env-file-if-exists=.env.local tools/twitch-eventsub/twitch_eventsub.ts",
+    "tiktok": "node --env-file-if-exists=.env.local tools/tiktok-live/tiktok_live.ts",
     "tiktok-probe": "node --env-file-if-exists=.env.local tools/tiktok-live/tiktok_probe.ts"
   },
   "dependencies": {
