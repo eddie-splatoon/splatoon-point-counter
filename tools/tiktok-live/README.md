@@ -53,4 +53,6 @@ pnpm tiktok-probe
 
 視聴者の名前・コメントの本文・ユーザー ID などの値は、ログ・ファイルに出しません（Twitch 連携スクリプトと同じ方針）。まとめに出るのは、項目の名前・型と、値が入っていた件数だけです。
 
-例外として、配信全体の数（`PUBLIC_FIELDS`：フォローの `followCount`、視聴者数の `roomUser.total` / `totalUser`、いいねの累計 `like.total`）だけは値を出します。意味を確かめるためで、視聴者の個人情報は含みません。フォローを受け取るたびに `followCount` を出し、途中経過・まとめの件数の後ろに最新の値を添えます。
+例外として、配信全体の数（`PUBLIC_FIELDS`：フォローの `followCount`、視聴者数の `roomUser.total` / `totalUser`、いいねの累計 `like.total`）だけは値を出します。意味を確かめるためで、視聴者の個人情報は含みません。フォローを受け取るたびに `followCount` を出し、途中経過・まとめの件数の後ろに最新の値を添えます。つながったときは、部屋の情報（`roomInfo`）から配信者のフォロワー数（`data.owner.follow_info.follower_count` など。配列の中の視聴者の情報は見ない）を出します（フォロワーゲージの初期値に使えるかを確かめるため）。
+
+ログをファイルに残して後から読むときは、`pnpm tiktok-probe > data/tiktok-probe.log 2>&1` で起動します（`data/` は Git の管理外。`| tee` は Ctrl+C で一緒に止まり、まとめが残らないことがあるので使わない）。
