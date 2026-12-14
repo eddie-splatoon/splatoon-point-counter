@@ -10,8 +10,9 @@
  * TikTok には何も書き込まない（Cookie を渡さない。`sendMessage` は使わない）。
  * 視聴者の名前・コメントの本文・ユーザー ID はログに出さない。
  * Twitch と同時に配信しているので、TikTok の配信の終わりでは参加の受付・画面スタンプの集計を閉じない（このスクリプトが止まるだけ）。
+ * 受け取ったイベントと送った結果は、個人の情報を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決めるため）。
  */
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -23,6 +24,9 @@ import {
   publishSpeech,
   speakChatMessage,
 } from '../twitch-eventsub/twitch_eventsub.ts';
+
+import { EventLog, num } from './event_log.ts';
+import { errorName, findFollowerCounts } from './tiktok_probe.ts';
 
 /** 切断されたときに、つなぎ直すまでの時間 */
 export const RECONNECT_DELAY_MS = 10_000;
@@ -72,9 +76,11 @@ export async function speakTikTokChat(
   await speakChatMessage(event, context, send);
 }
 
+export type StampResult = { result: string | null; stampId: string | null };
+
 /**
  * TikTok のコメントを画面スタンプの判定に送る（Twitch 連携スクリプトの `handleStampChat` と同じ判定）。
- * ログからは視聴者の ID を除く。出したら（`shown`）true
+ * ログからは視聴者の ID を除く。送ったらアプリの判定の結果（`shown` / `throttled` / `none` など）、送らなかったら null
  */
 export async function sendTikTokStamp(
   data: unknown,
@@ -82,15 +88,28 @@ export async function sendTikTokStamp(
   context: ChatSpeechContext,
   fetchFn: typeof fetch = fetch,
   log: (message: string) => void = console.log,
-): Promise<boolean> {
+): Promise<StampResult | null> {
   const event = toSpeechChatEvent(data);
-  if (!event) return false;
-  let shown = false;
-  await handleStampChat(event, stampUrl, context, fetchFn, (message: string) => {
-    if (message.endsWith('→ shown')) shown = true;
+  if (!event) return null;
+  let outcome: StampResult | null = null;
+  // handleStampChat は結果を返さないので、応答を覗いて結果を取る
+  const capture: typeof fetch = async (input, init) => {
+    const res = await fetchFn(input, init);
+    try {
+      const body = (await res.clone().json()) as { result?: unknown; stampId?: unknown };
+      outcome = {
+        result: typeof body.result === 'string' ? body.result : null,
+        stampId: typeof body.stampId === 'string' ? body.stampId : null,
+      };
+    } catch {
+      outcome = { result: null, stampId: null };
+    }
+    return res;
+  };
+  await handleStampChat(event, stampUrl, context, capture, (message: string) => {
     log(message.replace(/user_id=\S+\s*/, ''));
   });
-  return shown;
+  return outcome;
 }
 
 /** ダイヤの合計がこれ以上のギフトは花火にする */
@@ -166,6 +185,12 @@ async function main(): Promise<void> {
   const streamDataUrl = new URL('/api/stream-data', appUrl).toString();
   const log = (message: string) => console.log(`[tiktok] ${message}`);
   const warnings = new WarnOnce(log);
+  const eventLogPath =
+    process.env.TIKTOK_EVENT_LOG === 'off'
+      ? null
+      : resolve(process.env.TIKTOK_EVENT_LOG || resolve(dirname(fileURLToPath(import.meta.url)), '../../data/tiktok-live-events.jsonl'));
+  const eventLog = new EventLog(eventLogPath, log);
+  eventLog.write({ type: 'start' });
 
   // 依存はこのディレクトリにだけ入れる（アプリ本体・CI のテストでは読み込まない）
   const { TikTokLiveConnection, WebcastEvent, ControlEvent, UserOfflineError } = await import('tiktok-live-connector');
@@ -194,6 +219,7 @@ async function main(): Promise<void> {
   const stop = async (code: number): Promise<void> => {
     if (stopping) return;
     stopping = true;
+    eventLog.write({ type: 'stop', ...counts });
     log(
       `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件`,
     );
@@ -205,32 +231,50 @@ async function main(): Promise<void> {
     process.exit(code);
   };
 
+  // 受け取ったイベントはすべて記録する（決めた項目だけ。どのイベントが来るかも調べるため）
+  for (const name of Object.values(WebcastEvent) as string[]) {
+    connection.on(name as never, ((data: unknown) => eventLog.event(name, data)) as never);
+  }
   connection.on(WebcastEvent.CHAT, (data: unknown) => {
     counts.chats += 1;
-    const isAnchor = toSpeechChatEvent(data)?.chatter_user_id === TIKTOK_ANCHOR_ID;
+    const kind = toSpeechChatEvent(data)?.chatter_user_id === TIKTOK_ANCHOR_ID ? 'own' : 'greeting';
     const send = async (text: string) => {
       const delivered = await publishSpeech(speechUrl, text);
-      if (delivered) counts[isAnchor ? 'ownMessages' : 'greetings'] += 1;
+      if (delivered) counts[kind === 'own' ? 'ownMessages' : 'greetings'] += 1;
+      eventLog.write({ type: 'speech', kind, delivered });
       return delivered;
     };
     speakTikTokChat(data, speechContext, send).then(
       () => warnings.ok('speech'),
-      (error) => warnings.warn('speech', `警告: 読み上げを送れませんでした: ${describeError(error)}`),
+      (error) => {
+        eventLog.write({ type: 'speech', kind, error: errorName(error) });
+        warnings.warn('speech', `警告: 読み上げを送れませんでした: ${describeError(error)}`);
+      },
     );
     sendTikTokStamp(data, stampUrl, speechContext, fetch, log).then(
-      (shown) => {
-        if (shown) counts.stamps += 1;
+      (outcome) => {
+        if (outcome) eventLog.write({ type: 'stamp', ...outcome });
+        if (outcome?.result === 'shown') counts.stamps += 1;
         warnings.ok('stamp');
       },
-      (error) => warnings.warn('stamp', `警告: 画面スタンプを送れませんでした: ${describeError(error)}`),
+      (error) => {
+        eventLog.write({ type: 'stamp', error: errorName(error) });
+        warnings.warn('stamp', `警告: 画面スタンプを送れませんでした: ${describeError(error)}`);
+      },
     );
   });
   connection.on(WebcastEvent.FOLLOW, () => {
     counts.follows += 1;
     log('フォローを受け取りました');
     publishFollowTelop(telopUrl).then(
-      () => warnings.ok('follow'),
-      (error) => warnings.warn('follow', `警告: フォローのお礼を出せませんでした: ${describeError(error)}`),
+      () => {
+        eventLog.write({ type: 'followTelop', ok: true });
+        warnings.ok('follow');
+      },
+      (error) => {
+        eventLog.write({ type: 'followTelop', ok: false, error: errorName(error) });
+        warnings.warn('follow', `警告: フォローのお礼を出せませんでした: ${describeError(error)}`);
+      },
     );
   });
   connection.on(WebcastEvent.GIFT, (data: unknown) => {
@@ -240,8 +284,14 @@ async function main(): Promise<void> {
     // ギフトの名前・ダイヤ数は視聴者の情報ではないので出す（エフェクトの決め方を見直すため）
     log(`ギフト「${gift.name}」x${gift.count}（${gift.diamonds} ダイヤ）→ ${gift.effect}`);
     publishEffect(streamDataUrl, gift.effect).then(
-      () => warnings.ok('gift'),
-      (error) => warnings.warn('gift', `警告: ギフトのエフェクトを出せませんでした: ${describeError(error)}`),
+      () => {
+        eventLog.write({ type: 'giftEffect', ok: true, ...gift });
+        warnings.ok('gift');
+      },
+      (error) => {
+        eventLog.write({ type: 'giftEffect', ok: false, ...gift, error: errorName(error) });
+        warnings.warn('gift', `警告: ギフトのエフェクトを出せませんでした: ${describeError(error)}`);
+      },
     );
   });
   connection.on(WebcastEvent.STREAM_END, () => {
@@ -251,10 +301,14 @@ async function main(): Promise<void> {
   connection.on(ControlEvent.CONNECTED, () => {
     connected = true;
     warnings.ok('offline');
-    log('つながりました');
+    // 配信を始めた時点のフォロワー数（フォロワーゲージの初期値に使えるか）
+    const followerCount = num(findFollowerCounts(connection.roomInfo)[0]?.value);
+    eventLog.write({ type: 'connected', followerCount });
+    log(`つながりました${followerCount === null ? '' : `（フォロワー ${followerCount} 人）`}`);
   });
   connection.on(ControlEvent.DISCONNECTED, () => {
     if (stopping) return;
+    eventLog.write({ type: 'disconnected' });
     log(`切断されました。${RECONNECT_DELAY_MS / 1000} 秒後につなぎ直します`);
     scheduleConnect(RECONNECT_DELAY_MS);
   });
@@ -262,6 +316,7 @@ async function main(): Promise<void> {
     // ライブラリのエラーは `{info, exception}` で届く。配信していないときは connect の失敗として知らせるので出さない
     const inner = (error as { exception?: unknown })?.exception ?? error;
     if (inner instanceof UserOfflineError) return;
+    eventLog.write({ type: 'error', error: errorName(inner) });
     log(`エラー: ${describeError(inner)}`);
   });
 
@@ -275,6 +330,7 @@ async function main(): Promise<void> {
         scheduleConnect(OFFLINE_RETRY_MS);
         return;
       }
+      eventLog.write({ type: 'connectFailed', error: errorName(error) });
       log(`つなげませんでした: ${describeError(error)}。${RECONNECT_DELAY_MS / 1000} 秒後につなぎ直します`);
       scheduleConnect(RECONNECT_DELAY_MS);
     }

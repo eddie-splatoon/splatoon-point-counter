@@ -19,6 +19,22 @@ pnpm --dir tools/tiktok-live install   # 初回だけ
 pnpm tiktok
 ```
 
+### イベントの記録（`data/tiktok-live-events.jsonl`）
+
+TikTok は配信中にしか試せないので、1 回の配信から次に作るものを決められるよう、受け取ったイベントとアプリに送った結果を 1 件 1 行の JSON で追記します（`event_log.ts`）。**視聴者の名前・コメントの本文・ユーザー ID・メッセージ ID は書きません。**
+
+| type | 書くもの |
+|---|---|
+| `start` / `stop` | 起動・終了（終了時は件数のまとめ） |
+| `connected` / `disconnected` / `connectFailed` / `error` | 接続の様子（接続時のフォロワー数、エラーの種類） |
+| `chat` | 文字数・`!` コマンドの名前（引数は書かない）・スタンプの数・配信者か・送られてから届くまでの遅れ（ミリ秒） |
+| `speech` / `stamp` / `followTelop` / `giftEffect` | アプリに送った結果（読み上げたか、画面スタンプの判定、テロップ・エフェクトを出せたか） |
+| `gift` | ギフトの ID・名前・ダイヤ数・連続で送れるか・個数・送り終わりか（全件） |
+| `like` / `roomUser` / `follow` / `imDelete` | 数だけ（いいねの数と累計、視聴者数、フォロワー数、削除された件数） |
+| `event` | 上以外のイベントの種類（最初の 1 回だけ項目の名前。値は書かない） |
+
+`TIKTOK_EVENT_LOG` で書く場所を変えられます（`off` で書かない）。
+
 | 環境変数（`.env.local`） | 内容 |
 |---|---|
 | `TIKTOK_USERNAME` | 配信する TikTok のユーザー名（必須） |

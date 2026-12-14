@@ -88,8 +88,8 @@ describe('sendTikTokStamp', () => {
   it('言葉だけのコメントを tiktok: 付きの ID で送り、ログに ID・本文を出さない', async () => {
     const fetchFn = respond({ result: 'shown', stampId: 'nice' });
     const log = vi.fn();
-    const shown = await sendTikTokStamp(viewerChat({ content: 'ナイス！' }), stampUrl, newContext(), fetchFn, log);
-    expect(shown).toBe(true);
+    const outcome = await sendTikTokStamp(viewerChat({ content: 'ナイス！' }), stampUrl, newContext(), fetchFn, log);
+    expect(outcome).toEqual({ result: 'shown', stampId: 'nice' });
     expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({
       action: 'chat',
       userId: 'tiktok:7012345678901234567',
@@ -108,14 +108,16 @@ describe('sendTikTokStamp', () => {
 
   it('長いコメントは送らない', async () => {
     const fetchFn = respond({ result: 'none', stampId: null });
-    const shown = await sendTikTokStamp(viewerChat({ content: 'あ'.repeat(21) }), stampUrl, newContext(), fetchFn, vi.fn());
-    expect(shown).toBe(false);
+    const outcome = await sendTikTokStamp(viewerChat({ content: 'あ'.repeat(21) }), stampUrl, newContext(), fetchFn, vi.fn());
+    expect(outcome).toBeNull();
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it('間隔の制限で出さなかったら false', async () => {
-    const shown = await sendTikTokStamp(viewerChat({ content: 'ナイス' }), stampUrl, newContext(), respond({ result: 'throttled', stampId: 'nice' }), vi.fn());
-    expect(shown).toBe(false);
+  it('アプリの判定の結果（間隔の制限・該当なし）を返す', async () => {
+    const throttled = await sendTikTokStamp(viewerChat({ content: 'ナイス' }), stampUrl, newContext(), respond({ result: 'throttled', stampId: 'nice' }), vi.fn());
+    expect(throttled).toEqual({ result: 'throttled', stampId: 'nice' });
+    const none = await sendTikTokStamp(viewerChat({ content: 'こんにちは' }), stampUrl, newContext(), respond({ result: 'none', stampId: null }), vi.fn());
+    expect(none).toEqual({ result: 'none', stampId: null });
   });
 });
 
