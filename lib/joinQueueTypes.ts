@@ -20,6 +20,8 @@ export const JOIN_HOW_TO = '!参加 でんせつ820 / !参加 たつじん+1（!
 
 // 合流のしかたの説明（/join-guide-overlay）。ゲーム内のチャンネル機能のチャンネル名
 export const JOIN_CHANNEL_NAME = 'エディch';
+// 通知リストに出る配信者のゲーム内のなまえ（ここに「合流可能」と出たら合流してもらう）
+export const JOIN_HOST_NAME = 'エディ©ついっち';
 // 部屋のパスワードの既定値。配信のたびに声とチャットで伝えている公開の値なので、コードに置く（変えた値はメモリだけ）
 export const JOIN_DEFAULT_PASSWORD = '1111';
 // 説明を出しておく時間（出しっぱなしでゲーム画面を隠さないように、自動で消す）

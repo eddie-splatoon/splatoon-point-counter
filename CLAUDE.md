@@ -252,7 +252,7 @@
 ├── docs/design/control-panel/      # コントロールパネル刷新の設計書（Claude Design の成果物。README が実装の指示）
 ├── public/                        # 静的アセット
 │   ├── favicon.svg               # アプリのアイコン（金イクラ。コントロールパネル・ランチャーのヘッダー）
-│   ├── join-guide/               # 合流のしかたの画面キャプチャ（step1〜3.png。配信者が置く）
+│   ├── join-guide/               # 合流のしかたの画面キャプチャ（step1〜3.png。ほかのプレイヤーの名前は塗りつぶし済み）
 │   └── tips.tsv                  # Tips データ
 ├── tools/
 │   ├── caption-stt/              # 文字起こしスクリプト（Python, README参照）
@@ -575,7 +575,7 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - 列から外す（#119）: 並んだメッセージの削除（`channel.chat.message_delete` → `POST {action: 'removeMessage', messageId}`。`removeByMessageId`。書き直した人は最後のメッセージで照合）・BAN / タイムアウト（`channel.chat.clear_user_messages` → `{action: 'removeUser', userId}`）で列といまの人から外す（いなくても `{removed: false}` でエラーにしない）。チャットの全消去（`channel.chat.clear`）はログだけ。配信の終了（`stream.offline` → `{action: 'offline'}`）は受付終了と同じ。スクリプト側は `moderationRequest`（純粋関数）/ `handleModerationEvent`。ログは user_id と結果だけ
 - 再接続（#119）: `EventSubConnection` は 2 回目以降に新しいセッションで購読し直したとき（keepalive の途切れ・切断。`session_reconnect` では購読が引き継がれるので呼ばない）`onResubscribed` を呼び、スクリプトが `{action: 'reconnected'}` を送る。手元に「再接続しました（その間の参加は受け付けられていない可能性あり）」を出し、「確認した」（`{action: 'dismissReconnect'}`）か、次の受付開始で消す
 - 集計（#119）: 受付の枠（受付開始〜終了・配信の終了）ごとに、並んだ人数・「次の人」で呼んだ人数・2 回以上呼んだ人数だけを `app_state`（キー `joinQueueStats`）に残す（誰が来たかは残さない。数えるための user_id はメモリだけで、受付終了で消す）。保存に失敗しても列は消す（ログだけ）。28 日（`JOIN_STATS_DAYS`）を過ぎたものは保存のたびに消し、振り返りの画面の「これまでの受付」（`JoinHistoryCard`）に出す（配信者が 4 週間で振り返る）
-- 合流のしかたの説明（`/join-guide-overlay`、1080x1920）: 配信中の画面の参加のカード（受付中）の「合流のしかたを出す」で `POST {action: 'guide', show: true}` を送ると、`JOIN_GUIDE_DURATION_MS`（90 秒）の間だけ公開の GET の `guide`（`{password}`）が返り、オーバーレイが手順（コメントの `!参加` → メールのタブの ＋ → 「チャンネルに参加」→ チャンネル名 `JOIN_CHANNEL_NAME`（エディch）→ 通知から合流してパスワード）と注意を出す（出し直すと時間は最初から。`show: false` で消す）。画面キャプチャは `public/join-guide/step1〜3.png`（配信者が置く。ほかのプレイヤーの名前は塗りつぶす。無ければ「画像を準備中」の枠）
+- 合流のしかたの説明（`/join-guide-overlay`、1080x1920）: 配信中の画面の参加のカード（受付中）の「合流のしかたを出す」で `POST {action: 'guide', show: true}` を送ると、`JOIN_GUIDE_DURATION_MS`（90 秒）の間だけ公開の GET の `guide`（`{password}`）が返り、オーバーレイが手順（コメントの `!参加` → ロビーメニューの通知リスト（✉）の ＋ →「チャンネルに参加する」→ チャンネル名 `JOIN_CHANNEL_NAME`（エディch）→ 通知リストの `JOIN_HOST_NAME`（エディ©ついっち）が「合流可能」になったら合流してパスワード）と注意を出す（出し直すと時間は最初から。`show: false` で消す）。画面キャプチャは `public/join-guide/step1〜3.png`（ほかのプレイヤーの名前は塗りつぶしてある。差し替えるときも塗りつぶす。読み込めなければ「画像を準備中」の枠）。ボタンや行を示す注釈は画像に描かず、ページで画像に対する % の位置に枠と吹き出しを重ねる（`STEP1_MARKS` / `STEP3_MARKS`）
 - 参加用のパスワード（ゲーム内のチャンネル機能）は、既定の `JOIN_DEFAULT_PASSWORD`（1111。配信で毎回伝えている公開の値）だけをコードに置く。手元で変えた値（`POST {action: 'password', password}`。1〜8 桁の数字）はメモリだけで、設定・ログには書かない
 
 ### `/app/break-overlay/page.tsx` と `/app/api/break/route.ts`

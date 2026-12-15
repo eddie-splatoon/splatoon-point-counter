@@ -38,7 +38,9 @@ describe('JoinGuideOverlayPage', () => {
 
     const guide = await screen.findByRole('region', { name: '合流のしかた' });
     expect(guide).toHaveTextContent('コメントに !参加');
-    expect(guide).toHaveTextContent('チャンネル名にエディchを入れて参加');
+    expect(guide).toHaveTextContent('チャンネル名にエディchを入れて「参加する！」');
+    expect(guide).toHaveTextContent('通知リストのエディ©ついっちが「合流可能」になったら合流して');
+    expect(guide).toHaveTextContent('＋ボタンでここ');
     expect(guide).toHaveTextContent('パスワード2580');
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
     expect(screen.getByRole('region', { name: '注意' })).toHaveTextContent('ゲーム内のなまえとプレイが配信に映ります');

@@ -5,13 +5,13 @@ import axios from 'axios';
 import {motion} from 'motion/react';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {JOIN_CHANNEL_NAME, JoinQueuePublicView} from '../../lib/joinQueueTypes';
+import {JOIN_CHANNEL_NAME, JOIN_HOST_NAME, JoinQueuePublicView} from '../../lib/joinQueueTypes';
 import {StreamData} from '../api/stream-data/route';
 
 const POLLING_INTERVAL = 1000;
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
-// 画面キャプチャ（配信者が用意して public/join-guide/ に置く。ほかのプレイヤーの名前が映っていたら塗りつぶしてから置く）
+// 画面キャプチャ（ほかのプレイヤーの名前は塗りつぶしてある。差し替えるときも塗りつぶしてから置く）
 const JOIN_GUIDE_IMAGES = ['/join-guide/step1.png', '/join-guide/step2.png', '/join-guide/step3.png'] as const;
 
 const JOIN_GUIDE_NOTES = [
@@ -23,26 +23,64 @@ const JOIN_GUIDE_NOTES = [
     '見るだけでも大歓迎です！',
 ] as const;
 
-/** 画面キャプチャ。まだ置いていない・読み込めないときは枠だけ出す */
-const GuideImage: React.FC<{src: string; alt: string}> = ({src, alt}) => {
+/** 画面キャプチャに重ねる注釈。位置・大きさは画像に対する % */
+interface GuideMark {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    label: string;
+    // 吹き出しを枠の下（既定）か上に出す
+    labelAbove?: boolean;
+}
+
+/** 画面キャプチャと注釈。まだ置いていない・読み込めないときは枠だけ出す */
+const GuideImage: React.FC<{src: string; alt: string; marks?: GuideMark[]}> = ({src, alt, marks = []}) => {
     const [failed, setFailed] = useState(false);
     if (failed) {
         return (
-            <div className="flex aspect-video w-[480px] flex-none items-center justify-center rounded-xl border-2 border-dashed border-white/30 text-2xl text-white/50">
+            <div className="flex aspect-video w-[540px] flex-none items-center justify-center rounded-xl border-2 border-dashed border-white/30 text-2xl text-white/50">
                 画像を準備中
             </div>
         );
     }
-    return <img src={src} alt={alt} onError={() => setFailed(true)} className="aspect-video w-[480px] flex-none rounded-xl border-2 border-white/30 object-cover"/>;
+    return (
+        <div className="relative aspect-video w-[540px] flex-none">
+            <img src={src} alt={alt} onError={() => setFailed(true)} className="h-full w-full rounded-xl border-2 border-white/30 object-cover"/>
+            {marks.map((mark) => (
+                <div
+                    key={mark.label}
+                    className="absolute rounded-xl border-4 border-yellow-300 shadow-[0_0_12px_rgba(253,224,71,0.9)]"
+                    style={{left: `${mark.left}%`, top: `${mark.top}%`, width: `${mark.width}%`, height: `${mark.height}%`}}
+                >
+                    <span
+                        className={`absolute right-0 whitespace-nowrap rounded-lg bg-yellow-300 px-2 py-0.5 text-lg font-bold text-[#121A34] ${mark.labelAbove ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+                    >
+                        {mark.label}
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
 };
 
-const Step: React.FC<{number: number; image: string; alt: string; children: React.ReactNode}> = ({number, image, alt, children}) => (
-    <li className="flex items-center gap-6 rounded-2xl bg-white/10 p-5">
-        <span className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-[#FF7A1A] text-4xl font-bold text-[#121A34]">{number}</span>
-        <div className="min-w-0 flex-1 text-3xl leading-snug">{children}</div>
-        <GuideImage src={image} alt={alt}/>
+const Step: React.FC<{number: number; image: string; alt: string; marks?: GuideMark[]; children: React.ReactNode}> = ({number, image, alt, marks, children}) => (
+    <li className="flex items-center gap-5 rounded-2xl bg-white/10 p-5">
+        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-[#FF7A1A] text-4xl font-bold text-[#121A34]">{number}</span>
+        <div className="min-w-0 flex-1 text-[28px] leading-snug">{children}</div>
+        <GuideImage src={image} alt={alt} marks={marks}/>
     </li>
 );
+
+// 1 枚目: 右上の「＋ チャンネルに参加する」と、通知リストのタブ（✉）
+const STEP1_MARKS: GuideMark[] = [
+    {left: 72.5, top: 3.5, width: 25, height: 11, label: '＋ボタンでここ'},
+    {left: 19, top: 16.5, width: 5.5, height: 9, label: '通知リスト'},
+];
+// 3 枚目: 配信者の行（配信者が部屋を作ると「合流可能」と出る）
+const STEP3_MARKS: GuideMark[] = [
+    {left: 2.5, top: 27.5, width: 38, height: 13, label: '「合流可能」と出たらここ'},
+];
 
 const Highlight: React.FC<{children: React.ReactNode}> = ({children}) => (
     <span className="mx-1 inline-block rounded-lg bg-yellow-300 px-3 py-0.5 font-bold text-[#121A34]">{children}</span>
@@ -81,7 +119,7 @@ export default function JoinGuideOverlayPage() {
                     initial={{opacity: 0}}
                     animate={{opacity: 1}}
                     transition={{duration: 0.4}}
-                    className="flex h-full flex-col gap-8 bg-[#121A34]/90 px-12 py-16 text-white"
+                    className="flex h-full flex-col gap-6 bg-[#121A34]/90 px-10 py-12 text-white"
                 >
                     <h1 className="text-center text-6xl font-bold">🐟️ サーモンランに参加するには</h1>
 
@@ -94,20 +132,20 @@ export default function JoinGuideOverlayPage() {
                     <p className="text-center text-2xl text-white/80">1・2 は呼ばれる前に済ませておくとスムーズです</p>
 
                     <ol aria-label="合流の手順" className="flex flex-col gap-5">
-                        <Step number={1} image={JOIN_GUIDE_IMAGES[0]} alt="チャンネルに参加のボタンの場所">
-                            メールのタブで右上の <Highlight>＋</Highlight> ボタンを押して「チャンネルに参加」
+                        <Step number={1} image={JOIN_GUIDE_IMAGES[0]} alt="チャンネルに参加のボタンの場所" marks={STEP1_MARKS}>
+                            ロビーメニューの通知リスト（✉）で <Highlight>＋</Highlight> ボタン →「チャンネルに参加する」
                         </Step>
                         <Step number={2} image={JOIN_GUIDE_IMAGES[1]} alt="チャンネル名の入力">
-                            チャンネル名に<Highlight>{JOIN_CHANNEL_NAME}</Highlight>を入れて参加
+                            チャンネル名に<Highlight>{JOIN_CHANNEL_NAME}</Highlight>を入れて「参加する！」
                         </Step>
-                        <Step number={3} image={JOIN_GUIDE_IMAGES[2]} alt="チャンネルからの合流">
-                            順番が来たら通知を送ります。同じタブの {JOIN_CHANNEL_NAME} から合流して、パスワード<Highlight>{guide.password}</Highlight>
+                        <Step number={3} image={JOIN_GUIDE_IMAGES[2]} alt="チャンネルからの合流" marks={STEP3_MARKS}>
+                            順番が来たら部屋を作って通知を送ります。通知リストの<Highlight>{JOIN_HOST_NAME}</Highlight>が「合流可能」になったら合流して、パスワード<Highlight>{guide.password}</Highlight>
                         </Step>
                     </ol>
 
-                    <section aria-label="注意" className="rounded-2xl bg-white/10 p-6">
+                    <section aria-label="注意" className="rounded-2xl bg-white/10 px-6 py-5">
                         <h2 className="text-3xl font-bold">注意</h2>
-                        <ul className="mt-3 list-disc space-y-2 pl-8 text-2xl leading-snug">
+                        <ul className="mt-2 list-disc space-y-1 pl-8 text-2xl leading-snug">
                             {JOIN_GUIDE_NOTES.map((note) => <li key={note}>{note}</li>)}
                         </ul>
                     </section>
