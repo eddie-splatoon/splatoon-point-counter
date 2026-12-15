@@ -28,7 +28,7 @@ export const SCORE_MESSAGE_SIZES: Record<ScoreMessageLayout, {width: number; hei
 /**
  * スコア＆メッセージのオーバーレイの本体。
  * - landscape（`/obs-overlay`、1450x160）: スコア表示・流すメッセージ・ランダム Tips を横に並べ、エフェクトも出す
- * - portrait（`/obs-overlay/vertical`、640x300）: 縦型配信の画面の左下（右下の立ち絵の左）に置く。画面の端から 24px 空けて左寄せで、上の段にスコア表示（ラベルは 1 行）、
+ * - portrait（`/obs-overlay/vertical`、640x300）: 縦型配信の画面の左下（右下の立ち絵の左）に置く。画面の端から 24px 空けて左寄せで、上の段にスコア表示（ラベルは 1 行。値が長くて幅に収まらなければラベルごと縮める）、
  *   下の段にメッセージと Tips（ロゴなどに重なっても読めるよう暗い帯を敷く。文字は 0.75 倍にし、それでも長い文は 1 行に収まるまで縮める）。
  *   エフェクトは縦型では `/effect-overlay` が画面いっぱいに出すので、ここでは出さない
  */
@@ -94,7 +94,7 @@ const ScoreMessageOverlay: React.FC<{layout: ScoreMessageLayout}> = ({layout}) =
                 className="flex flex-col items-start justify-end gap-3 p-6"
                 style={{width, height, backgroundColor: 'transparent', fontFamily: data.fontFamily || 'sans-serif'}}
             >
-                <ScoreDisplay scoreLabel={data.scoreLabel} scoreValue={data.scoreValue} fontSize={data.fontSize} labelOneLine/>
+                <ScoreDisplay scoreLabel={data.scoreLabel} scoreValue={data.scoreValue} fontSize={data.fontSize} labelOneLine fitToWidth/>
                 {/* 縦型の画面ではロゴや立ち絵の上に重なるので、文字の後ろに帯を敷いて読みやすくする */}
                 <div className="flex flex-col justify-center gap-1 w-full px-6 py-3 rounded-2xl bg-black/70 border-2 border-white/20">{messages}</div>
             </div>

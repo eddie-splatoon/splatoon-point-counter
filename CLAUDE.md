@@ -10,7 +10,7 @@
 
 1. **ランチャーページ** (`/`) - 各画面へのアクセスポイント。全オーバーレイを iframe の縮小プレビューで常に表示し、カードのアイコン・プレビューのクリックで別タブで開く（読み上げは埋め込むと音声が鳴るのでプレビューしない）。ページの一覧は `lib/overlayPages.ts` の `OVERLAY_PAGES`（設定の「OBS のブラウザソース」と共通）
 2. **コントロールパネル** (`/control-panel`) - ストリーマーがデータを更新するUI
-3. **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `components/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
+3. **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア（値が長くて幅に収まらなければラベルごと縮める）、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `components/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
 4. **バーンダウンチャートオーバーレイ** (`/burndown-overlay`) - 進捗状況を可視化
 5. **字幕オーバーレイ** (`/caption-overlay`) - 配信者の音声をリアルタイムに字幕表示
 6. **サイドパネルオーバーレイ** (`/side-panel-overlay`) - 配信画面右側（250x440）。コントロールパネルで選んだスロットを表示。縦型配信用の横長レイアウト（990x440）は `/side-panel-overlay/vertical`。Twitch のフォロワーゲージは別のオーバーレイ `/follower-gauge-overlay`（250x144。サイドパネルの上に置く）、縦型配信用は `/follower-gauge-overlay/vertical`（260x440）。TikTok など Twitch 以外の配信では置かない
