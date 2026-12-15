@@ -11,8 +11,10 @@ import {
     openQueue,
     removeByMessageId,
     removeFromQueue,
+    setJoinPassword,
     setReconnectedAt,
     setStreamerRating,
+    showJoinGuide,
 } from '../../../lib/joinQueue';
 import {JOIN_ANNOUNCEMENT_KINDS, JOIN_ARGS_MAX_LENGTH, JoinAnnouncementKind, formatJoinAnnouncement} from '../../../lib/joinQueueTypes';
 import {queueChatPost} from '../../../lib/telop';
@@ -55,6 +57,8 @@ const badRequest = (message: string) => NextResponse.json({message}, {status: 40
  * - `{action: 'streamer', rating: string | null}`: 配信者の評価を手元で入れる（null で取り込んだ記録に戻す）
  * - `{action: 'announce', kind: 'merge' | 'private'}`: 通常のバイトへの合流・プライベートバイトのお知らせを、
  *   テロップのコメントと同じ書き込み待ちに入れる（チャットに書き込んで読み上げる。書き込めなければ読み上げだけ）
+ * - `{action: 'guide', show: boolean}`: 合流のしかたの説明（/join-guide-overlay）を出す・消す（JOIN_GUIDE_DURATION_MS で自動で消える）
+ * - `{action: 'password', password: string}`: 説明に出す部屋のパスワード（数字。メモリだけ）
  */
 export async function POST(request: Request) {
     const json = await readJson(request);
@@ -112,6 +116,13 @@ export async function POST(request: Request) {
             queueChatPost(formatJoinAnnouncement(body.kind as JoinAnnouncementKind, view.recommended?.normal ?? null), true);
             return NextResponse.json(view);
         }
+        case 'guide':
+            if (typeof body.show !== 'boolean') return badRequest('show must be a boolean.');
+            showJoinGuide(body.show);
+            return panelView();
+        case 'password':
+            if (!isText(body.password, 20) || !setJoinPassword(body.password)) return badRequest('password must be 1-8 digits.');
+            return panelView();
         default:
             return badRequest('Unknown action.');
     }

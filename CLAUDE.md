@@ -10,7 +10,7 @@
 
 1. **ランチャーページ** (`/`) - 各画面へのアクセスポイント。全オーバーレイを iframe の縮小プレビューで常に表示し、カードのアイコン・プレビューのクリックで別タブで開く（読み上げは埋め込むと音声が鳴るのでプレビューしない）。ページの一覧は `lib/overlayPages.ts` の `OVERLAY_PAGES`（設定の「OBS のブラウザソース」と共通）
 2. **コントロールパネル** (`/control-panel`) - ストリーマーがデータを更新するUI
-3. **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `components/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
+3. **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア（値が長くて幅に収まらなければラベルごと縮める）、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `components/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
 4. **バーンダウンチャートオーバーレイ** (`/burndown-overlay`) - 進捗状況を可視化
 5. **字幕オーバーレイ** (`/caption-overlay`) - 配信者の音声をリアルタイムに字幕表示
 6. **サイドパネルオーバーレイ** (`/side-panel-overlay`) - 配信画面右側（250x440）。コントロールパネルで選んだスロットを表示。縦型配信用の横長レイアウト（990x440）は `/side-panel-overlay/vertical`。Twitch のフォロワーゲージは別のオーバーレイ `/follower-gauge-overlay`（250x144。サイドパネルの上に置く）、縦型配信用は `/follower-gauge-overlay/vertical`（260x440）。TikTok など Twitch 以外の配信では置かない
@@ -18,7 +18,7 @@
 8. **読み上げ（音声専用）オーバーレイ** (`/voice-overlay`) - 読み上げキューの文を VOICEVOX で音声にして順に再生（画面には何も出さない）。キャラクターのクレジット（`VOICEVOX:ずんだもん`）は `/voice-credit-overlay`（1920x1080。左下に小さく常に出す）、縦型配信用は `/voice-credit-overlay/vertical`
 9. **ブキ埋めカードオーバーレイ** (`/weapon-card-overlay`) - サーモンランのオールランダムで支給された全ブキ種（71 種）を埋めていくカード
 10. **サーモンランの振り返りオーバーレイ** (`/salmon-review-overlay`) - 配信の最後に、その日（セッション）のサーモンランの記録をグラフで大きく出す（1920x1080）。縦型配信用（1080x1920）は `/salmon-review-overlay/vertical`。コントロールパネルから SNS 用の PNG でダウンロードできる
-11. **視聴者参加の受付オーバーレイ** (`/join-queue-overlay`) - チャットの `!参加` で並んだ列（番号・表示名）と書き方・部屋の推定キケン度を出す（420x600。受付中だけ表示）
+11. **視聴者参加の受付オーバーレイ** (`/join-queue-overlay`) - チャットの `!参加` で並んだ列（番号・表示名）と書き方・部屋の推定キケン度を出す（420x600。受付中だけ表示）。合流のしかたの説明（縦型配信用 1080x1920。画面に被せる。コメントの `!参加`・チャンネル名・パスワード・画面キャプチャ 3 枚・注意）は `/join-guide-overlay`
 12. **休憩中オーバーレイ** (`/break-overlay`) - コントロールパネル上部の「休憩する」で、席を離れている間「休憩中・ちょっと待っててね🐟️」と経過時間を大きく出す（1920x1080）。縦型配信用（1080x1920）は `/break-overlay/vertical`
 13. **画面スタンプオーバーレイ** (`/screen-stamp-overlay`) - チャットの「ナイス」「ドンマイ」「カンスト」など（言葉だけのメッセージ・`!ナイス`・設定したフォロワースタンプ）を、ゲーム画面の右上に大きな文字（または設定した画像）で 2 秒出す（1920x1080）。縦型配信用（1080x1920）は `/screen-stamp-overlay/vertical`
 14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフトの演出に使う
@@ -103,6 +103,8 @@
 │   │       └── page.tsx          # 振り返り（縦型配信用 1080x1920）
 │   ├── join-queue-overlay/
 │   │   └── page.tsx              # 視聴者参加の受付オーバーレイ
+│   ├── join-guide-overlay/
+│   │   └── page.tsx              # 視聴者参加の合流のしかた（縦型配信用 1080x1920。画像は public/join-guide/）
 │   ├── break-overlay/
 │   │   ├── page.tsx              # 休憩中オーバーレイ
 │   │   └── vertical/
@@ -250,6 +252,7 @@
 ├── docs/design/control-panel/      # コントロールパネル刷新の設計書（Claude Design の成果物。README が実装の指示）
 ├── public/                        # 静的アセット
 │   ├── favicon.svg               # アプリのアイコン（金イクラ。コントロールパネル・ランチャーのヘッダー）
+│   ├── join-guide/               # 合流のしかたの画面キャプチャ（step1〜3.png。ほかのプレイヤーの名前は塗りつぶし済み）
 │   └── tips.tsv                  # Tips データ
 ├── tools/
 │   ├── caption-stt/              # 文字起こしスクリプト（Python, README参照）
@@ -562,7 +565,7 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - **本人だけに見える返信は Twitch の API ではできない**（Whisper は 1 日 40 人・黙って捨てられるなどで使わない）。返信は全員に見えるので評価はくり返さない。`ReplyThrottle` で同じ人へは 5 分・全体では 15 秒に 1 回まで（抑えている間は返さない。配信画面に書き方を出しておく。書き込めなかったら記録を戻す）。文面には表示名を入れる（同じ文面の連投は Twitch に捨てられることがあるため。仕様どおり）。返信は `MutedOwnMessages` に入れて読み上げない（返信は先頭に「@相手 」が付いて戻ることがあるので、`consume` は外したものとも比べる）。ログには user_id と結果だけ（本文・名前は出さない）
 - 評価の読み取り（`lib/joinQueueTypes.ts` の `parseJoinRating`）: `normalizeJoinText`（NFKC・ゼロ幅 / 方向制御文字の除去・小文字・カタカナ→ひらがな）のあと、ホワイトリストの文法（`称号? (+N|ぷらすN|plusN)? 評価値?`）と別名表（漢字・ローマ字・英語版。称号の照合では空白・中点・長音・ハイフンを除く）で読む。引数は 20 文字まで（英語版の長い正式名は入らない）。たつじん以下で 100 以上・1000 以上は読めない。数字だけは 100〜999 をでんせつとみなし、0〜99 は読めない（称号を聞き返す）。かんすと / counterstop / max → でんせつ 999、intern → かけだし 0。称号だけは `points: null`（近似）。`たつじん3` は評価値 3 と読み、注記を手元に出す。**読めなくても受け付ける**（評価は不明。返信に書き方を付ける）
 - 列（`lib/joinQueue.ts`）はメモリだけ（`globalThis`。ディスクに書かない。残すのは下の集計の人数だけ）。1 人 1 枠（`chatter_user_id`。書き直したら評価を上書きし順番は保つ）、上限 `JOIN_QUEUE_MAX_ENTRIES`（20）。受付中（`open`。「受付開始」）のときだけ受け付け、それ以外の `!参加` は黙って捨てる（返信もしない）。「受付終了」で列といまの人を消す。`__TEST_ONLY_resetJoinQueue()` はテスト用
-- `GET /api/join-queue` は配信画面用（番号・表示名・いまの人だけ。**評価は出さない**）、`?view=panel` は手元用（評価・注記つき。`messageId` は出さない）。ほかの API と同じく localhost 前提で認証は無い（API では評価を隠していない。LAN などに公開しない）。`POST {action}`（`join` / `cancel` / `remove` / `next` / `open` / `close` / `streamer` / `announce`、Twitch 連携スクリプトからの `removeMessage` / `removeUser` / `offline` / `reconnected`、手元の `dismissReconnect`）。`Content-Type: application/json` 必須
+- `GET /api/join-queue` は配信画面用（番号・表示名・いまの人だけ。**評価は出さない**）、`?view=panel` は手元用（評価・注記つき。`messageId` は出さない）。ほかの API と同じく localhost 前提で認証は無い（API では評価を隠していない。LAN などに公開しない）。`POST {action}`（`join` / `cancel` / `remove` / `next` / `open` / `close` / `streamer` / `announce` / `guide` / `password`、Twitch 連携スクリプトからの `removeMessage` / `removeUser` / `offline` / `reconnected`、手元の `dismissReconnect`）。`Content-Type: application/json` 必須
 - 表示名は `sanitizeDisplayName`（NFKC・制御 / 書式文字の除去・25 文字まで）で整え、React の描画（textContent 相当）で出す。`dangerouslySetInnerHTML` は使わない
 - オーバーレイ（`/join-queue-overlay`、420x600）は 1 秒ごとにポーリングし、受付中だけ書き方・部屋の推定キケン度・いまの人・列（10 人まで。残りは「ほか n 人」）を出す。フォントは `/api/stream-data` の `fontFamily`
 - 部屋の推定キケン度（#118。`lib/joinQueueTypes.ts` の `estimateRoomHazard`）: 累計評価値 = `tier*100 + 評価値`（でんせつは `800 + 評価値`。評価値が無ければ tier の中央 +50、でんせつは 400 で近似）の平均 ÷ 5、上限 333%（攻略 Wiki の解析値）。部屋は配信者と、いまの人・列の先頭から合わせて 4 人（`ROOM_SIZE`）。評価が不明の人は除き（`unknown`）、足りない分は野良として含まない（`wild`）。キケン度には相当する評価（`ratingOfHazard`。キケン度 × 5 を累計評価値に戻す。230% → でんせつ 350）を添える（`formatHazardWithRating`）。配信画面（`JoinQueuePublicView.hazard`）は 10% ごとに丸めた値と人数だけ（誰の評価かは出さない）。手元は推定値（5% ごと）・おすすめ（`recommendHazards`。練習: いちばん低い人、通常: 推定値、腕試し: 333%）・配信者より低い称号の参加者の注意（`lowerTier`）
@@ -572,7 +575,8 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - 列から外す（#119）: 並んだメッセージの削除（`channel.chat.message_delete` → `POST {action: 'removeMessage', messageId}`。`removeByMessageId`。書き直した人は最後のメッセージで照合）・BAN / タイムアウト（`channel.chat.clear_user_messages` → `{action: 'removeUser', userId}`）で列といまの人から外す（いなくても `{removed: false}` でエラーにしない）。チャットの全消去（`channel.chat.clear`）はログだけ。配信の終了（`stream.offline` → `{action: 'offline'}`）は受付終了と同じ。スクリプト側は `moderationRequest`（純粋関数）/ `handleModerationEvent`。ログは user_id と結果だけ
 - 再接続（#119）: `EventSubConnection` は 2 回目以降に新しいセッションで購読し直したとき（keepalive の途切れ・切断。`session_reconnect` では購読が引き継がれるので呼ばない）`onResubscribed` を呼び、スクリプトが `{action: 'reconnected'}` を送る。手元に「再接続しました（その間の参加は受け付けられていない可能性あり）」を出し、「確認した」（`{action: 'dismissReconnect'}`）か、次の受付開始で消す
 - 集計（#119）: 受付の枠（受付開始〜終了・配信の終了）ごとに、並んだ人数・「次の人」で呼んだ人数・2 回以上呼んだ人数だけを `app_state`（キー `joinQueueStats`）に残す（誰が来たかは残さない。数えるための user_id はメモリだけで、受付終了で消す）。保存に失敗しても列は消す（ログだけ）。28 日（`JOIN_STATS_DAYS`）を過ぎたものは保存のたびに消し、振り返りの画面の「これまでの受付」（`JoinHistoryCard`）に出す（配信者が 4 週間で振り返る）
-- 参加用のパスワード（ゲーム内のチャンネル機能）はコード・設定・ログに書かない
+- 合流のしかたの説明（`/join-guide-overlay`、1080x1920）: 配信中の画面の参加のカード（受付中）の「合流のしかたを出す」で `POST {action: 'guide', show: true}` を送ると、`JOIN_GUIDE_DURATION_MS`（90 秒）の間だけ公開の GET の `guide`（`{password}`）が返り、オーバーレイが手順（コメントの `!参加` → ロビーメニューの通知リスト（✉）の ＋ →「チャンネルに参加する」→ チャンネル名 `JOIN_CHANNEL_NAME`（エディch）→ 通知リストの `JOIN_HOST_NAME`（エディ©ついっち）が「合流可能」になったら合流してパスワード）と注意を出す（出し直すと時間は最初から。`show: false` で消す）。画面キャプチャは `public/join-guide/step1〜3.png`（ほかのプレイヤーの名前は塗りつぶしてある。差し替えるときも塗りつぶす。読み込めなければ「画像を準備中」の枠）。ボタンや行を示す注釈は画像に描かず、ページで画像に対する % の位置に枠と吹き出しを重ねる（`STEP1_MARKS` / `STEP3_MARKS`）
+- 参加用のパスワード（ゲーム内のチャンネル機能）は、既定の `JOIN_DEFAULT_PASSWORD`（1111。配信で毎回伝えている公開の値）だけをコードに置く。手元で変えた値（`POST {action: 'password', password}`。1〜8 桁の数字）はメモリだけで、設定・ログには書かない
 
 ### `/app/break-overlay/page.tsx` と `/app/api/break/route.ts`
 

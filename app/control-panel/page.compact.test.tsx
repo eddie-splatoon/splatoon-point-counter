@@ -32,6 +32,8 @@ const queue = (open: boolean): JoinQueuePanelView => ({
     recommended: null,
     reconnectedAt: null,
     history: [],
+    guideRemainingMs: null,
+    password: '1111',
     revision: 1,
 });
 

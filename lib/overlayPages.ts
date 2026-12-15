@@ -23,6 +23,7 @@ export const OVERLAY_PAGES: OverlayPage[] = [
     {href: '/salmon-review-overlay', label: 'サーモンランの振り返り', size: {width: 1920, height: 1080}},
     {href: '/salmon-review-overlay/vertical', label: 'サーモンランの振り返り 縦型配信用', size: {width: 1080, height: 1920}},
     {href: '/join-queue-overlay', label: '視聴者参加の受付', size: {width: 420, height: 600}},
+    {href: '/join-guide-overlay', label: '視聴者参加の合流のしかた 縦型配信用', size: {width: 1080, height: 1920}},
     {href: '/break-overlay', label: '休憩中', size: {width: 1920, height: 1080}},
     {href: '/break-overlay/vertical', label: '休憩中 縦型配信用', size: {width: 1080, height: 1920}},
     {href: '/screen-stamp-overlay', label: '画面スタンプ', size: {width: 1920, height: 1080}},

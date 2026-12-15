@@ -64,4 +64,27 @@ describe('ScoreDisplay', () => {
     // The old value should be gone
     expect(screen.queryByText('12345')).not.toBeInTheDocument();
   });
+
+  it('fitToWidth なら、幅に収まるまでラベルと値をまとめて縮める', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(600);
+    render(<ScoreDisplay scoreLabel="現在のバイト評価" scoreValue="たつじん+3 450" fontSize={60} labelOneLine fitToWidth />);
+
+    // 見えるほう（測るための見えない複製は aria-hidden の中）
+    const value = screen.getAllByText('たつじん+3 450').find((el) => !el.closest('[aria-hidden]'))!;
+    const label = screen.getAllByText('現在のバイト評価').find((el) => !el.closest('[aria-hidden]'))!;
+    expect(parseFloat(value.style.fontSize)).toBeCloseTo(60 * 0.5 * 0.97);
+    expect(parseFloat(label.style.fontSize)).toBeCloseTo(60 * 0.5 * 0.97 * 0.6);
+    vi.restoreAllMocks();
+  });
+
+  it('fitToWidth でも、収まるときは元の大きさ', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300);
+    render(<ScoreDisplay scoreLabel="現在のバイト評価" scoreValue="720" fontSize={60} labelOneLine fitToWidth />);
+
+    const value = screen.getAllByText('720').find((el) => !el.closest('[aria-hidden]'))!;
+    expect(value.style.fontSize).toBe('60px');
+    vi.restoreAllMocks();
+  });
 });
