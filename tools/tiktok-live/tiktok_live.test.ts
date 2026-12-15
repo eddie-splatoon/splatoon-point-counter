@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 
-import { TIKTOK_ANCHOR_ID, WarnOnce, giftEffect, publishEffect, sendTikTokStamp, speakTikTokChat, toSpeechChatEvent } from './tiktok_live';
+import { LikeMilestones, TIKTOK_ANCHOR_ID, WarnOnce, giftEffect, publishEffect, sendTikTokStamp, speakTikTokChat, toSpeechChatEvent } from './tiktok_live';
 
 import type { ChatSpeechContext } from '../twitch-eventsub/twitch_eventsub.ts';
 
@@ -178,5 +178,53 @@ describe('WarnOnce', () => {
     warnings.ok('speech');
     warnings.warn('speech', 'a');
     expect(log).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('LikeMilestones', () => {
+  it('合計が 100 の倍数を超えたときだけ節目を返す', () => {
+    const likes = new LikeMilestones(100);
+    expect(likes.receive({ count: 15, total: 15 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 90 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 105 })).toBe(100);
+    expect(likes.receive({ count: 15, total: 120 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 200 })).toBe(200);
+  });
+
+  it('一度に 2 つ超えても 1 回（大きいほう）', () => {
+    const likes = new LikeMilestones(100);
+    likes.receive({ count: 1, total: 50 });
+    expect(likes.receive({ count: 15, total: 260 })).toBe(200);
+  });
+
+  it('途中から起動しても、それまでの合計では出さない', () => {
+    const likes = new LikeMilestones(100);
+    expect(likes.receive({ count: 15, total: 350 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 395 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 410 })).toBe(400);
+  });
+
+  it('最初のイベントで節目をまたいだら出す', () => {
+    expect(new LikeMilestones(100).receive({ count: 15, total: 105 })).toBe(100);
+  });
+
+  it('合計が無ければ件数を足して数える（likeCount / totalLikeCount の名前も読む）', () => {
+    const likes = new LikeMilestones(100);
+    expect(likes.receive({ likeCount: 60 })).toBeNull();
+    expect(likes.receive({ likeCount: 50 })).toBe(100);
+    expect(new LikeMilestones(100).receive({ likeCount: 15, totalLikeCount: '110' })).toBe(100);
+  });
+
+  it('合計が減ったら数え直す', () => {
+    const likes = new LikeMilestones(100);
+    likes.receive({ count: 15, total: 590 });
+    expect(likes.receive({ count: 15, total: 15 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 100 })).toBe(100);
+  });
+
+  it('形が違うものは無視する', () => {
+    const likes = new LikeMilestones(100);
+    expect(likes.receive(null)).toBeNull();
+    expect(likes.receive('like')).toBeNull();
   });
 });

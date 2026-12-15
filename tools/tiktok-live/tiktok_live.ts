@@ -6,6 +6,7 @@
  * - コメント → `/api/screen-stamp {action: 'chat'}`（「ナイス」など言葉だけのコメントを画面スタンプに。判定・間隔の制限はアプリ側）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
  * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ハート系は LOVE、ダイヤの合計が多ければ FIREWORKS、ほかは SPARKLE）
+ * - いいね → `PATCH /api/stream-data {event: 'LOVE'}`（配信のいいねの合計が `LIKE_MILESTONE` の倍数を超えるたびに 1 回）
  *
  * TikTok には何も書き込まない（Cookie を渡さない。`sendMessage` は使わない）。
  * 視聴者の名前・コメントの本文・ユーザー ID はログに出さない。
@@ -141,6 +142,39 @@ export function giftEffect(data: unknown): GiftEffect | null {
   return { effect, name, count, diamonds };
 }
 
+/** いいねの合計がこの数の倍数を超えるたびにエフェクトを出す（1 回のいいねごとに出すと多すぎる。2026-12-15 の配信は 103 分で 588 件） */
+export const LIKE_MILESTONE = 100;
+
+/** いいねの節目に出すエフェクト（TikTok のいいねはハートなので） */
+export const LIKE_EFFECT = 'LOVE';
+
+/**
+ * いいねの合計の節目を数える。`like` イベントはいいねを何件かまとめて（15 件ずつなど）、配信のいいねの合計（`total`）と一緒に届く。
+ * 合計が無いときは受け取った件数を足して数える。途中から起動したときに、それまでの合計で節目を出さないよう、最初のイベントは届いた件数の分だけを数える
+ */
+export class LikeMilestones {
+  private total: number | null = null;
+  private step: number;
+
+  constructor(step: number = LIKE_MILESTONE) {
+    this.step = step;
+  }
+
+  /** 節目を超えたらその数（200 など。一度に 2 つ超えても大きいほうを 1 回）、超えなければ null */
+  receive(data: unknown): number | null {
+    if (!data || typeof data !== 'object') return null;
+    const like = data as Record<string, unknown>;
+    const count = asCount(num(like.likeCount ?? like.count) ?? 0);
+    const reported = num(like.totalLikeCount ?? like.total);
+    const total = reported ?? (this.total ?? 0) + count;
+    // 前回より減っていたら（別の配信になったなど）数え直す
+    const previous = this.total !== null && this.total <= total ? this.total : Math.max(0, total - count);
+    this.total = total;
+    const reached = Math.floor(total / this.step);
+    return reached > Math.floor(previous / this.step) ? reached * this.step : null;
+  }
+}
+
 /** エフェクトを出す（コントロールパネルのボタンと同じ `PATCH /api/stream-data {event}`） */
 export async function publishEffect(streamDataUrl: string, effect: string, fetchFn: typeof fetch = fetch): Promise<void> {
   const res = await fetchFn(streamDataUrl, {
@@ -215,13 +249,13 @@ async function main(): Promise<void> {
   };
 
   // 止まるときに出す件数（名前・本文は数えるだけで残さない）
-  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0 };
+  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0, likes: 0, likeEffects: 0 };
   const stop = async (code: number): Promise<void> => {
     if (stopping) return;
     stopping = true;
     eventLog.write({ type: 'stop', ...counts });
     log(
-      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件`,
+      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件 / いいね ${counts.likes} 件（エフェクト ${counts.likeEffects} 回）`,
     );
     try {
       await connection.disconnect();
@@ -291,6 +325,25 @@ async function main(): Promise<void> {
       (error) => {
         eventLog.write({ type: 'giftEffect', ok: false, ...gift, error: errorName(error) });
         warnings.warn('gift', `警告: ギフトのエフェクトを出せませんでした: ${describeError(error)}`);
+      },
+    );
+  });
+  const likeMilestones = new LikeMilestones();
+  connection.on(WebcastEvent.LIKE, (data: unknown) => {
+    const like = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+    counts.likes += asCount(num(like.likeCount ?? like.count) ?? 0);
+    const milestone = likeMilestones.receive(data);
+    if (milestone === null) return;
+    counts.likeEffects += 1;
+    log(`いいねが ${milestone} 件を超えました → ${LIKE_EFFECT}`);
+    publishEffect(streamDataUrl, LIKE_EFFECT).then(
+      () => {
+        eventLog.write({ type: 'likeEffect', ok: true, milestone, effect: LIKE_EFFECT });
+        warnings.ok('like');
+      },
+      (error) => {
+        eventLog.write({ type: 'likeEffect', ok: false, milestone, effect: LIKE_EFFECT, error: errorName(error) });
+        warnings.warn('like', `警告: いいねのエフェクトを出せませんでした: ${describeError(error)}`);
       },
     );
   });

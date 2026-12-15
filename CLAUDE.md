@@ -21,12 +21,12 @@
 11. **視聴者参加の受付オーバーレイ** (`/join-queue-overlay`) - チャットの `!参加` で並んだ列（番号・表示名）と書き方・部屋の推定キケン度を出す（420x600。受付中だけ表示）。合流のしかたの説明（縦型配信用 1080x1920。画面に被せる。コメントの `!参加`・チャンネル名・パスワード・画面キャプチャ 3 枚・注意）は `/join-guide-overlay`
 12. **休憩中オーバーレイ** (`/break-overlay`) - コントロールパネル上部の「休憩する」で、席を離れている間「休憩中・ちょっと待っててね🐟️」と経過時間を大きく出す（1920x1080）。縦型配信用（1080x1920）は `/break-overlay/vertical`
 13. **画面スタンプオーバーレイ** (`/screen-stamp-overlay`) - チャットの「ナイス」「ドンマイ」「カンスト」など（言葉だけのメッセージ・`!ナイス`・設定したフォロワースタンプ）を、ゲーム画面の右上に大きな文字（または設定した画像）で 2 秒出す（1920x1080）。縦型配信用（1080x1920）は `/screen-stamp-overlay/vertical`
-14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフトの演出に使う
+14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフト・いいねの演出に使う
 15. **バックエンドAPI** (`/api/stream-data`, `/api/score-display`, `/api/caption`, `/api/twitch`, `/api/salmon`, `/api/side-panel`, `/api/salmon-schedule`, `/api/telop`, `/api/speech`, `/api/voice`, `/api/weapon-card`, `/api/clip`, `/api/salmon/import`, `/api/salmon/review`, `/api/join-queue`, `/api/break`, `/api/screen-stamp`) - データ管理とクライアント間の同期
 16. **文字起こしスクリプト** (`tools/caption-stt/`) - マイク音声を文字起こしして `/api/caption` へ送信。「クリップ撮って」などで `/api/clip` にクリップを依頼。休憩中に拾った声を `/api/break` に知らせる（Python, Mac ネイティブ実行）
 17. **リザルト取り込みスクリプト** (`tools/salmon-result/`) - iPhone ミラーリングのイカリング3を操作し、サーモンランの最新のリザルトを OCR で読み取って `/api/salmon/import` へ送信（Python, Mac ネイティブ実行）
 18. **Twitch連携スクリプト** (`tools/twitch-eventsub/`) - フォロワー数・フォロワー目標を EventSub で受信して `/api/twitch` へ送信。チャットの初コメの挨拶・配信者のコメントを `/api/speech` へ送信。`/api/clip` の依頼で Twitch のクリップを作成。チャットの `!参加` / `!取消`・削除・BAN・配信の終了・再接続を `/api/join-queue` へ、短いチャットとスタンプの名前を `/api/screen-stamp` へ送る（Node, 依存なし）
-19. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ハート系は LOVE、ダイヤの合計 100 以上は FIREWORKS、ほかは SPARKLE。連続で送るものは送り終わりに 1 回）へ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
+19. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ハート系は LOVE、ダイヤの合計 100 以上は FIREWORKS、ほかは SPARKLE。連続で送るものは送り終わりに 1 回）、いいねの合計が 100 の倍数を超えるたびに LOVE のエフェクトへ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
 
 ## 技術スタック
 
@@ -328,7 +328,7 @@ export interface StreamData extends StreamSettings {
 
 **`PATCH /api/stream-data`**
 - `{event}`（`EFFECT_NAMES` = `LOVE` / `STAR` / `SPARKLE` / `BUBBLE`、と `FIREWORKS`）で `lastEvent` だけを更新してエフェクトを出す（設定は変えない）
-- コントロールパネルのエフェクトのボタン・文字起こしスクリプト（`tools/caption-stt/`）・バーンダウンのオーバーレイ（目標の達成で `FIREWORKS`）・TikTok LIVE 連携スクリプト（ギフト）から呼び出される。`Content-Type: application/json` 必須
+- コントロールパネルのエフェクトのボタン・文字起こしスクリプト（`tools/caption-stt/`）・バーンダウンのオーバーレイ（目標の達成で `FIREWORKS`）・TikTok LIVE 連携スクリプト（ギフト・いいね）から呼び出される。`Content-Type: application/json` 必須
 
 ## 主要ファイルの詳細
 
