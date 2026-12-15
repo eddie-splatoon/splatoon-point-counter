@@ -2,6 +2,8 @@
 // ルートごとにモジュールが別に読み込まれても同じ列を共有できるよう globalThis に置く（lib/telop.ts と同じ）
 import {getAppState, getDb, setAppState} from './db';
 import {
+    JOIN_DEFAULT_PASSWORD,
+    JOIN_GUIDE_DURATION_MS,
     JOIN_QUEUE_MAX_ENTRIES,
     JOIN_STATS_DAYS,
     JOIN_TIER_NAMES,
@@ -17,6 +19,7 @@ import {
     formatCancelReply,
     formatFullReply,
     formatJoinReply,
+    normalizeJoinPassword,
     parseJoinRating,
     recommendHazards,
     roundHazard,
@@ -49,11 +52,15 @@ interface JoinQueueState {
     reconnectedAt: number | null;
     // いまの受付の枠の集計用（メモリだけ。受付終了で人数だけを残して消す）
     window: {openedAt: number; joined: Set<string>; calls: Map<string, number>} | null;
+    // 合流のしかたの説明を出した時刻（消したら null）と、説明に出す部屋のパスワード（メモリだけ。受付終了でも消さない）
+    guideShownAt: number | null;
+    password: string;
     revision: number;
 }
 
 const initialState = (): JoinQueueState => ({
-    open: false, entries: [], current: null, streamerOverride: null, reconnectedAt: null, window: null, revision: 0,
+    open: false, entries: [], current: null, streamerOverride: null, reconnectedAt: null, window: null,
+    guideShownAt: null, password: JOIN_DEFAULT_PASSWORD, revision: 0,
 });
 const globalStore = globalThis as typeof globalThis & {__joinQueueState?: JoinQueueState};
 const state = (): JoinQueueState => (globalStore.__joinQueueState ??= initialState());
@@ -210,6 +217,27 @@ export function setStreamerRating(args: string | null, now = Date.now()): boolea
     return true;
 }
 
+/** 合流のしかたの説明を出す・消す。出し直すと表示時間は最初から */
+export function showJoinGuide(show: boolean, now = Date.now()): void {
+    state().guideShownAt = show ? now : null;
+    changed();
+}
+
+/** 説明に出す部屋のパスワードを変える。数字でなければ false */
+export function setJoinPassword(value: string): boolean {
+    const password = normalizeJoinPassword(value);
+    if (password === null) return false;
+    state().password = password;
+    changed();
+    return true;
+}
+
+const guideRemainingMs = (s: JoinQueueState, now: number): number | null => {
+    if (s.guideShownAt === null) return null;
+    const remaining = s.guideShownAt + JOIN_GUIDE_DURATION_MS - now;
+    return remaining > 0 ? remaining : null;
+};
+
 /** 取り込んだ最新の記録の評価（いつものバイトだけに出る）。無い・読めなければ null */
 export function getRecordedStreamerRating(): RatedPerson & {rating: JoinRating} | null {
     const row = getDb().prepare(`
@@ -255,7 +283,7 @@ const roomOf = (s: JoinQueueState, context: HazardContext) => {
     return estimateRoomHazard(streamerOf(context), participants, context.shiftStart);
 };
 
-export function getPublicView(context: HazardContext = NO_CONTEXT): JoinQueuePublicView {
+export function getPublicView(context: HazardContext = NO_CONTEXT, now = Date.now()): JoinQueuePublicView {
     const s = state();
     const room = roomOf(s, context);
     return {
@@ -263,6 +291,7 @@ export function getPublicView(context: HazardContext = NO_CONTEXT): JoinQueuePub
         current: s.current?.userName ?? null,
         entries: s.entries.map((e, i) => ({position: i + 1, userName: e.userName})),
         hazard: room.estimate === null ? null : {value: roundHazard(room.estimate, 10), unknown: room.unknown, wild: room.wild},
+        guide: guideRemainingMs(s, now) === null ? null : {password: s.password},
         revision: s.revision,
     };
 }
@@ -272,7 +301,7 @@ const toPanelEntry = (e: JoinQueueEntry) => ({
     userId: e.userId, userName: e.userName, rating: e.rating, unreadable: e.unreadable, joinedAt: e.joinedAt, ratedAt: e.ratedAt,
 });
 
-export function getPanelView(context: HazardContext = NO_CONTEXT): JoinQueuePanelView {
+export function getPanelView(context: HazardContext = NO_CONTEXT, now = Date.now()): JoinQueuePanelView {
     const s = state();
     const room = roomOf(s, context);
     return {
@@ -285,6 +314,8 @@ export function getPanelView(context: HazardContext = NO_CONTEXT): JoinQueuePane
         recommended: recommendHazards(room),
         reconnectedAt: s.reconnectedAt,
         history: getJoinStats(),
+        guideRemainingMs: guideRemainingMs(s, now),
+        password: s.password,
         revision: s.revision,
     };
 }

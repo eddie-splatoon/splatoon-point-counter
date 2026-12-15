@@ -133,7 +133,7 @@ describe('callNext / removeFromQueue / closeQueue', () => {
     join('2');
     const before = getPublicView().revision;
     closeQueue();
-    expect(getPublicView()).toEqual({ open: false, current: null, entries: [], hazard: null, revision: before + 1 });
+    expect(getPublicView()).toEqual({ open: false, current: null, entries: [], hazard: null, guide: null, revision: before + 1 });
   });
 });
 

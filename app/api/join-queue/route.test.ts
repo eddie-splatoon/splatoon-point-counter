@@ -48,7 +48,7 @@ describe('Join queue API', () => {
     await post(joinBody);
 
     const publicView = await (await GET(new NextRequest(url()))).json();
-    expect(publicView).toEqual({ open: true, current: null, entries: [{ position: 1, userName: 'ViewerA' }], hazard: { value: 320, unknown: 1, wild: 2 }, revision: 2 });
+    expect(publicView).toEqual({ open: true, current: null, entries: [{ position: 1, userName: 'ViewerA' }], hazard: { value: 320, unknown: 1, wild: 2 }, guide: null, revision: 2 });
     const panelView = await (await GET(new NextRequest(url('?view=panel')))).json();
     expect(panelView.entries[0]).toMatchObject({ userId: '999', rating: { tier: 8, points: 820 } });
   });
@@ -130,6 +130,36 @@ describe('Join queue API', () => {
     [{ action: 'removeUser', userId: '' }, 'removeUser の userId が空'],
   ] as [unknown, string][])('rejects invalid requests (%s: %s)', async (body) => {
     expect((await post(body)).status).toBe(400);
+  });
+
+  it('shows the join guide with the password for a while, and hides it on request', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-16T09:00:00+09:00'));
+      expect((await (await post({ action: 'password', password: '２２２２' })).json()).password).toBe('2222');
+      const panel = await (await post({ action: 'guide', show: true })).json();
+      expect(panel.guideRemainingMs).toBe(90_000);
+      expect((await (await GET(new NextRequest(url()))).json()).guide).toEqual({ password: '2222' });
+
+      // 表示時間を過ぎたら自動で消える
+      vi.setSystemTime(new Date('2026-12-16T09:01:31+09:00'));
+      expect((await (await GET(new NextRequest(url()))).json()).guide).toBeNull();
+      expect((await (await GET(new NextRequest(url('?view=panel')))).json()).guideRemainingMs).toBeNull();
+
+      await post({ action: 'guide', show: true });
+      await post({ action: 'guide', show: false });
+      expect((await (await GET(new NextRequest(url()))).json()).guide).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the default password 1111 and rejects passwords that are not digits', async () => {
+    expect((await (await GET(new NextRequest(url('?view=panel')))).json()).password).toBe('1111');
+    expect((await post({ action: 'password', password: 'abcd' })).status).toBe(400);
+    expect((await post({ action: 'password', password: '' })).status).toBe(400);
+    expect((await post({ action: 'guide', show: 'yes' })).status).toBe(400);
+    expect((await (await GET(new NextRequest(url('?view=panel')))).json()).password).toBe('1111');
   });
 
   it('rejects requests that are not JSON', async () => {

@@ -18,6 +18,20 @@ const MAX_DISPLAY_NAME_LENGTH = 25;
 
 export const JOIN_HOW_TO = '!参加 でんせつ820 / !参加 たつじん+1（!参加 だけでも OK）';
 
+// 合流のしかたの説明（/join-guide-overlay）。ゲーム内のチャンネル機能のチャンネル名
+export const JOIN_CHANNEL_NAME = 'エディch';
+// 部屋のパスワードの既定値。配信のたびに声とチャットで伝えている公開の値なので、コードに置く（変えた値はメモリだけ）
+export const JOIN_DEFAULT_PASSWORD = '1111';
+// 説明を出しておく時間（出しっぱなしでゲーム画面を隠さないように、自動で消す）
+export const JOIN_GUIDE_DURATION_MS = 90_000;
+const JOIN_PASSWORD_PATTERN = /^[0-9]{1,8}$/;
+
+/** パスワードの入力を半角の数字にそろえる（1〜8 桁の数字でなければ null） */
+export function normalizeJoinPassword(value: string): string | null {
+    const normalized = value.normalize('NFKC').trim();
+    return JOIN_PASSWORD_PATTERN.test(normalized) ? normalized : null;
+}
+
 /** 申告された評価。points が null は称号だけ（評価値なし。キケン度の計算では近似する） */
 export interface JoinRating {
     tier: number;
@@ -277,6 +291,8 @@ export interface JoinQueuePublicView {
     entries: {position: number; userName: string}[];
     // 部屋の推定キケン度。評価がわかる人がいなければ null
     hazard: JoinQueuePublicHazard | null;
+    // 合流のしかたの説明。出している間だけ（パスワードは配信画面に出す値）
+    guide: {password: string} | null;
     revision: number;
 }
 
@@ -326,6 +342,9 @@ export interface JoinQueuePanelView {
     reconnectedAt: number | null;
     // 直近 JOIN_STATS_DAYS 日の受付の枠の集計（新しい順）
     history: JoinQueueWindowStats[];
+    // 合流のしかたの説明を出している残りの時間（出していなければ null）と、説明に出すパスワード
+    guideRemainingMs: number | null;
+    password: string;
     revision: number;
 }
 

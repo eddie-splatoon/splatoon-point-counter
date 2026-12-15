@@ -12,6 +12,7 @@ import {
   formatJoinReply,
   formatRoomHazard,
   isStaleRating,
+  normalizeJoinPassword,
   normalizeJoinText,
   parseJoinRating,
   ratingAxis,
@@ -246,5 +247,18 @@ describe('formatJoinAnnouncement', () => {
     expect(formatJoinAnnouncement('merge', 200)).toBe('ここからは通常のバイトに合流します。配信者の評価は気にしなくて大丈夫です。一緒に楽しみましょう');
     expect(formatJoinAnnouncement('private', 205)).toBe('プライベートバイトの枠です。評価は減らないので、誰でも気軽にどうぞ。今日のおすすめは 205%、でんせつ 225 相当です');
     expect(formatJoinAnnouncement('private', null)).not.toContain('おすすめ');
+  });
+});
+
+describe('normalizeJoinPassword', () => {
+  it('accepts 1-8 digits, converting full-width digits', () => {
+    expect(normalizeJoinPassword('1111')).toBe('1111');
+    expect(normalizeJoinPassword(' ０１２３ ')).toBe('0123');
+  });
+
+  it('rejects anything else', () => {
+    expect(normalizeJoinPassword('')).toBeNull();
+    expect(normalizeJoinPassword('12a4')).toBeNull();
+    expect(normalizeJoinPassword('123456789')).toBeNull();
   });
 });

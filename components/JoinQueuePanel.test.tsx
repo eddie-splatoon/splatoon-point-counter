@@ -23,6 +23,8 @@ const view = (overrides: Partial<JoinQueuePanelView> = {}): JoinQueuePanelView =
   recommended: { practice: 90, normal: 205, challenge: 333 },
   reconnectedAt: null,
   history: [],
+  guideRemainingMs: null,
+  password: '1111',
   revision: 1,
   ...overrides,
 });
@@ -104,6 +106,21 @@ describe('JoinQueuePanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'プラベのお知らせ' }));
     await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledWith('/api/join-queue', { action: 'announce', kind: 'private' }));
     expect(await screen.findByText(/チャットに書き込んで読み上げます/)).toBeInTheDocument();
+  });
+
+  it('shows the join guide, hides it with the time left, and changes the password', async () => {
+    mockedAxios.post.mockResolvedValue({ data: view({ guideRemainingMs: 89_500 }), status: 200 });
+    render(<JoinQueuePanel />);
+
+    expect(await screen.findByText('1111')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '合流のしかたを出す' }));
+    await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledWith('/api/join-queue', { action: 'guide', show: true }));
+    fireEvent.click(await screen.findByRole('button', { name: '合流のしかたを消す（あと 90 秒）' }));
+    await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledWith('/api/join-queue', { action: 'guide', show: false }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: '部屋のパスワード' }), { target: { value: '2580' } });
+    fireEvent.click(screen.getByRole('button', { name: '変える' }));
+    await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledWith('/api/join-queue', { action: 'password', password: '2580' }));
   });
 
   it('says the estimate is unavailable when nobody has a known rating', async () => {

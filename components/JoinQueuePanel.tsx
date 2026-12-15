@@ -171,6 +171,43 @@ const RoomHazard: React.FC<{queue: JoinQueuePanelView}> = ({queue}) => {
 };
 
 /**
+ * 合流のしかたの説明（/join-guide-overlay。縦型配信の画面に被せる）を出す・消すボタンと、説明に出す部屋のパスワード。
+ * 説明は JOIN_GUIDE_DURATION_MS で自動で消える
+ */
+const JoinGuideControl: React.FC<{queue: JoinQueuePanelView; send: JoinQueueState['send']}> = ({queue, send}) => {
+    const [password, setPassword] = useState('');
+    const showing = queue.guideRemainingMs !== null;
+
+    const handlePassword = async () => {
+        if (await send({action: 'password', password}, 'パスワードは 1〜8 桁の数字で入れてください。')) setPassword('');
+    };
+
+    return (
+        <Box sx={{mt: 2.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5}}>
+            <Button
+                variant={showing ? 'contained' : 'outlined'}
+                size="small"
+                onClick={() => send({action: 'guide', show: !showing}, '合流のしかたを出せませんでした。')}
+            >
+                {showing ? `合流のしかたを消す（あと ${Math.ceil((queue.guideRemainingMs ?? 0) / 1000)} 秒）` : '合流のしかたを出す'}
+            </Button>
+            <Typography variant="body2" sx={{color: 'text.secondary'}}>パスワード <strong>{queue.password}</strong></Typography>
+            <Box component="form" onSubmit={(e) => { e.preventDefault(); void handlePassword(); }} sx={{display: 'flex', gap: 1}}>
+                <TextField
+                    size="small"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="新しいパスワード"
+                    slotProps={{htmlInput: {'aria-label': '部屋のパスワード', inputMode: 'numeric', maxLength: 8}}}
+                    sx={{width: 150}}
+                />
+                <Button type="submit" size="small" disabled={password.trim() === ''}>変える</Button>
+            </Box>
+        </Box>
+    );
+};
+
+/**
  * 配信中の画面の視聴者参加のカード。チャットの !参加 で並んだ人を「次の人を呼ぶ」で呼ぶ（チャットを読むのは tools/twitch-eventsub）。
  * 評価はこの画面だけに出す（配信画面には出さない）。配信者の評価の入力は準備、これまでの受付は振り返りの画面
  */
@@ -290,6 +327,7 @@ const JoinQueuePanel: React.FC = () => {
                 <Button variant="outlined" size="small" onClick={() => announce('private')} sx={{borderColor: '#5B3346', color: '#FF9CC0'}}>プラベのお知らせ</Button>
                 <Button size="small" color="error" onClick={() => setConfirmingClose(true)} sx={{ml: 'auto'}}>受付を終わる</Button>
             </Box>
+            <JoinGuideControl queue={queue} send={send}/>
             {notice && <Alert severity="success" sx={{mt: 2}} onClose={() => setNotice('')}>{notice}</Alert>}
         </>
     );
