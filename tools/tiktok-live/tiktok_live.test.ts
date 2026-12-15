@@ -1,7 +1,21 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 
-import { LikeMilestones, TIKTOK_ANCHOR_ID, WarnOnce, giftEffect, publishEffect, sendTikTokStamp, speakTikTokChat, toSpeechChatEvent } from './tiktok_live';
+import {
+  JOIN_SPEECH_REPEAT_MS,
+  JoinSpeechThrottle,
+  LikeMilestones,
+  TIKTOK_ANCHOR_ID,
+  WarnOnce,
+  deleteRequests,
+  giftEffect,
+  joinSpeechText,
+  publishEffect,
+  sendTikTokJoin,
+  sendTikTokStamp,
+  speakTikTokChat,
+  toSpeechChatEvent,
+} from './tiktok_live';
 
 import type { ChatSpeechContext } from '../twitch-eventsub/twitch_eventsub.ts';
 
@@ -25,7 +39,13 @@ describe('toSpeechChatEvent', () => {
       chatter_user_login: 'ika_taro',
       chatter_user_name: 'イカ太郎',
       message: { text: 'こんにちは' },
+      message_id: '',
     });
+  });
+
+  it('メッセージ ID に tiktok: を付ける（数でも）', () => {
+    expect(toSpeechChatEvent(viewerChat({ common: { msgId: '7450000000000000001' } }))?.message_id).toBe('tiktok:7450000000000000001');
+    expect(toSpeechChatEvent(viewerChat({ common: { msgId: 42 } }))?.message_id).toBe('tiktok:42');
   });
 
   it('配信者自身は TIKTOK_ANCHOR_ID にする', () => {
@@ -226,5 +246,101 @@ describe('LikeMilestones', () => {
     const likes = new LikeMilestones(100);
     expect(likes.receive(null)).toBeNull();
     expect(likes.receive('like')).toBeNull();
+  });
+});
+
+describe('sendTikTokJoin', () => {
+  const respond = (body: unknown, status = 200) =>
+    vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+
+  it('!参加 を tiktok: 付きの ID とメッセージ ID で送り、結果と番号を返す', async () => {
+    const fetchFn = respond({ result: 'joined', position: 2, reply: 'x' });
+    const outcome = await sendTikTokJoin(viewerChat({ content: '！参加 でんせつ820', common: { msgId: '99' } }), '/api/join-queue', newContext(), fetchFn);
+    expect(outcome).toEqual({ kind: 'join', result: 'joined', position: 2, userId: 'tiktok:7012345678901234567', name: 'イカ太郎' });
+    const body = JSON.parse(String(fetchFn.mock.calls[0][1]?.body));
+    expect(body).toEqual({
+      action: 'join',
+      userId: 'tiktok:7012345678901234567',
+      userName: 'イカ太郎',
+      messageId: 'tiktok:99',
+      args: 'でんせつ820',
+      attached: false,
+    });
+  });
+
+  it('!取消 は cancel を送る', async () => {
+    const fetchFn = respond({ result: 'cancelled', position: null, reply: 'x' });
+    const outcome = await sendTikTokJoin(viewerChat({ content: '!取消' }), '/api/join-queue', newContext(), fetchFn);
+    expect(outcome?.kind).toBe('cancel');
+    expect(JSON.parse(String(fetchFn.mock.calls[0][1]?.body))).toEqual({ action: 'cancel', userId: 'tiktok:7012345678901234567' });
+  });
+
+  it('メッセージ ID が無ければ削除と照合できない ID で送る', async () => {
+    const fetchFn = respond({ result: 'joined', position: 1 });
+    await sendTikTokJoin(viewerChat({ content: '!参加' }), '/api/join-queue', newContext(), fetchFn, () => 1000);
+    expect(JSON.parse(String(fetchFn.mock.calls[0][1]?.body)).messageId).toBe('tiktok:7012345678901234567:1000');
+  });
+
+  it('コマンドでないコメント・配信者自身・読み上げないアカウントは送らない', async () => {
+    const fetchFn = respond({});
+    expect(await sendTikTokJoin(viewerChat(), '/api/join-queue', newContext(), fetchFn)).toBeNull();
+    expect(await sendTikTokJoin(viewerChat({ content: '!参加', userIdentity: { isAnchor: true } }), '/api/join-queue', newContext(), fetchFn)).toBeNull();
+    expect(await sendTikTokJoin(viewerChat({ content: '!参加' }), '/api/join-queue', newContext(['ika_taro']), fetchFn)).toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('送れなければ例外', async () => {
+    await expect(sendTikTokJoin(viewerChat({ content: '!参加' }), '/api/join-queue', newContext(), respond({}, 500))).rejects.toThrow('500');
+  });
+});
+
+describe('joinSpeechText', () => {
+  const outcome = (result: string, position: number | null = null, name = 'イカ太郎') => ({ kind: 'join' as const, result, position, userId: 'tiktok:1', name });
+
+  it('受付・書き直し・取消・満員を読み上げる', () => {
+    expect(joinSpeechText(outcome('joined', 3))).toBe('イカ太郎さん、受付しました。3番目です。');
+    expect(joinSpeechText(outcome('updated', 1))).toBe('イカ太郎さん、受付しました。1番目です。');
+    expect(joinSpeechText(outcome('cancelled'))).toBe('イカ太郎さん、受付を取り消しました。');
+    expect(joinSpeechText(outcome('full'))).toBe('イカ太郎さん、ごめんなさい。受付がいっぱいです。');
+  });
+
+  it('受付していない・無視・列にいないときは読まない', () => {
+    for (const result of ['closed', 'ignored', 'notFound', 'unknown']) expect(joinSpeechText(outcome(result))).toBeNull();
+  });
+
+  it('名前は挨拶と同じく整え、空なら名前を付けない', () => {
+    expect(joinSpeechText(outcome('joined', 1, 'ーーーーーー'))).toBe('ーーさん、受付しました。1番目です。');
+    expect(joinSpeechText(outcome('joined', 1, '\u200b'))).toBe('受付しました。1番目です。');
+  });
+});
+
+describe('JoinSpeechThrottle', () => {
+  it('同じ人の同じ知らせは間をあけるまで読まない。送れなければ戻す', () => {
+    let now = 0;
+    const throttle = new JoinSpeechThrottle(() => now);
+    expect(throttle.tryAcquire('a', '受付しました')).not.toBeNull();
+    expect(throttle.tryAcquire('a', '受付しました')).toBeNull();
+    expect(throttle.tryAcquire('b', '受付しました')).not.toBeNull();
+    expect(throttle.tryAcquire('a', '取り消しました')).not.toBeNull();
+    now = JOIN_SPEECH_REPEAT_MS;
+    const release = throttle.tryAcquire('a', '受付しました');
+    expect(release).not.toBeNull();
+    release?.();
+    expect(throttle.tryAcquire('a', '受付しました')).not.toBeNull();
+  });
+});
+
+describe('deleteRequests', () => {
+  it('削除されたコメントとユーザーを tiktok: 付きで外す依頼にする', () => {
+    expect(deleteRequests({ deleteMsgIds: ['11', 12], deleteUserIds: ['7'] })).toEqual([
+      { action: 'removeMessage', messageId: 'tiktok:11' },
+      { action: 'removeMessage', messageId: 'tiktok:12' },
+      { action: 'removeUser', userId: 'tiktok:7' },
+    ]);
+  });
+
+  it('空・形が違うものは何もしない', () => {
+    expect(deleteRequests({ deleteMsgIds: [], deleteUserIds: [''] })).toEqual([]);
+    expect(deleteRequests(null)).toEqual([]);
   });
 });
