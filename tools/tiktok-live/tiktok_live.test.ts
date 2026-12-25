@@ -55,6 +55,8 @@ describe('toSpeechChatEvent', () => {
 
   it('ID が無い・形が違うものは null', () => {
     expect(toSpeechChatEvent(viewerChat({ user: { nickname: 'x' } }))).toBeNull();
+    // protobuf の既定値（ID が無い）。別の人どうしが同じ人とみなされないように
+    expect(toSpeechChatEvent(viewerChat({ user: { id: '0', nickname: 'x' } }))).toBeNull();
     expect(toSpeechChatEvent(null)).toBeNull();
     expect(toSpeechChatEvent('chat')).toBeNull();
   });

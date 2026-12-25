@@ -65,7 +65,8 @@ export function toSpeechChatEvent(data: unknown): Record<string, unknown> | null
   const chat = data as TikTokChat;
   const isAnchor = chat.userIdentity?.isAnchor === true;
   const id = asString(chat.user?.id);
-  if (!isAnchor && id === '') return null;
+  // '0' は protobuf の int64 の既定値（ID が無い）。そのまま使うと別の人どうしが同じ人になる
+  if (!isAnchor && (id === '' || id === '0')) return null;
   return {
     chatter_user_id: isAnchor ? TIKTOK_ANCHOR_ID : `${TIKTOK_USER_PREFIX}${id}`,
     // 表示名が整えると空になるときに呼ぶ名前（TikTok の @ID。英数字）。読み上げないアカウントの照合にも使う
