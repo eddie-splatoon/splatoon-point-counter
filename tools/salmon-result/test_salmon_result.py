@@ -265,6 +265,14 @@ def test_read_big_run_details(fixture, header):
     assert [w["wave"] for w in details["waves"]] == [1, 2, 3, s.EX_WAVE]
 
 
+def test_read_king_defeated_when_gj_is_misread():
+    """EX-WAVE の GJ! を CJ! と読む画面（オカシラを撃破したのに、読めずに記録していなかった）"""
+    with Image.open(FIXTURES / "kingpin-gj.png") as image:
+        image = image.convert("RGB")
+        details = s.read_details(image, s.ocr(image, s.FULL_OCR_SCALE), {}, {})
+    assert (details["kingName"], details["kingDefeated"]) == ("ヨコヅナ", True)
+
+
 HEADERS = {
     "clear.png": {
         "hazardLevel": 333, "gradeName": "でんせつ", "gradePoint": 999, "jobPoint": 472, "jobScore": 130, "jobRate": 3.25, "clearBonus": 50,
@@ -461,6 +469,23 @@ def test_vote_count_takes_the_majority():
     readings = iter(["x12<8>", "x121", "", "", "x12"])
     assert s.vote_count(blank_detail_image(), lambda image, scale: [Box(next(readings), 0, 0, 1, 1)]) == 12
     assert s.vote_count(blank_detail_image(), lambda image, scale: []) is None
+
+
+@pytest.mark.parametrize(
+    ("readings", "expected"),
+    [
+        # 実際の配信で、GJ! を読めずにオカシラの撃破を記録しなかった読み方の並び
+        (["", "CJ！", "CJ！", "CJ！", "CJ！"], True),
+        (["iPa", "CJ！", "CJ！", "CJ！", "GU！"], True),
+        (["irJ", "CJ！", "CJ！", "CJ！", "CJI"], True),
+        (["NG", "NG", "ING", "NG", ""], False),
+        (["", "", "", "", ""], None),
+    ],
+)
+def test_read_wave_result_accepts_gj_misreads(readings, expected):
+    it = iter(readings)
+    header = Box("EX-WAVE", 0.78, 0.4, 0.13, 0.01)
+    assert s.read_wave_result(blank_detail_image(), 0.73, 0.96, header, lambda image, scale: [Box(next(it), 0, 0, 1, 1)]) is expected
 
 
 def test_vote_count_ignores_assist_misread_as_digit():

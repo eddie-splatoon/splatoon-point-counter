@@ -1028,6 +1028,8 @@ WAVE_EVENT_ROW = (0.068, 0.095)
 WAVE_GOLDEN_ROW = (0.092, 0.117)  # 下に広げると「出現数」の上半分を数字の続きとして読む
 WAVE_SPECIALS_ROW = (0.135, 0.19)
 WAVE_RESULT_ROW = (-0.03, -0.006)  # 見出しの右上の GJ! / NG
+# GJ! は装飾文字で CJ! / GU! / CU! と読むことがある（G を C、J を U と読む）。NG は崩れずに読める
+WAVE_GJ_PATTERN = re.compile(r"[GC][JU]")
 # スペシャルのアイコンとみなす、外接矩形を埋める割合（角丸の四角）
 MIN_SPECIAL_ICON_FILL = 0.85
 
@@ -1068,7 +1070,7 @@ def read_wave_result(image, left: float, right: float, header: Box, ocr_fn=ocr) 
     """見出しの右上の GJ!（True）/ NG（False）"""
     region = crop_relative(image, ((left + right) / 2, header.cy + WAVE_RESULT_ROW[0], right, header.cy + WAVE_RESULT_ROW[1]))
     texts = [re.sub(r"[^A-Z]", "", normalize(t).upper()) for t in read_cell_texts(region, ocr_fn)]
-    return majority([True if "GJ" in t else False if "NG" in t else None for t in texts])
+    return majority([False if "NG" in t else True if WAVE_GJ_PATTERN.search(t) else None for t in texts])
 
 
 def count_special_icons(region) -> int:
