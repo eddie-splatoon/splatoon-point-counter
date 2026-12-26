@@ -18,15 +18,15 @@
 8. **読み上げ（音声専用）オーバーレイ** (`/voice-overlay`) - 読み上げキューの文を VOICEVOX で音声にして順に再生（画面には何も出さない）。キャラクターのクレジット（`VOICEVOX:ずんだもん`）は `/voice-credit-overlay`（1920x1080。左下に小さく常に出す）、縦型配信用は `/voice-credit-overlay/vertical`
 9. **ブキ埋めカードオーバーレイ** (`/weapon-card-overlay`) - サーモンランのオールランダムで支給された全ブキ種（71 種）を埋めていくカード
 10. **サーモンランの振り返りオーバーレイ** (`/salmon-review-overlay`) - 配信の最後に、その日（セッション）のサーモンランの記録をグラフで大きく出す（1920x1080）。縦型配信用（1080x1920）は `/salmon-review-overlay/vertical`。コントロールパネルから SNS 用の PNG でダウンロードできる
-11. **視聴者参加の受付オーバーレイ** (`/join-queue-overlay`) - チャットの `!参加` で並んだ列（番号・表示名）と書き方・部屋の推定キケン度を出す（420x600。受付中だけ表示）。合流のしかたの説明（縦型配信用 1080x1920。画面に被せる。コメントの `!参加`・チャンネル名・パスワード・画面キャプチャ 3 枚・注意）は `/join-guide-overlay`
+11. **視聴者参加の受付オーバーレイ** (`/join-queue-overlay`) - チャットの `!参加` で並んだ列（番号・表示名）と書き方・部屋の推定キケン度を出す（420x600。受付中だけ表示）。縦型配信用（600x700。TikTok の画面に置く。文字を大きく、列は 8 人まで、「コメントに」と書く）は `/join-queue-overlay/vertical`。本体は `components/JoinQueueOverlay.tsx`（`layout: 'landscape' | 'portrait'`）。合流のしかたの説明（縦型配信用 1080x1920。画面に被せる。コメントの `!参加`・チャンネル名・パスワード・画面キャプチャ 3 枚・注意）は `/join-guide-overlay`
 12. **休憩中オーバーレイ** (`/break-overlay`) - コントロールパネル上部の「休憩する」で、席を離れている間「休憩中・ちょっと待っててね🐟️」と経過時間を大きく出す（1920x1080）。縦型配信用（1080x1920）は `/break-overlay/vertical`
 13. **画面スタンプオーバーレイ** (`/screen-stamp-overlay`) - チャットの「ナイス」「ドンマイ」「カンスト」など（言葉だけのメッセージ・`!ナイス`・設定したフォロワースタンプ）を、ゲーム画面の右上に大きな文字（または設定した画像）で 2 秒出す（1920x1080）。縦型配信用（1080x1920）は `/screen-stamp-overlay/vertical`
-14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフトの演出に使う
+14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフト・いいねの演出に使う
 15. **バックエンドAPI** (`/api/stream-data`, `/api/score-display`, `/api/caption`, `/api/twitch`, `/api/salmon`, `/api/side-panel`, `/api/salmon-schedule`, `/api/telop`, `/api/speech`, `/api/voice`, `/api/weapon-card`, `/api/clip`, `/api/salmon/import`, `/api/salmon/review`, `/api/join-queue`, `/api/break`, `/api/screen-stamp`) - データ管理とクライアント間の同期
 16. **文字起こしスクリプト** (`tools/caption-stt/`) - マイク音声を文字起こしして `/api/caption` へ送信。「クリップ撮って」などで `/api/clip` にクリップを依頼。休憩中に拾った声を `/api/break` に知らせる（Python, Mac ネイティブ実行）
 17. **リザルト取り込みスクリプト** (`tools/salmon-result/`) - iPhone ミラーリングのイカリング3を操作し、サーモンランの最新のリザルトを OCR で読み取って `/api/salmon/import` へ送信（Python, Mac ネイティブ実行）
 18. **Twitch連携スクリプト** (`tools/twitch-eventsub/`) - フォロワー数・フォロワー目標を EventSub で受信して `/api/twitch` へ送信。チャットの初コメの挨拶・配信者のコメントを `/api/speech` へ送信。`/api/clip` の依頼で Twitch のクリップを作成。チャットの `!参加` / `!取消`・削除・BAN・配信の終了・再接続を `/api/join-queue` へ、短いチャットとスタンプの名前を `/api/screen-stamp` へ送る（Node, 依存なし）
-19. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ハート系は LOVE、ダイヤの合計 100 以上は FIREWORKS、ほかは SPARKLE。連続で送るものは送り終わりに 1 回）へ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
+19. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、`!参加` / `!取消` とコメントの削除（`imDelete`）を `/api/join-queue` へ（返信できないので結果は `/api/speech` で読み上げる）、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ハート系は LOVE、ダイヤの合計 100 以上は FIREWORKS、ほかは SPARKLE。連続で送るものは送り終わりに 1 回）、いいねの合計が 100 の倍数を超えるたびに LOVE のエフェクトへ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
 
 ## 技術スタック
 
@@ -102,7 +102,9 @@
 │   │   └── vertical/
 │   │       └── page.tsx          # 振り返り（縦型配信用 1080x1920）
 │   ├── join-queue-overlay/
-│   │   └── page.tsx              # 視聴者参加の受付オーバーレイ
+│   │   ├── page.tsx              # 視聴者参加の受付オーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # 視聴者参加の受付（縦型配信用 600x700）
 │   ├── join-guide-overlay/
 │   │   └── page.tsx              # 視聴者参加の合流のしかた（縦型配信用 1080x1920。画像は public/join-guide/）
 │   ├── break-overlay/
@@ -198,6 +200,7 @@
 │   ├── SalmonReviewDownload.tsx  # 振り返りを SNS 用の PNG にしてダウンロード（振り返りの画面）
 │   ├── EffectClipCard.tsx        # 配信中の画面のエフェクト・クリップのボタン（履歴はダイアログ）
 │   ├── ClipHistory.tsx           # クリップの履歴（エフェクト・クリップのカードの「履歴」）
+│   ├── JoinQueueOverlay.tsx      # 視聴者参加の受付のオーバーレイの本体（横長 / 縦型配信用で共通）
 │   ├── JoinQueuePanel.tsx        # 配信中の画面の参加のカード・準備の画面の参加型の準備（配信者の評価）・振り返りの画面のこれまでの受付
 │   ├── TimelyFixesCard.tsx       # 配信中の画面の「ときどき直すもの」（スコア表示・ブキ埋めカードをダイアログで直す）
 │   ├── ChallengeChecklistCard.tsx # 配信中の画面の本日のお題（達成のチェックだけ）
@@ -328,7 +331,7 @@ export interface StreamData extends StreamSettings {
 
 **`PATCH /api/stream-data`**
 - `{event}`（`EFFECT_NAMES` = `LOVE` / `STAR` / `SPARKLE` / `BUBBLE`、と `FIREWORKS`）で `lastEvent` だけを更新してエフェクトを出す（設定は変えない）
-- コントロールパネルのエフェクトのボタン・文字起こしスクリプト（`tools/caption-stt/`）・バーンダウンのオーバーレイ（目標の達成で `FIREWORKS`）・TikTok LIVE 連携スクリプト（ギフト）から呼び出される。`Content-Type: application/json` 必須
+- コントロールパネルのエフェクトのボタン・文字起こしスクリプト（`tools/caption-stt/`）・バーンダウンのオーバーレイ（目標の達成で `FIREWORKS`）・TikTok LIVE 連携スクリプト（ギフト・いいね）から呼び出される。`Content-Type: application/json` 必須
 
 ## 主要ファイルの詳細
 
@@ -567,7 +570,7 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - 列（`lib/joinQueue.ts`）はメモリだけ（`globalThis`。ディスクに書かない。残すのは下の集計の人数だけ）。1 人 1 枠（`chatter_user_id`。書き直したら評価を上書きし順番は保つ）、上限 `JOIN_QUEUE_MAX_ENTRIES`（20）。受付中（`open`。「受付開始」）のときだけ受け付け、それ以外の `!参加` は黙って捨てる（返信もしない）。「受付終了」で列といまの人を消す。`__TEST_ONLY_resetJoinQueue()` はテスト用
 - `GET /api/join-queue` は配信画面用（番号・表示名・いまの人だけ。**評価は出さない**）、`?view=panel` は手元用（評価・注記つき。`messageId` は出さない）。ほかの API と同じく localhost 前提で認証は無い（API では評価を隠していない。LAN などに公開しない）。`POST {action}`（`join` / `cancel` / `remove` / `next` / `open` / `close` / `streamer` / `announce` / `guide` / `password`、Twitch 連携スクリプトからの `removeMessage` / `removeUser` / `offline` / `reconnected`、手元の `dismissReconnect`）。`Content-Type: application/json` 必須
 - 表示名は `sanitizeDisplayName`（NFKC・制御 / 書式文字の除去・25 文字まで）で整え、React の描画（textContent 相当）で出す。`dangerouslySetInnerHTML` は使わない
-- オーバーレイ（`/join-queue-overlay`、420x600）は 1 秒ごとにポーリングし、受付中だけ書き方・部屋の推定キケン度・いまの人・列（10 人まで。残りは「ほか n 人」）を出す。フォントは `/api/stream-data` の `fontFamily`
+- オーバーレイ（`/join-queue-overlay`、420x600。縦型配信用は `/join-queue-overlay/vertical`、600x700。本体は `components/JoinQueueOverlay.tsx`）は 1 秒ごとにポーリングし、受付中だけ書き方・部屋の推定キケン度・いまの人・列（10 人まで。残りは「ほか n 人」）を出す。フォントは `/api/stream-data` の `fontFamily`
 - 部屋の推定キケン度（#118。`lib/joinQueueTypes.ts` の `estimateRoomHazard`）: 累計評価値 = `tier*100 + 評価値`（でんせつは `800 + 評価値`。評価値が無ければ tier の中央 +50、でんせつは 400 で近似）の平均 ÷ 5、上限 333%（攻略 Wiki の解析値）。部屋は配信者と、いまの人・列の先頭から合わせて 4 人（`ROOM_SIZE`）。評価が不明の人は除き（`unknown`）、足りない分は野良として含まない（`wild`）。キケン度には相当する評価（`ratingOfHazard`。キケン度 × 5 を累計評価値に戻す。230% → でんせつ 350）を添える（`formatHazardWithRating`）。配信画面（`JoinQueuePublicView.hazard`）は 10% ごとに丸めた値と人数だけ（誰の評価かは出さない）。手元は推定値（5% ごと）・おすすめ（`recommendHazards`。練習: いちばん低い人、通常: 推定値、腕試し: 333%）・配信者より低い称号の参加者の注意（`lowerTier`）
 - 配信者の評価は、取り込んだ最新の記録（`salmon_jobs.grade_name` / `grade_point`、`getRecordedStreamerRating`）から取る。準備の画面の参加型の準備のカード（`JoinStreamerRatingCard`。「手で入れる」で入力欄を開く）で入力すると（`POST {action: 'streamer', rating}`。null で記録に戻す）それを優先する（メモリだけ。受付終了でも消さない）。入力より後のバイトを取り込んだら記録のほうを使う
 - 評価は申告の時刻（`ratedAt`。書き直すと変わる。配信者の記録はバイトの日時）を持ち、いまのいつものバイトのシフトの開始（`loadHazardContext`）より前なら「古い」と手元に出す（シフトが替わると評価は「称号 40」に戻るため）。スケジュールが取れなければ古い扱いにしない。GET / POST の応答のたびに記録とスケジュールを読む。スケジュールは `peekSalmonSchedule`（`lib/salmonScheduleFetch.ts`）で待たずにキャッシュを使い、期限切れなら裏で取り直す（外部 API の応答を待って配信画面のポーリングを止めないため）
@@ -575,6 +578,7 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - 列から外す（#119）: 並んだメッセージの削除（`channel.chat.message_delete` → `POST {action: 'removeMessage', messageId}`。`removeByMessageId`。書き直した人は最後のメッセージで照合）・BAN / タイムアウト（`channel.chat.clear_user_messages` → `{action: 'removeUser', userId}`）で列といまの人から外す（いなくても `{removed: false}` でエラーにしない）。チャットの全消去（`channel.chat.clear`）はログだけ。配信の終了（`stream.offline` → `{action: 'offline'}`）は受付終了と同じ。スクリプト側は `moderationRequest`（純粋関数）/ `handleModerationEvent`。ログは user_id と結果だけ
 - 再接続（#119）: `EventSubConnection` は 2 回目以降に新しいセッションで購読し直したとき（keepalive の途切れ・切断。`session_reconnect` では購読が引き継がれるので呼ばない）`onResubscribed` を呼び、スクリプトが `{action: 'reconnected'}` を送る。手元に「再接続しました（その間の参加は受け付けられていない可能性あり）」を出し、「確認した」（`{action: 'dismissReconnect'}`）か、次の受付開始で消す
 - 集計（#119）: 受付の枠（受付開始〜終了・配信の終了）ごとに、並んだ人数・「次の人」で呼んだ人数・2 回以上呼んだ人数だけを `app_state`（キー `joinQueueStats`）に残す（誰が来たかは残さない。数えるための user_id はメモリだけで、受付終了で消す）。保存に失敗しても列は消す（ログだけ）。28 日（`JOIN_STATS_DAYS`）を過ぎたものは保存のたびに消し、振り返りの画面の「これまでの受付」（`JoinHistoryCard`）に出す（配信者が 4 週間で振り返る）
+- TikTok LIVE 連携スクリプト（`tools/tiktok-live/`）も `parseJoinCommand` で TikTok のコメントの `!参加` / `!取消` を送る（userId・messageId は `tiktok:` 付き）。TikTok には返信できないので、応答の `result` / `position` から「〇〇さん、受付しました。n番目です。」などを `/api/speech` で読み上げる（同じ人の同じ知らせは 5 分くり返さない）。コメントの削除（`imDelete`）は `removeMessage` / `removeUser` にする。TikTok の配信の終わりでは `offline` を送らない
 - 合流のしかたの説明（`/join-guide-overlay`、1080x1920）: 配信中の画面の参加のカード（受付中）の「合流のしかたを出す」で `POST {action: 'guide', show: true}` を送ると、`JOIN_GUIDE_DURATION_MS`（90 秒）の間だけ公開の GET の `guide`（`{password}`）が返り、オーバーレイが手順（コメントの `!参加` → ロビーメニューの通知リスト（✉）の ＋ →「チャンネルに参加する」→ チャンネル名 `JOIN_CHANNEL_NAME`（エディch）→ 通知リストの `JOIN_HOST_NAME`（エディ©ついっち）が「合流可能」になったら合流してパスワード）と注意を出す（出し直すと時間は最初から。`show: false` で消す）。画面キャプチャは `public/join-guide/step1〜3.png`（ほかのプレイヤーの名前は塗りつぶしてある。差し替えるときも塗りつぶす。読み込めなければ「画像を準備中」の枠）。ボタンや行を示す注釈は画像に描かず、ページで画像に対する % の位置に枠と吹き出しを重ねる（`STEP1_MARKS` / `STEP3_MARKS`）
 - 参加用のパスワード（ゲーム内のチャンネル機能）は、既定の `JOIN_DEFAULT_PASSWORD`（1111。配信で毎回伝えている公開の値）だけをコードに置く。手元で変えた値（`POST {action: 'password', password}`。1〜8 桁の数字）はメモリだけで、設定・ログには書かない
 

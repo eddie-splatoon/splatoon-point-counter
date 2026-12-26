@@ -4,8 +4,11 @@
  * 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、イベントをアプリの API に流す。
  * - コメント → `/api/speech`（初コメの「〇〇さん、いらっしゃい！」と配信者のコメント。Twitch 連携スクリプトと同じ判定）
  * - コメント → `/api/screen-stamp {action: 'chat'}`（「ナイス」など言葉だけのコメントを画面スタンプに。判定・間隔の制限はアプリ側）
+ * - コメント → `/api/join-queue`（`!参加` / `!取消`。判定は Twitch と同じ。TikTok には返信できないので、結果を読み上げで知らせる）
+ * - コメントの削除（`imDelete`）→ `/api/join-queue {action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
  * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ハート系は LOVE、ダイヤの合計が多ければ FIREWORKS、ほかは SPARKLE）
+ * - いいね → `PATCH /api/stream-data {event: 'LOVE'}`（配信のいいねの合計が `LIKE_MILESTONE` の倍数を超えるたびに 1 回）
  *
  * TikTok には何も書き込まない（Cookie を渡さない。`sendMessage` は使わない）。
  * 視聴者の名前・コメントの本文・ユーザー ID はログに出さない。
@@ -20,9 +23,11 @@ import {
   describeError,
   handleStampChat,
   parseIgnoredLogins,
+  parseJoinCommand,
   publishFollowTelop,
   publishSpeech,
   speakChatMessage,
+  speakableName,
 } from '../twitch-eventsub/twitch_eventsub.ts';
 
 import { EventLog, num } from './event_log.ts';
@@ -42,9 +47,14 @@ interface TikTokChat {
   user?: { id?: unknown; nickname?: unknown; displayId?: unknown };
   content?: unknown;
   userIdentity?: { isAnchor?: unknown };
+  common?: { msgId?: unknown };
 }
 
 const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/** TikTok のメッセージ ID（数字の文字列か数）に `tiktok:` を付ける。無ければ空 */
+const tiktokMessageId = (value: unknown): string =>
+  (typeof value === 'string' && value !== '') || typeof value === 'number' ? `${TIKTOK_USER_PREFIX}${value}` : '';
 
 /**
  * TikTok のコメントを、Twitch 連携スクリプトの読み上げの判定（`chatToSpeech`）が読む形に置き換える。
@@ -55,13 +65,16 @@ export function toSpeechChatEvent(data: unknown): Record<string, unknown> | null
   const chat = data as TikTokChat;
   const isAnchor = chat.userIdentity?.isAnchor === true;
   const id = asString(chat.user?.id);
-  if (!isAnchor && id === '') return null;
+  // '0' は protobuf の int64 の既定値（ID が無い）。そのまま使うと別の人どうしが同じ人になる
+  if (!isAnchor && (id === '' || id === '0')) return null;
   return {
     chatter_user_id: isAnchor ? TIKTOK_ANCHOR_ID : `${TIKTOK_USER_PREFIX}${id}`,
     // 表示名が整えると空になるときに呼ぶ名前（TikTok の @ID。英数字）。読み上げないアカウントの照合にも使う
     chatter_user_login: asString(chat.user?.displayId),
     chatter_user_name: asString(chat.user?.nickname),
     message: { text: asString(chat.content) },
+    // 参加の受付で、削除されたコメント（`imDelete`）と照合する。Twitch のメッセージ ID と重ならないよう `tiktok:` を付ける
+    message_id: tiktokMessageId(chat.common?.msgId),
   };
 }
 
@@ -112,6 +125,96 @@ export async function sendTikTokStamp(
   return outcome;
 }
 
+export type JoinOutcome = { kind: 'join' | 'cancel'; result: string; position: number | null; userId: string; name: string };
+
+/**
+ * TikTok のコメントの `!参加` / `!取消` を参加の受付に送る（判定は Twitch 連携スクリプトの `parseJoinCommand`。配信者自身は送らない）。
+ * 送ったらアプリの結果（`joined` / `updated` / `cancelled` / `full` / `closed` など）、送らなかったら null
+ */
+export async function sendTikTokJoin(
+  data: unknown,
+  joinUrl: string,
+  context: ChatSpeechContext,
+  fetchFn: typeof fetch = fetch,
+  now: () => number = Date.now,
+): Promise<JoinOutcome | null> {
+  const event = toSpeechChatEvent(data);
+  if (!event) return null;
+  const command = parseJoinCommand(event, context);
+  if (!command) return null;
+  const userId = event.chatter_user_id as string;
+  const name = (event.chatter_user_name as string) || (event.chatter_user_login as string);
+  // アプリはメッセージ ID を必須にしている。届かなかったときは削除と照合できない ID にする
+  const messageId = (event.message_id as string) || `${userId}:${now()}`;
+  const body = command.kind === 'join'
+    ? { action: 'join', userId, userName: name, messageId, args: command.args, attached: command.attached }
+    : { action: 'cancel', userId };
+  const res = await fetchFn(joinUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${joinUrl} への送信に失敗しました: ${res.status}`);
+  const { result, position } = (await res.json()) as { result?: unknown; position?: unknown };
+  return {
+    kind: command.kind,
+    result: typeof result === 'string' ? result : 'unknown',
+    position: typeof position === 'number' ? position : null,
+    userId,
+    name,
+  };
+}
+
+/**
+ * 参加の受付の結果を知らせる読み上げの文（TikTok には返信できないので、Twitch の返信の代わり）。知らせないものは null。
+ * 名前は挨拶と同じく `speakableName` で整える。評価・書き方は読まない（配信画面に出ている）
+ */
+export function joinSpeechText(outcome: JoinOutcome): string | null {
+  const name = speakableName(outcome.name);
+  const who = name ? `${name}さん、` : '';
+  switch (outcome.result) {
+    case 'joined':
+    case 'updated':
+      return outcome.position === null ? `${who}受付しました。` : `${who}受付しました。${outcome.position}番目です。`;
+    case 'cancelled':
+      return `${who}受付を取り消しました。`;
+    case 'full':
+      return `${who}ごめんなさい。受付がいっぱいです。`;
+    default:
+      return null;
+  }
+}
+
+/** 同じ人の同じ知らせは、この間はくり返し読み上げない（`!参加` の連投で何度も鳴らさない） */
+export const JOIN_SPEECH_REPEAT_MS = 5 * 60_000;
+
+/** 参加の受付の読み上げを、同じ人・同じ知らせごとに抑える */
+export class JoinSpeechThrottle {
+  private last = new Map<string, number>();
+  private now: () => number;
+
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
+
+  /** 読み上げてよければ記録して、送れなかったときに記録を戻す関数を返す。抑えるときは null */
+  tryAcquire(userId: string, text: string): (() => void) | null {
+    const now = this.now();
+    for (const [key, at] of this.last) if (now - at >= JOIN_SPEECH_REPEAT_MS) this.last.delete(key);
+    const key = `${userId}\n${text}`;
+    if (this.last.has(key)) return null;
+    this.last.set(key, now);
+    return () => this.last.delete(key);
+  }
+}
+
+/** コメントの削除（`imDelete`）を、参加の受付から外す依頼にする（メッセージの削除は並んだコメント、ユーザーの削除はその人） */
+export function deleteRequests(data: unknown): Record<string, string>[] {
+  if (!data || typeof data !== 'object') return [];
+  const d = data as { deleteMsgIds?: unknown; deleteUserIds?: unknown };
+  const list = (value: unknown) => (Array.isArray(value) ? value : []).map(tiktokMessageId).filter((id) => id !== '');
+  return [
+    ...list(d.deleteMsgIds).map((messageId) => ({ action: 'removeMessage', messageId })),
+    ...list(d.deleteUserIds).map((userId) => ({ action: 'removeUser', userId })),
+  ];
+}
+
 /** ダイヤの合計がこれ以上のギフトは花火にする */
 export const GIFT_FIREWORKS_DIAMONDS = 100;
 
@@ -139,6 +242,39 @@ export function giftEffect(data: unknown): GiftEffect | null {
   const diamonds = asCount(gift.gift?.diamondCount) * count;
   const effect = /heart|ハート/i.test(name) ? 'LOVE' : diamonds >= GIFT_FIREWORKS_DIAMONDS ? 'FIREWORKS' : 'SPARKLE';
   return { effect, name, count, diamonds };
+}
+
+/** いいねの合計がこの数の倍数を超えるたびにエフェクトを出す（1 回のいいねごとに出すと多すぎる。2026-12-15 の配信は 103 分で 588 件） */
+export const LIKE_MILESTONE = 100;
+
+/** いいねの節目に出すエフェクト（TikTok のいいねはハートなので） */
+export const LIKE_EFFECT = 'LOVE';
+
+/**
+ * いいねの合計の節目を数える。`like` イベントはいいねを何件かまとめて（15 件ずつなど）、配信のいいねの合計（`total`）と一緒に届く。
+ * 合計が無いときは受け取った件数を足して数える。途中から起動したときに、それまでの合計で節目を出さないよう、最初のイベントは届いた件数の分だけを数える
+ */
+export class LikeMilestones {
+  private total: number | null = null;
+  private step: number;
+
+  constructor(step: number = LIKE_MILESTONE) {
+    this.step = step;
+  }
+
+  /** 節目を超えたらその数（200 など。一度に 2 つ超えても大きいほうを 1 回）、超えなければ null */
+  receive(data: unknown): number | null {
+    if (!data || typeof data !== 'object') return null;
+    const like = data as Record<string, unknown>;
+    const count = asCount(num(like.likeCount ?? like.count) ?? 0);
+    const reported = num(like.totalLikeCount ?? like.total);
+    const total = reported ?? (this.total ?? 0) + count;
+    // 前回より減っていたら（別の配信になったなど）数え直す
+    const previous = this.total !== null && this.total <= total ? this.total : Math.max(0, total - count);
+    this.total = total;
+    const reached = Math.floor(total / this.step);
+    return reached > Math.floor(previous / this.step) ? reached * this.step : null;
+  }
 }
 
 /** エフェクトを出す（コントロールパネルのボタンと同じ `PATCH /api/stream-data {event}`） */
@@ -183,6 +319,7 @@ async function main(): Promise<void> {
   const telopUrl = new URL('/api/telop', appUrl).toString();
   const stampUrl = new URL('/api/screen-stamp', appUrl).toString();
   const streamDataUrl = new URL('/api/stream-data', appUrl).toString();
+  const joinUrl = new URL('/api/join-queue', appUrl).toString();
   const log = (message: string) => console.log(`[tiktok] ${message}`);
   const warnings = new WarnOnce(log);
   const eventLogPath =
@@ -215,13 +352,13 @@ async function main(): Promise<void> {
   };
 
   // 止まるときに出す件数（名前・本文は数えるだけで残さない）
-  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0 };
+  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0, likes: 0, likeEffects: 0, joins: 0 };
   const stop = async (code: number): Promise<void> => {
     if (stopping) return;
     stopping = true;
     eventLog.write({ type: 'stop', ...counts });
     log(
-      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件`,
+      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件 / いいね ${counts.likes} 件（エフェクト ${counts.likeEffects} 回） / 参加の受付 ${counts.joins} 件`,
     );
     try {
       await connection.disconnect();
@@ -263,6 +400,45 @@ async function main(): Promise<void> {
       },
     );
   });
+  const joinSpeech = new JoinSpeechThrottle();
+  connection.on(WebcastEvent.CHAT, (data: unknown) => {
+    sendTikTokJoin(data, joinUrl, speechContext).then(
+      async (outcome) => {
+        warnings.ok('join');
+        if (!outcome) return;
+        counts.joins += 1;
+        // 視聴者の ID・名前は出さない
+        log(`参加受付: ${outcome.kind} → ${outcome.result}`);
+        const text = joinSpeechText(outcome);
+        const release = text ? joinSpeech.tryAcquire(outcome.userId, text) : null;
+        let spoken = false;
+        if (text && release) {
+          spoken = await publishSpeech(speechUrl, text).catch(() => false);
+          if (!spoken) release();
+        }
+        eventLog.write({ type: 'join', kind: outcome.kind, result: outcome.result, position: outcome.position, spoken });
+      },
+      (error) => {
+        eventLog.write({ type: 'join', error: errorName(error) });
+        warnings.warn('join', `警告: 参加受付に送れませんでした: ${describeError(error)}`);
+      },
+    );
+  });
+  connection.on(WebcastEvent.IM_DELETE, (data: unknown) => {
+    for (const body of deleteRequests(data)) {
+      fetch(joinUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`${joinUrl} への送信に失敗しました: ${res.status}`);
+          const { removed } = (await res.json()) as { removed?: boolean };
+          log(`参加受付: ${body.action === 'removeUser' ? 'ユーザーのコメントの削除' : 'コメントの削除'} → ${removed ? 'removed' : 'notInQueue'}`);
+          eventLog.write({ type: 'joinRemove', action: body.action, removed: removed === true });
+        })
+        .catch((error) => {
+          eventLog.write({ type: 'joinRemove', action: body.action, error: errorName(error) });
+          warnings.warn('join', `警告: 参加受付に削除を送れませんでした: ${describeError(error)}`);
+        });
+    }
+  });
   connection.on(WebcastEvent.FOLLOW, () => {
     counts.follows += 1;
     log('フォローを受け取りました');
@@ -291,6 +467,25 @@ async function main(): Promise<void> {
       (error) => {
         eventLog.write({ type: 'giftEffect', ok: false, ...gift, error: errorName(error) });
         warnings.warn('gift', `警告: ギフトのエフェクトを出せませんでした: ${describeError(error)}`);
+      },
+    );
+  });
+  const likeMilestones = new LikeMilestones();
+  connection.on(WebcastEvent.LIKE, (data: unknown) => {
+    const like = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+    counts.likes += asCount(num(like.likeCount ?? like.count) ?? 0);
+    const milestone = likeMilestones.receive(data);
+    if (milestone === null) return;
+    counts.likeEffects += 1;
+    log(`いいねが ${milestone} 件を超えました → ${LIKE_EFFECT}`);
+    publishEffect(streamDataUrl, LIKE_EFFECT).then(
+      () => {
+        eventLog.write({ type: 'likeEffect', ok: true, milestone, effect: LIKE_EFFECT });
+        warnings.ok('like');
+      },
+      (error) => {
+        eventLog.write({ type: 'likeEffect', ok: false, milestone, effect: LIKE_EFFECT, error: errorName(error) });
+        warnings.warn('like', `警告: いいねのエフェクトを出せませんでした: ${describeError(error)}`);
       },
     );
   });
