@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 
-import ShootingStarEffect, { METEOR_COUNT, meteorAngle } from './ShootingStarEffect';
+import ShootingStarEffect, { MAX_METEORS, METEOR_COUNT, meteorAngle } from './ShootingStarEffect';
 
 describe('meteorAngle', () => {
   it('縦型・16:9 の画面は 30°、横に細長い帯は浅くする', () => {
@@ -24,6 +24,14 @@ describe('ShootingStarEffect', () => {
 
     rerender(<ShootingStarEffect trigger={200} />);
     expect(screen.getAllByTestId('shooting-star')).toHaveLength(METEOR_COUNT);
+  });
+
+  it('続けて出しても、同時に流すのは上限まで', () => {
+    const { rerender } = render(<ShootingStarEffect trigger={undefined} />);
+    rerender(<ShootingStarEffect trigger={200} />);
+    rerender(<ShootingStarEffect trigger={300} />);
+    rerender(<ShootingStarEffect trigger={400} />);
+    expect(screen.getAllByTestId('shooting-star')).toHaveLength(MAX_METEORS);
   });
 
   it('同じ trigger では出し直さない', () => {

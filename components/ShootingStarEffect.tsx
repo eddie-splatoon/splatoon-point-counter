@@ -23,6 +23,8 @@ interface ShootingStarEffectProps {
 
 // 1 回に流す本数
 export const METEOR_COUNT = 8;
+// 同時に流す本数の上限（2 回分）。1 個ずつ届くギフトを連打されても、流れ星が積み上がり続けないように
+export const MAX_METEORS = METEOR_COUNT * 2;
 // 傾きの上限（度）。縦型・16:9 の画面ではこの角度で、右上から左下へ流す
 const MAX_ANGLE_DEG = 30;
 // 流し始めをずらす幅（秒）。最後の 1 本が流れ終わるまで、全体で 4 秒ほど
@@ -69,7 +71,8 @@ const ShootingStarEffect: React.FC<ShootingStarEffectProps> = ({trigger}) => {
                     duration: Math.random() * 0.5 + 1.2, // 1.2〜1.7 秒
                 });
             }
-            setMeteors(prev => [...prev, ...newMeteors]);
+            // 上限を超えるときは、流れている分が消えるまで新しく流さない
+            setMeteors(prev => (prev.length + newMeteors.length > MAX_METEORS ? prev : [...prev, ...newMeteors]));
         }
     }, [trigger]);
 
