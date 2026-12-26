@@ -13,6 +13,9 @@ vi.mock('../../components/HeartEffect', () => ({
 vi.mock('../../components/SparkleEffect', () => ({
   default: ({ trigger }: { trigger?: number }) => <div data-testid="SparkleEffect">{trigger ?? ''}</div>,
 }));
+vi.mock('../../components/ShootingStarEffect', () => ({
+  default: ({ trigger }: { trigger?: number }) => <div data-testid="ShootingStarEffect">{trigger ?? ''}</div>,
+}));
 vi.mock('../../components/StarEffect', () => ({ default: () => <div data-testid="StarEffect" /> }));
 vi.mock('../../components/BubbleEffect', () => ({ default: () => <div data-testid="BubbleEffect" /> }));
 vi.mock('../../components/FireworksEffect', () => ({ default: () => <div data-testid="FireworksEffect" /> }));
@@ -45,6 +48,18 @@ describe('EffectOverlayPage', () => {
     });
     expect(screen.getByTestId('SparkleEffect')).toHaveTextContent('200');
     expect(screen.getByTestId('HeartEffect')).toHaveTextContent('');
+  });
+
+  it('SHOOTING_STAR で流れ星を出す', async () => {
+    respond(null);
+    render(<EffectOverlayPage />);
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1));
+    respond({ name: 'SHOOTING_STAR', timestamp: 400 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByTestId('ShootingStarEffect')).toHaveTextContent('400');
+    expect(screen.getByTestId('SparkleEffect')).toHaveTextContent('');
   });
 
   it('花火は FIREWORKS のときだけ出す', async () => {

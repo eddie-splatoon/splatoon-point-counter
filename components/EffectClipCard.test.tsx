@@ -44,15 +44,21 @@ beforeEach(() => {
 });
 
 describe('EffectClipCard', () => {
-  it.each(['LOVE', 'STAR', 'SPARKLE', 'BUBBLE'])('shows the %s effect with PATCH only', async (name) => {
+  it.each([
+    ['LOVE', 'LOVE'],
+    ['STAR', 'STAR'],
+    ['SPARKLE', 'SPARKLE'],
+    ['BUBBLE', 'BUBBLE'],
+    ['SHOOTING_STAR', '流れ星'],
+  ])('shows the %s effect with PATCH only', async (name, label) => {
     mockedAxios.patch.mockResolvedValue({ data: {}, status: 200 });
     render(<EffectClipCard />);
 
-    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('button', { name: label }));
 
     await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalledWith('/api/stream-data', { event: name }));
     expect(mockedAxios.post).not.toHaveBeenCalled();
-    expect(await screen.findByText(`${name} を出しました`)).toBeInTheDocument();
+    expect(await screen.findByText(`${label} を出しました`)).toBeInTheDocument();
   });
 
   it('shows an error when the effect cannot be sent', async () => {
@@ -70,7 +76,7 @@ describe('EffectClipCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'LOVE' }));
 
-    for (const name of ['LOVE', 'STAR', 'SPARKLE', 'BUBBLE']) {
+    for (const name of ['LOVE', 'STAR', 'SPARKLE', 'BUBBLE', '流れ星']) {
       await waitFor(() => expect(screen.getByRole('button', { name })).toBeDisabled());
     }
     expect(screen.getByRole('button', { name: 'クリップ' })).toBeEnabled();

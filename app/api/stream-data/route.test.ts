@@ -111,6 +111,11 @@ describe('Stream Data API', () => {
       vi.restoreAllMocks();
     });
 
+    it('accepts the shooting star of the TikTok gifts', async () => {
+      const body = await (await patch({ event: 'SHOOTING_STAR' })).json();
+      expect(body.lastEvent.name).toBe('SHOOTING_STAR');
+    });
+
     it('accepts the fireworks of the burndown overlay', async () => {
       const body = await (await patch({ event: 'FIREWORKS' })).json();
       expect(body.lastEvent.name).toBe('FIREWORKS');

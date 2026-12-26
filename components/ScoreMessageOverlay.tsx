@@ -10,6 +10,7 @@ import HeartEffect from './HeartEffect';
 import MessageScroller from './MessageScroller';
 import RandomTipScroller from './RandomTipScroller';
 import ScoreDisplay from './ScoreDisplay';
+import ShootingStarEffect from './ShootingStarEffect';
 import SparkleEffect from './SparkleEffect';
 import StarEffect from './StarEffect';
 
@@ -117,6 +118,7 @@ const ScoreMessageOverlay: React.FC<{layout: ScoreMessageLayout}> = ({layout}) =
             <StarEffect trigger={data.lastEvent?.name === 'STAR' ? data.lastEvent.timestamp : undefined}/>
             <SparkleEffect trigger={data.lastEvent?.name === 'SPARKLE' ? data.lastEvent.timestamp : undefined}/>
             <BubbleEffect trigger={data.lastEvent?.name === 'BUBBLE' ? data.lastEvent.timestamp : undefined}/>
+            <ShootingStarEffect trigger={data.lastEvent?.name === 'SHOOTING_STAR' ? data.lastEvent.timestamp : undefined}/>
 
             <ScoreDisplay scoreLabel={data.scoreLabel} scoreValue={data.scoreValue} fontSize={data.fontSize}/>
 

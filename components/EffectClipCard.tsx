@@ -4,6 +4,7 @@ import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import BubbleChartRoundedIcon from '@mui/icons-material/BubbleChartRounded';
 import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
+import NightsStayRoundedIcon from '@mui/icons-material/NightsStayRounded';
 import StarOutlineRoundedIcon from '@mui/icons-material/StarOutlineRounded';
 import VideocamRoundedIcon from '@mui/icons-material/VideocamRounded';
 import {Box, Button, ButtonBase, Typography} from '@mui/material';
@@ -23,6 +24,8 @@ const EFFECTS: {name: string; label: string; icon: SvgIconComponent; color: stri
     {name: 'STAR', label: 'STAR', icon: StarOutlineRoundedIcon, color: tokens.color.gold},
     {name: 'SPARKLE', label: 'SPARKLE', icon: AutoAwesomeRoundedIcon, color: '#9FD8FF'},
     {name: 'BUBBLE', label: 'BUBBLE', icon: BubbleChartRoundedIcon, color: '#7FE3B0'},
+    // TikTok のギフトで出す。配信の前に見た目を確かめられるよう、ボタンでも出せる
+    {name: 'SHOOTING_STAR', label: '流れ星', icon: NightsStayRoundedIcon, color: '#FFEC8B'},
 ];
 
 // 送れた・送れなかったを出しておく時間
@@ -63,12 +66,12 @@ const EffectClipCard: React.FC = () => {
         statusTimer.current = setTimeout(() => setStatus(null), STATUS_MS);
     };
 
-    const trigger = async (name: string) => {
+    const trigger = async (name: string, label: string) => {
         if (sending) return;
         setSending(true);
         try {
             await axios.patch('/api/stream-data', {event: name});
-            report(true, `${name} を出しました`);
+            report(true, `${label} を出しました`);
         } catch {
             report(false, 'エフェクトを出せませんでした');
         } finally {
@@ -96,9 +99,9 @@ const EffectClipCard: React.FC = () => {
                 </Box>
             )}
         >
-            <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 2}}>
+            <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 2}}>
                 {EFFECTS.map(({name, label, icon, color}) => (
-                    <TileButton key={name} label={label} icon={icon} color={color} disabled={sending} onClick={() => void trigger(name)}/>
+                    <TileButton key={name} label={label} icon={icon} color={color} disabled={sending} onClick={() => void trigger(name, label)}/>
                 ))}
                 <TileButton label="クリップ" icon={VideocamRoundedIcon} color="#FFB3CD" clip onClick={() => void requestClip()}/>
             </Box>

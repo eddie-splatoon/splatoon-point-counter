@@ -27,8 +27,8 @@ export interface StreamData extends StreamSettings {
     settingsStored: boolean;
 }
 
-// オーバーレイが表示できるエフェクト（lastEvent.name）
-export const EFFECT_NAMES = ['LOVE', 'STAR', 'SPARKLE', 'BUBBLE'] as const;
+// オーバーレイが表示できるエフェクト（lastEvent.name）。SHOOTING_STAR（流れ星）は TikTok のギフトで出す
+export const EFFECT_NAMES = ['LOVE', 'STAR', 'SPARKLE', 'BUBBLE', 'SHOOTING_STAR'] as const;
 // PATCH {event} で出せるもの。FIREWORKS はバーンダウンのオーバーレイが目標の達成で出す
 const EVENT_NAMES = [...EFFECT_NAMES, 'FIREWORKS'] as const;
 
