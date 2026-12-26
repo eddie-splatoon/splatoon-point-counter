@@ -7,7 +7,8 @@
  * - コメント → `/api/join-queue`（`!参加` / `!取消`。判定は Twitch と同じ。TikTok には返信できないので、結果を読み上げで知らせる）
  * - コメントの削除（`imDelete`）→ `/api/join-queue {action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
- * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ハート系は LOVE、ダイヤの合計が多ければ FIREWORKS、ほかは SPARKLE）
+ * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ダイヤの合計が多ければ FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR）
+ *   と `/api/speech`（「〇〇さん、ハートミーありがとう！」のお礼）
  * - いいね → `PATCH /api/stream-data {event: 'LOVE'}`（配信のいいねの合計が `LIKE_MILESTONE` の倍数を超えるたびに 1 回）
  *
  * TikTok には何も書き込まない（Cookie を渡さない。`sendMessage` は使わない）。
@@ -184,19 +185,21 @@ export function joinSpeechText(outcome: JoinOutcome): string | null {
 /** 同じ人の同じ知らせは、この間はくり返し読み上げない（`!参加` の連投で何度も鳴らさない） */
 export const JOIN_SPEECH_REPEAT_MS = 5 * 60_000;
 
-/** 参加の受付の読み上げを、同じ人・同じ知らせごとに抑える */
-export class JoinSpeechThrottle {
+/** 読み上げを、同じ人・同じ文ごとに `windowMs` の間だけ抑える（参加の受付の知らせ・ギフトのお礼） */
+export class SpeechThrottle {
   private last = new Map<string, number>();
+  private windowMs: number;
   private now: () => number;
 
-  constructor(now: () => number = Date.now) {
+  constructor(windowMs: number, now: () => number = Date.now) {
+    this.windowMs = windowMs;
     this.now = now;
   }
 
   /** 読み上げてよければ記録して、送れなかったときに記録を戻す関数を返す。抑えるときは null */
   tryAcquire(userId: string, text: string): (() => void) | null {
     const now = this.now();
-    for (const [key, at] of this.last) if (now - at >= JOIN_SPEECH_REPEAT_MS) this.last.delete(key);
+    for (const [key, at] of this.last) if (now - at >= this.windowMs) this.last.delete(key);
     const key = `${userId}\n${text}`;
     if (this.last.has(key)) return null;
     this.last.set(key, now);
@@ -218,30 +221,83 @@ export function deleteRequests(data: unknown): Record<string, string>[] {
 /** ダイヤの合計がこれ以上のギフトは花火にする */
 export const GIFT_FIREWORKS_DIAMONDS = 100;
 
-export type GiftEffect = { effect: 'LOVE' | 'SPARKLE' | 'FIREWORKS'; name: string; count: number; diamonds: number };
+export type GiftEffect = { effect: 'LOVE' | 'SHOOTING_STAR' | 'FIREWORKS'; name: string; count: number; diamonds: number };
 
 /** ライブラリの `gift` イベントのうち使う項目 */
 interface TikTokGift {
-  gift?: { name?: unknown; diamondCount?: unknown; combo?: unknown };
+  gift?: { name?: unknown; diamondCount?: unknown; combo?: unknown; type?: unknown };
   repeatCount?: unknown;
   repeatEnd?: unknown;
+  user?: { id?: unknown; nickname?: unknown; displayId?: unknown };
 }
 
 const asCount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0);
 
 /**
- * ギフトから出すエフェクトを決める。連続で送れるギフト（`gift.combo`）は、送り終わり（`repeatEnd`）のときに 1 回だけ出す（途中は null）。
- * 名前にハートを含むもの（「ハートミー」など）は LOVE、ダイヤの合計（1 個のダイヤ × 個数）が `GIFT_FIREWORKS_DIAMONDS` 以上なら FIREWORKS、ほかは SPARKLE
+ * 連続で送れるギフトで、まだ送っている途中か。ライブラリの README のとおり、送り終わり（`repeatEnd`）が届くのは `gift.type` が 1 のギフトだけ。
+ * `combo` が true でも type が 1 でないもの（Hand Heart は type 2）は送り終わりが届かないので待たない。type が無いときだけ `combo` で判定する
+ */
+const isStreakInProgress = (gift: TikTokGift): boolean => {
+  const streakable = typeof gift.gift?.type === 'number' ? gift.gift.type === 1 : gift.gift?.combo === true;
+  return streakable && !gift.repeatEnd;
+};
+
+/**
+ * ギフトから出すエフェクトを決める。連続で送れるギフトは、送り終わり（`repeatEnd`）のときに 1 回だけ出す（途中は null）。
+ * ダイヤの合計（1 個のダイヤ × 個数）が `GIFT_FIREWORKS_DIAMONDS` 以上なら FIREWORKS（名前にハートを含む大きなギフトも）、
+ * 名前にハートを含むもの（「ハートミー」など）は LOVE、ほかは SHOOTING_STAR
  */
 export function giftEffect(data: unknown): GiftEffect | null {
   if (!data || typeof data !== 'object') return null;
   const gift = data as TikTokGift;
-  if (gift.gift?.combo === true && !gift.repeatEnd) return null;
+  if (isStreakInProgress(gift)) return null;
   const name = asString(gift.gift?.name);
   const count = Math.max(1, asCount(gift.repeatCount));
   const diamonds = asCount(gift.gift?.diamondCount) * count;
-  const effect = /heart|ハート/i.test(name) ? 'LOVE' : diamonds >= GIFT_FIREWORKS_DIAMONDS ? 'FIREWORKS' : 'SPARKLE';
+  const effect = diamonds >= GIFT_FIREWORKS_DIAMONDS ? 'FIREWORKS' : /heart|ハート/i.test(name) ? 'LOVE' : 'SHOOTING_STAR';
   return { effect, name, count, diamonds };
+}
+
+/**
+ * ギフトの名前（英語で届く）の読み。VOICEVOX は英語の名前をそのままでは読めないので決めておく。キーは小文字。
+ * 表に無いギフトは「ギフト」と読む（イベントの記録の `giftThanks` の `known: false` を見て足していく）
+ */
+export const GIFT_SPEECH_NAMES: Record<string, string> = {
+  'heart me': 'ハートミー',
+  gg: 'ジージー',
+  'nice to meet u': 'ナイストゥーミーチュー',
+  'popular vote': 'ポピュラーボート',
+  'hand heart': 'ハンドハート',
+  rose: 'バラ',
+};
+
+/** 表に無いギフトの読み */
+export const UNKNOWN_GIFT_SPEECH_NAME = 'ギフト';
+
+/** 同じ人の同じお礼は、この間はくり返さない（1 個ずつイベントが届くギフトを続けて送られたとき） */
+export const GIFT_SPEECH_REPEAT_MS = 10_000;
+
+export type GiftThanks = { text: string; userId: string; known: boolean };
+
+/**
+ * ギフトのお礼の読み上げの文（「〇〇さん、ハートミーありがとう！」。2 個以上なら「バラ5個」）。
+ * 名前は挨拶と同じく `speakableName` で整え、空なら @ID で呼び、それも空なら名前なしにする。読み上げないアカウントからのギフトは null。
+ * `userId` は続けて送られたときに抑えるためのもの（ログには出さない）
+ */
+export function giftThanks(data: unknown, gift: GiftEffect, context: ChatSpeechContext): GiftThanks | null {
+  if (!data || typeof data !== 'object') return null;
+  const user = (data as TikTokGift).user;
+  const login = asString(user?.displayId);
+  if (context.ignoredLogins.has(login.toLowerCase())) return null;
+  const name = speakableName(asString(user?.nickname)) || speakableName(login);
+  const reading = GIFT_SPEECH_NAMES[gift.name.trim().toLowerCase()];
+  const giftName = `${reading ?? UNKNOWN_GIFT_SPEECH_NAME}${gift.count > 1 ? `${gift.count}個` : ''}`;
+  const id = asString(user?.id);
+  return {
+    text: `${name ? `${name}さん、` : ''}${giftName}ありがとう！`,
+    userId: id !== '' && id !== '0' ? `${TIKTOK_USER_PREFIX}${id}` : name,
+    known: reading !== undefined,
+  };
 }
 
 /** いいねの合計がこの数の倍数を超えるたびにエフェクトを出す（1 回のいいねごとに出すと多すぎる。2026-12-15 の配信は 103 分で 588 件） */
@@ -352,13 +408,13 @@ async function main(): Promise<void> {
   };
 
   // 止まるときに出す件数（名前・本文は数えるだけで残さない）
-  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0, likes: 0, likeEffects: 0, joins: 0 };
+  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0, giftThanks: 0, likes: 0, likeEffects: 0, joins: 0 };
   const stop = async (code: number): Promise<void> => {
     if (stopping) return;
     stopping = true;
     eventLog.write({ type: 'stop', ...counts });
     log(
-      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件 / いいね ${counts.likes} 件（エフェクト ${counts.likeEffects} 回） / 参加の受付 ${counts.joins} 件`,
+      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件（お礼の読み上げ ${counts.giftThanks} 件） / いいね ${counts.likes} 件（エフェクト ${counts.likeEffects} 回） / 参加の受付 ${counts.joins} 件`,
     );
     try {
       await connection.disconnect();
@@ -400,7 +456,7 @@ async function main(): Promise<void> {
       },
     );
   });
-  const joinSpeech = new JoinSpeechThrottle();
+  const joinSpeech = new SpeechThrottle(JOIN_SPEECH_REPEAT_MS);
   connection.on(WebcastEvent.CHAT, (data: unknown) => {
     sendTikTokJoin(data, joinUrl, speechContext).then(
       async (outcome) => {
@@ -453,6 +509,7 @@ async function main(): Promise<void> {
       },
     );
   });
+  const giftSpeech = new SpeechThrottle(GIFT_SPEECH_REPEAT_MS);
   connection.on(WebcastEvent.GIFT, (data: unknown) => {
     const gift = giftEffect(data);
     if (!gift) return;
@@ -467,6 +524,25 @@ async function main(): Promise<void> {
       (error) => {
         eventLog.write({ type: 'giftEffect', ok: false, ...gift, error: errorName(error) });
         warnings.warn('gift', `警告: ギフトのエフェクトを出せませんでした: ${describeError(error)}`);
+      },
+    );
+    const thanks = giftThanks(data, gift, speechContext);
+    if (!thanks) return;
+    const release = giftSpeech.tryAcquire(thanks.userId, thanks.text);
+    if (!release) return;
+    // 送った人の名前は出さない（ギフトの名前と、読みが表にあったかだけ）
+    publishSpeech(speechUrl, thanks.text).then(
+      (delivered) => {
+        if (delivered) counts.giftThanks += 1;
+        else release();
+        log(`ギフト「${gift.name}」のお礼 → ${delivered ? '読み上げに送りました' : '読み上げが無効です'}${thanks.known ? '' : '（読みが未登録なので「ギフト」と読みます）'}`);
+        eventLog.write({ type: 'giftThanks', name: gift.name, known: thanks.known, delivered });
+        warnings.ok('giftThanks');
+      },
+      (error) => {
+        release();
+        eventLog.write({ type: 'giftThanks', name: gift.name, known: thanks.known, error: errorName(error) });
+        warnings.warn('giftThanks', `警告: ギフトのお礼を読み上げに送れませんでした: ${describeError(error)}`);
       },
     );
   });

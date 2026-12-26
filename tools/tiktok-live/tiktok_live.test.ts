@@ -2,13 +2,15 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import {
+  GIFT_SPEECH_REPEAT_MS,
   JOIN_SPEECH_REPEAT_MS,
-  JoinSpeechThrottle,
   LikeMilestones,
+  SpeechThrottle,
   TIKTOK_ANCHOR_ID,
   WarnOnce,
   deleteRequests,
   giftEffect,
+  giftThanks,
   joinSpeechText,
   publishEffect,
   sendTikTokJoin,
@@ -145,7 +147,7 @@ describe('sendTikTokStamp', () => {
 
 describe('giftEffect', () => {
   const gift = (name: string, diamondCount: number, extra: Record<string, unknown> = {}) => ({
-    gift: { name, diamondCount, combo: false },
+    gift: { name, diamondCount, combo: false, type: 4 },
     repeatCount: 1,
     repeatEnd: 0,
     ...extra,
@@ -156,10 +158,10 @@ describe('giftEffect', () => {
     expect(giftEffect(gift('ハートミー', 1))?.effect).toBe('LOVE');
   });
 
-  it('ダイヤの合計が 100 以上なら FIREWORKS、それ未満は SPARKLE', () => {
-    expect(giftEffect(gift('人気UP', 1))).toEqual({ effect: 'SPARKLE', name: '人気UP', count: 1, diamonds: 1 });
+  it('ダイヤの合計が 100 以上なら FIREWORKS、それ未満は SHOOTING_STAR', () => {
+    expect(giftEffect(gift('人気UP', 1))).toEqual({ effect: 'SHOOTING_STAR', name: '人気UP', count: 1, diamonds: 1 });
     expect(giftEffect(gift('Galaxy', 1000))?.effect).toBe('FIREWORKS');
-    expect(giftEffect(gift('Rose', 1, { repeatCount: 100, repeatEnd: 1, gift: { name: 'Rose', diamondCount: 1, combo: true } }))).toEqual({
+    expect(giftEffect(gift('Rose', 1, { repeatCount: 100, repeatEnd: 1, gift: { name: 'Rose', diamondCount: 1, combo: true, type: 1 } }))).toEqual({
       effect: 'FIREWORKS',
       name: 'Rose',
       count: 100,
@@ -167,7 +169,24 @@ describe('giftEffect', () => {
     });
   });
 
-  it('連続で送れるギフトは送り終わりのときだけ', () => {
+  it('ハートを含んでもダイヤの合計が 100 以上なら FIREWORKS', () => {
+    expect(giftEffect(gift('Hand Heart', 100))?.effect).toBe('FIREWORKS');
+    expect(giftEffect(gift('Heart Me', 1, { repeatCount: 100 }))?.effect).toBe('FIREWORKS');
+  });
+
+  it('type 1 の連続で送れるギフトは送り終わりのときだけ', () => {
+    const gg = (repeatEnd: number) => ({ gift: { name: 'GG', diamondCount: 1, combo: true, type: 1 }, repeatCount: 3, repeatEnd });
+    expect(giftEffect(gg(0))).toBeNull();
+    expect(giftEffect(gg(1))?.count).toBe(3);
+  });
+
+  it('combo でも type 1 でなければ送り終わりを待たずにすぐ出す（Hand Heart は送り終わりが届かない）', () => {
+    // 2026-12-22 の配信で届いた形。送り終わりを待っていたので、エフェクトが出なかった
+    const handHeart = { gift: { name: 'Hand Heart', diamondCount: 100, combo: true, type: 2 }, repeatCount: 1, repeatEnd: 0 };
+    expect(giftEffect(handHeart)).toEqual({ effect: 'FIREWORKS', name: 'Hand Heart', count: 1, diamonds: 100 });
+  });
+
+  it('type が無いときは combo で連続のギフトか判定する', () => {
     const rose = (repeatEnd: number) => ({ gift: { name: 'Rose', diamondCount: 1, combo: true }, repeatCount: 3, repeatEnd });
     expect(giftEffect(rose(0))).toBeNull();
     expect(giftEffect(rose(1))?.count).toBe(3);
@@ -175,6 +194,51 @@ describe('giftEffect', () => {
 
   it('形が違うものは null', () => {
     expect(giftEffect(null)).toBeNull();
+  });
+});
+
+describe('giftThanks', () => {
+  const giftEvent = (user: Record<string, unknown> = { id: '7012345678901234567', nickname: 'イカ太郎', displayId: 'ika_taro' }) => ({
+    gift: { name: 'Heart Me', diamondCount: 1, combo: false, type: 4 },
+    repeatCount: 1,
+    repeatEnd: 0,
+    user,
+  });
+  const effect = (name: string, count = 1) => ({ effect: 'LOVE' as const, name, count, diamonds: count });
+
+  it('名前とギフトの読みでお礼を言う', () => {
+    expect(giftThanks(giftEvent(), effect('Heart Me'), newContext())).toEqual({
+      text: 'イカ太郎さん、ハートミーありがとう！',
+      userId: 'tiktok:7012345678901234567',
+      known: true,
+    });
+    expect(giftThanks(giftEvent(), effect('GG'), newContext())?.text).toBe('イカ太郎さん、ジージーありがとう！');
+    expect(giftThanks(giftEvent(), effect('nice to meet u'), newContext())?.text).toBe('イカ太郎さん、ナイストゥーミーチューありがとう！');
+  });
+
+  it('読みが無いギフトは「ギフト」と読む', () => {
+    expect(giftThanks(giftEvent(), effect('Galaxy'), newContext())).toMatchObject({ text: 'イカ太郎さん、ギフトありがとう！', known: false });
+  });
+
+  it('2 個以上なら個数を添える', () => {
+    expect(giftThanks(giftEvent(), effect('Rose', 5), newContext())?.text).toBe('イカ太郎さん、バラ5個ありがとう！');
+  });
+
+  it('表示名が整えると空なら @ID で呼び、それも空なら名前なし', () => {
+    expect(giftThanks(giftEvent({ id: '1', nickname: '\u200B', displayId: 'ika_taro' }), effect('GG'), newContext())?.text).toBe(
+      'ika_taroさん、ジージーありがとう！',
+    );
+    expect(giftThanks(giftEvent({ id: '1', nickname: '', displayId: '' }), effect('GG'), newContext())?.text).toBe('ジージーありがとう！');
+  });
+
+  it('ID が無ければ名前で抑える', () => {
+    expect(giftThanks(giftEvent({ id: '0', nickname: 'イカ太郎', displayId: 'ika_taro' }), effect('GG'), newContext())?.userId).toBe('イカ太郎');
+  });
+
+  it('読み上げないアカウントからのギフトは null', () => {
+    // 読み上げないアカウントの一覧は小文字（parseIgnoredLogins）。@ID は大文字でも当てる
+    expect(giftThanks(giftEvent({ id: '1', nickname: 'ボット', displayId: 'IKA_BOT' }), effect('GG'), newContext(['ika_bot']))).toBeNull();
+    expect(giftThanks(null, effect('GG'), newContext())).toBeNull();
   });
 });
 
@@ -316,10 +380,10 @@ describe('joinSpeechText', () => {
   });
 });
 
-describe('JoinSpeechThrottle', () => {
+describe('SpeechThrottle', () => {
   it('同じ人の同じ知らせは間をあけるまで読まない。送れなければ戻す', () => {
     let now = 0;
-    const throttle = new JoinSpeechThrottle(() => now);
+    const throttle = new SpeechThrottle(JOIN_SPEECH_REPEAT_MS, () => now);
     expect(throttle.tryAcquire('a', '受付しました')).not.toBeNull();
     expect(throttle.tryAcquire('a', '受付しました')).toBeNull();
     expect(throttle.tryAcquire('b', '受付しました')).not.toBeNull();
@@ -329,6 +393,16 @@ describe('JoinSpeechThrottle', () => {
     expect(release).not.toBeNull();
     release?.();
     expect(throttle.tryAcquire('a', '受付しました')).not.toBeNull();
+  });
+
+  it('抑える時間は引数で決める', () => {
+    let now = 0;
+    const throttle = new SpeechThrottle(GIFT_SPEECH_REPEAT_MS, () => now);
+    expect(throttle.tryAcquire('a', 'ジージーありがとう！')).not.toBeNull();
+    now = GIFT_SPEECH_REPEAT_MS - 1;
+    expect(throttle.tryAcquire('a', 'ジージーありがとう！')).toBeNull();
+    now = GIFT_SPEECH_REPEAT_MS;
+    expect(throttle.tryAcquire('a', 'ジージーありがとう！')).not.toBeNull();
   });
 });
 

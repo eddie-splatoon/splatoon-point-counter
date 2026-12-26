@@ -6,6 +6,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import BubbleEffect from '../../components/BubbleEffect';
 import FireworksEffect from '../../components/FireworksEffect';
 import HeartEffect from '../../components/HeartEffect';
+import ShootingStarEffect from '../../components/ShootingStarEffect';
 import SparkleEffect from '../../components/SparkleEffect';
 import StarEffect from '../../components/StarEffect';
 import {StreamData} from '../api/stream-data/route';
@@ -50,6 +51,7 @@ const EffectOverlayPage: React.FC = () => {
             <StarEffect trigger={triggerOf('STAR')}/>
             <SparkleEffect trigger={triggerOf('SPARKLE')}/>
             <BubbleEffect trigger={triggerOf('BUBBLE')}/>
+            <ShootingStarEffect trigger={triggerOf('SHOOTING_STAR')}/>
             {/* 花火は 20 秒で自分で消える。出すたびに key で作り直して再生する */}
             {event?.name === 'FIREWORKS' && <FireworksEffect key={event.timestamp} trigger/>}
         </div>
