@@ -3,6 +3,7 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef} from 'react';
 
+import {useFortuneSound} from '../../components/useFortuneSound';
 import {SpeechData} from '../../lib/voiceTypes';
 
 const POLLING_INTERVAL = 500;
@@ -20,6 +21,7 @@ const playSpeech = (id: number) => new Promise<void>((resolve) => {
 
 /**
  * 音声専用のオーバーレイ（画面には何も出さない）。読み上げキューを問い合わせ、まだ再生していないものを1件ずつ順に再生する。
+ * シャケみくじの効果音もここで鳴らす（読み上げとは重ねて鳴らす）。
  * OBS では「OBS で音声を制御する」を ON にしたブラウザソースとして追加する
  */
 const VoiceOverlayPage: React.FC = () => {
@@ -27,6 +29,7 @@ const VoiceOverlayPage: React.FC = () => {
     const seen = useRef<Set<number> | null>(null);
     const pending = useRef<number[]>([]);
     const playing = useRef(false);
+    useFortuneSound();
 
     // 待っているものを1件ずつ順に再生する（重ねて再生しない）
     const playPending = useCallback(async () => {

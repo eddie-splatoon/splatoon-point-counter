@@ -25,10 +25,12 @@ import {
   clipFailureReason,
   createChatPostProcessor,
   createClipProcessor,
+  handleFortuneCommand,
   handleJoinCommand,
   handleModerationEvent,
   handleStampChat,
   loadToken,
+  parseFortuneCommand,
   parseIgnoredLogins,
   parseStampChat,
   publishStampOffline,
@@ -1339,6 +1341,60 @@ describe('publishStampOffline', () => {
     const fetchFn = vi.fn(async () => new Response('{}', { status: 200 }));
     await publishStampOffline('http://x/api/screen-stamp', fetchFn);
     expect(JSON.parse((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ action: 'offline' });
+  });
+});
+
+describe('parseFortuneCommand', () => {
+  const context = { broadcasterId: '123', ignoredLogins: new Set(['nightbot']) };
+  const chat = (text: string, overrides: Record<string, unknown> = {}) => ({
+    chatter_user_id: '999', chatter_user_login: 'viewer_a', message: { text, fragments: [{ type: 'text', text }] }, source_broadcaster_user_id: null, ...overrides,
+  });
+
+  it.each([
+    '!シャケみくじ', '!おみくじ', '！おみくじ', '!みくじ', '!鮭みくじ', '!しゃけみくじ', '!シャケおみくじ', '! おみくじ', '!おみくじ！！', '!ｼｬｹﾐｸｼﾞ', 'おみくじ', 'シャケみくじー',
+  ])('draws for %s', (text) => {
+    expect(parseFortuneCommand(chat(text), context)).toBe(true);
+  });
+
+  it.each(['おみくじ引きたいな', '!おみくじって何？', '今日のおみくじ', '!参加', 'シャケ', '!', ''])('ignores %s', (text) => {
+    expect(parseFortuneCommand(chat(text), context)).toBe(false);
+  });
+
+  it('lets the streamer draw, but not bots or shared chat from other channels', () => {
+    expect(parseFortuneCommand(chat('!おみくじ', { chatter_user_id: '123' }), context)).toBe(true);
+    expect(parseFortuneCommand(chat('!おみくじ', { chatter_user_login: 'Nightbot' }), context)).toBe(false);
+    expect(parseFortuneCommand(chat('!おみくじ', { source_broadcaster_user_id: '456' }), context)).toBe(false);
+  });
+
+  it('ignores emotes in the message', () => {
+    const message = { text: 'おみくじ Kappa', fragments: [{ type: 'text', text: 'おみくじ ' }, { type: 'emote', text: 'Kappa' }] };
+    expect(parseFortuneCommand(chat('', { message }), context)).toBe(true);
+  });
+});
+
+describe('handleFortuneCommand', () => {
+  const context = { broadcasterId: '123', ignoredLogins: new Set<string>() };
+  const event = { chatter_user_id: '999', chatter_user_login: 'viewer_a', chatter_user_name: 'ViewerA', message: { text: '!おみくじ' } };
+
+  it('posts the draw and logs only the user id and the result', async () => {
+    const fetchFn = vi.fn(async () => json({ result: 'queued', fortune: 'chukichi' }));
+    const log = vi.fn();
+    expect(await handleFortuneCommand(event, 'http://x/api/salmon-fortune', context, fetchFn, log)).toEqual({ result: 'queued', fortune: 'chukichi' });
+
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://x/api/salmon-fortune');
+    expect(JSON.parse(init.body as string)).toEqual({ action: 'draw', userId: '999', userName: 'ViewerA' });
+    expect(log.mock.calls).toEqual([['シャケみくじ: user_id=999 → queued chukichi']]);
+  });
+
+  it('does not send other messages', async () => {
+    const fetchFn = vi.fn();
+    expect(await handleFortuneCommand({ ...event, message: { text: 'こんにちは' } }, 'http://x', context, fetchFn, vi.fn())).toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('fails on an error response', async () => {
+    await expect(handleFortuneCommand(event, 'http://x', context, vi.fn(async () => json({}, 500)), vi.fn())).rejects.toThrow('500');
   });
 });
 

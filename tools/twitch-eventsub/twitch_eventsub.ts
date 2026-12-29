@@ -896,6 +896,44 @@ export async function publishStampOffline(stampUrl: string, fetchFn: FetchFn = f
   if (!res.ok) throw new Error(`${stampUrl} への送信に失敗しました: ${res.status}`);
 }
 
+// ---- シャケみくじ ----
+
+// メッセージ全体（スタンプを除く）が「!シャケみくじ」「!おみくじ」などのとき。「!」は無くてもよい（コマンドを使わない視聴者が多いため）が、
+// 「おみくじ引きたいな」のような文には反応しない
+const FORTUNE_PATTERN = /^!?\s*(?:シャケ|しゃけ|鮭)?\s*お?(?:みくじ|ミクジ)[!ー〜~。\s]*$/;
+
+/** シャケみくじを引くメッセージか。前処理と、除くもの（共有チャットのほかのチャンネル・ボット）は画面スタンプと同じ。配信者自身も引ける */
+export const parseFortuneCommand = (event: unknown, context: JoinCommandContext): boolean =>
+  FORTUNE_PATTERN.test(parseStampChat(event, context)?.text ?? '');
+
+export interface FortuneOutcome {
+  // queued: 引けた / throttled: 同じ人の連投 / busy: 順番待ちがいっぱい / disabled: アプリの設定で無効
+  result: string;
+  fortune: string | null;
+}
+
+/**
+ * シャケみくじのメッセージなら /api/salmon-fortune に送り、結果を返す（違えば null）。運勢の抽選・順番待ち・連投の制限はアプリがする。
+ * ログには user_id と結果だけ（名前・本文は出さない）
+ */
+export async function handleFortuneCommand(
+  event: unknown, fortuneUrl: string, context: JoinCommandContext, fetchFn: FetchFn = fetch, log: (message: string) => void = console.log,
+): Promise<FortuneOutcome | null> {
+  if (!parseFortuneCommand(event, context)) return null;
+  const chat = event as ChatMessageEvent;
+  const userId = chat.chatter_user_id ?? '';
+  const res = await fetchFn(fortuneUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // 名前が届かなくても引けるようにする（アプリは空の名前を受け付けない）
+    body: JSON.stringify({ action: 'draw', userId, userName: chat.chatter_user_name || chat.chatter_user_login || 'ゲスト' }),
+  });
+  if (!res.ok) throw new Error(`${fortuneUrl} への送信に失敗しました: ${res.status}`);
+  const { result, fortune } = (await res.json()) as FortuneOutcome;
+  log(`シャケみくじ: user_id=${userId} → ${result}${fortune ? ` ${fortune}` : ''}`);
+  return { result, fortune };
+}
+
 // ---- クリップ ----
 
 export interface Clip {
@@ -1083,6 +1121,7 @@ async function main(): Promise<void> {
   const telopUrl = new URL('/api/telop', clipApiUrl).toString();
   const joinUrl = process.env.TWITCH_JOIN_API_URL ?? new URL('/api/join-queue', apiUrl).toString();
   const stampUrl = process.env.TWITCH_STAMP_API_URL ?? new URL('/api/screen-stamp', apiUrl).toString();
+  const fortuneUrl = process.env.TWITCH_FORTUNE_API_URL ?? new URL('/api/salmon-fortune', apiUrl).toString();
   const log = (message: string) => console.log(`[twitch] ${message}`);
 
   const client = new TwitchClient({ clientId, tokenPath: process.env.TWITCH_TOKEN_PATH ?? DEFAULT_TOKEN_PATH, log });
@@ -1182,6 +1221,9 @@ async function main(): Promise<void> {
           });
           handleStampChat(event, stampUrl, chatContext, fetch, log).catch((error) => {
             log(`警告: 画面スタンプに送信できませんでした: ${describeError(error)}`);
+          });
+          handleFortuneCommand(event, fortuneUrl, chatContext, fetch, log).catch((error) => {
+            log(`警告: シャケみくじに送信できませんでした: ${describeError(error)}`);
           });
           return;
         }

@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { __TEST_ONLY_setDb, openDb, setAppState } from '../../../lib/db';
-import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue } from '../../../lib/speech';
+import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech } from '../../../lib/speech';
 import { getDefaultVoiceSettings } from '../../../lib/voiceTypes';
 
 import { GET as getAudio } from './audio/route';
@@ -43,6 +43,14 @@ describe('Speech API', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: NOW, text: 'テスト', createdAt: NOW });
+    expect((await (await GET()).json()).items).toHaveLength(1);
+  });
+
+  it('does not return a scheduled item before its start time', async () => {
+    setAppState(VOICE_STATE_KEY, enabled);
+    enqueueSpeech('あとで', NOW + 1_000);
+    expect((await (await GET()).json()).items).toEqual([]);
+    vi.mocked(Date.now).mockReturnValue(NOW + 1_000);
     expect((await (await GET()).json()).items).toHaveLength(1);
   });
 

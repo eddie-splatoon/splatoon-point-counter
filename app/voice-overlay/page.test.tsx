@@ -7,6 +7,8 @@ import { SpeechData } from '../../lib/voiceTypes';
 import VoiceOverlayPage from './page';
 
 vi.mock('axios');
+// 効果音は useFortuneSound.test.ts で確かめる（ここでは読み上げの問い合わせだけを数える）
+vi.mock('../../components/useFortuneSound', () => ({ useFortuneSound: vi.fn() }));
 const mockedAxios = vi.mocked(axios);
 
 // 再生した音声を記録し、テストから再生終了・エラーを起こせるようにする

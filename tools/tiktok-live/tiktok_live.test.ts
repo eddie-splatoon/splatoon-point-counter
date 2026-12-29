@@ -13,6 +13,7 @@ import {
   giftThanks,
   joinSpeechText,
   publishEffect,
+  sendTikTokFortune,
   sendTikTokJoin,
   sendTikTokStamp,
   speakTikTokChat,
@@ -142,6 +143,27 @@ describe('sendTikTokStamp', () => {
     expect(throttled).toEqual({ result: 'throttled', stampId: 'nice' });
     const none = await sendTikTokStamp(viewerChat({ content: 'こんにちは' }), stampUrl, newContext(), respond({ result: 'none', stampId: null }), vi.fn());
     expect(none).toEqual({ result: 'none', stampId: null });
+  });
+});
+
+describe('sendTikTokFortune', () => {
+  const fortuneUrl = 'http://localhost:3000/api/salmon-fortune';
+
+  it('「おみくじ」のコメントで、tiktok: 付きの ID で引く。ログには何も出さない', async () => {
+    const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify({ result: 'queued', fortune: 'kichi' }), { status: 200 }));
+    expect(await sendTikTokFortune(viewerChat({ content: 'おみくじ' }), fortuneUrl, newContext(), fetchFn)).toEqual({ result: 'queued', fortune: 'kichi' });
+    expect(fetchFn.mock.calls[0][0]).toBe(fortuneUrl);
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({ action: 'draw', userId: 'tiktok:7012345678901234567', userName: 'イカ太郎' });
+    expect(consoleLog).not.toHaveBeenCalled();
+    consoleLog.mockRestore();
+  });
+
+  it('ほかのコメント・ID の無いコメントでは引かない', async () => {
+    const fetchFn = vi.fn();
+    expect(await sendTikTokFortune(viewerChat({ content: 'おみくじって何？' }), fortuneUrl, newContext(), fetchFn)).toBeNull();
+    expect(await sendTikTokFortune(viewerChat({ content: 'おみくじ', user: { id: '0' } }), fortuneUrl, newContext(), fetchFn)).toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 
