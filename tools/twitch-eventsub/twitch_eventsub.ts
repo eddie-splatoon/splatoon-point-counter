@@ -900,7 +900,7 @@ export async function publishStampOffline(stampUrl: string, fetchFn: FetchFn = f
 
 // メッセージ全体（スタンプを除く）が「!シャケみくじ」「!おみくじ」などのとき。「!」は無くてもよい（コマンドを使わない視聴者が多いため）が、
 // 「おみくじ引きたいな」のような文には反応しない
-const FORTUNE_PATTERN = /^!?\s*(?:シャケ|しゃけ|鮭)?\s*お?(?:みくじ|ミクジ)[!ー〜~。\s]*$/;
+const FORTUNE_PATTERN = /^!?\s*(?:シャケ|しゃけ|鮭)?\s*[おオ]?(?:みくじ|ミクジ)[!ー〜~。\s]*$/;
 
 /** シャケみくじを引くメッセージか。前処理と、除くもの（共有チャットのほかのチャンネル・ボット）は画面スタンプと同じ。配信者自身も引ける */
 export const parseFortuneCommand = (event: unknown, context: JoinCommandContext): boolean =>
