@@ -5,6 +5,7 @@ import {Alert, Box, TextField, Typography} from '@mui/material';
 import React, {useState} from 'react';
 
 import {
+    FOLLOWER_MILESTONE_STEP,
     FULL_HEIGHT_SLOTS,
     MAX_FOLLOWER_GOAL,
     MAX_ROTATE_SECONDS,
@@ -24,21 +25,26 @@ import {SidePanelSettingsState} from './useSidePanelSettings';
 const isValidSeconds = (value: string) =>
     /^\d+$/.test(value) && Number(value) >= MIN_ROTATE_SECONDS && Number(value) <= MAX_ROTATE_SECONDS;
 
-// 空欄は「手入力の目標なし」
+// 空欄は「手入力の目標なし」（TikTok は次の FOLLOWER_MILESTONE_STEP 人きざみになる）
 const isValidFollowerGoal = (value: string) =>
     value === '' || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_FOLLOWER_GOAL);
+
+const goalInputOf = (goal: number | null) => (goal === null ? '' : String(goal));
 
 const labelSx = {display: 'block', mt: 4, mb: 1.5, fontSize: 12, color: 'text.secondary'} as const;
 
 const SidePanelForm: React.FC<{settings: SidePanelSettings; update: SidePanelSettingsState['update']}> = ({settings, update}) => {
     const [secondsInput, setSecondsInput] = useState(String(settings.rotateSeconds));
-    const [followerGoalInput, setFollowerGoalInput] = useState(settings.followerGoal === null ? '' : String(settings.followerGoal));
+    const [followerGoalInput, setFollowerGoalInput] = useState(goalInputOf(settings.followerGoal));
+    const [tiktokGoalInput, setTikTokGoalInput] = useState(goalInputOf(settings.tiktokFollowerGoal));
     // 保存の失敗で読み込み直したときや、ほかの画面で変えたときは欄も合わせる（入力途中の不正な値では設定が変わらないので、打っている文字は戻さない）
-    const [shown, setShown] = useState({rotateSeconds: settings.rotateSeconds, followerGoal: settings.followerGoal});
-    if (shown.rotateSeconds !== settings.rotateSeconds || shown.followerGoal !== settings.followerGoal) {
-        setShown({rotateSeconds: settings.rotateSeconds, followerGoal: settings.followerGoal});
-        if (shown.rotateSeconds !== settings.rotateSeconds) setSecondsInput(String(settings.rotateSeconds));
-        if (shown.followerGoal !== settings.followerGoal) setFollowerGoalInput(settings.followerGoal === null ? '' : String(settings.followerGoal));
+    const {rotateSeconds, followerGoal, tiktokFollowerGoal} = settings;
+    const [shown, setShown] = useState({rotateSeconds, followerGoal, tiktokFollowerGoal});
+    if (shown.rotateSeconds !== rotateSeconds || shown.followerGoal !== followerGoal || shown.tiktokFollowerGoal !== tiktokFollowerGoal) {
+        setShown({rotateSeconds, followerGoal, tiktokFollowerGoal});
+        if (shown.rotateSeconds !== rotateSeconds) setSecondsInput(String(rotateSeconds));
+        if (shown.followerGoal !== followerGoal) setFollowerGoalInput(goalInputOf(followerGoal));
+        if (shown.tiktokFollowerGoal !== tiktokFollowerGoal) setTikTokGoalInput(goalInputOf(tiktokFollowerGoal));
     }
 
     // 表示順はサーバーと同じく SIDE_PANEL_SLOTS の順にそろえる。固定枠とローテーション枠の両方が空になる変更は無視する（最低1つは残す）
@@ -83,6 +89,11 @@ const SidePanelForm: React.FC<{settings: SidePanelSettings; update: SidePanelSet
     const handleFollowerGoalChange = (value: string) => {
         setFollowerGoalInput(value);
         if (isValidFollowerGoal(value)) update({followerGoal: value === '' ? null : Number(value)});
+    };
+
+    const handleTikTokGoalChange = (value: string) => {
+        setTikTokGoalInput(value);
+        if (isValidFollowerGoal(value)) update({tiktokFollowerGoal: value === '' ? null : Number(value)});
     };
 
     return (
@@ -134,7 +145,7 @@ const SidePanelForm: React.FC<{settings: SidePanelSettings; update: SidePanelSet
                 />
                 <TextField
                     size="small"
-                    label="フォロワー目標"
+                    label="Twitch のフォロワー目標"
                     type="number"
                     value={followerGoalInput}
                     onChange={(e) => handleFollowerGoalChange(e.target.value)}
@@ -142,15 +153,25 @@ const SidePanelForm: React.FC<{settings: SidePanelSettings; update: SidePanelSet
                     helperText="空欄なら Twitch の目標だけ"
                     slotProps={{htmlInput: {min: 1, max: MAX_FOLLOWER_GOAL, step: 1}}}
                 />
+                <TextField
+                    size="small"
+                    label="TikTok のフォロワー目標"
+                    type="number"
+                    value={tiktokGoalInput}
+                    onChange={(e) => handleTikTokGoalChange(e.target.value)}
+                    error={!isValidFollowerGoal(tiktokGoalInput)}
+                    helperText={`空欄なら次の ${FOLLOWER_MILESTONE_STEP} 人きざみ`}
+                    slotProps={{htmlInput: {min: 1, max: MAX_FOLLOWER_GOAL, step: 1}}}
+                />
             </Box>
             <Typography variant="caption" sx={{display: 'block', mt: 2}}>
-                フォロワーのゲージは別のオーバーレイ（<code>/follower-gauge-overlay</code>）です。Twitch 以外の配信では OBS に置かなければ出ません。Twitch 連携（<code>pnpm twitch</code>）を起動しているときだけ出ます。Twitch でフォロワー目標を設定していればそちらを優先します。
+                フォロワーのゲージは別のオーバーレイです。Twitch 用（<code>/follower-gauge-overlay</code>）は Twitch 連携（<code>pnpm twitch</code>）、TikTok 用（<code>/follower-gauge-overlay/tiktok</code>）は TikTok LIVE 連携（<code>pnpm tiktok</code>）が数を送ると出ます。Twitch でフォロワー目標を設定していれば、Twitch 用はそちらを優先します。
             </Typography>
         </>
     );
 };
 
-/** 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・切り替えの秒数・フォロワー目標）。変更はその場で保存する */
+/** 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・切り替えの秒数・Twitch と TikTok のフォロワー目標）。変更はその場で保存する */
 const SidePanelSettingsPanel: React.FC<{state: SidePanelSettingsState}> = ({state}) => (
     <LiveCard icon={ViewSidebarRoundedIcon} title="サイドパネル">
         {state.error && <Alert severity="error" sx={{mb: 3}}>{state.error}</Alert>}

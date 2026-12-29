@@ -6,10 +6,13 @@ import { getDefaultSidePanelSettings, SidePanelSettings } from '../../lib/sidePa
 import { getInitialStreamData } from '../api/stream-data/route';
 
 import FollowerGaugeOverlayPage from './page';
+import TikTokFollowerGaugeOverlayPage from './tiktok/page';
 import VerticalFollowerGaugeOverlayPage from './vertical/page';
 
 vi.mock('../../components/InkTankGauge', () => ({
-  default: ({ current, target }: { current: number; target: number }) => <div data-testid="InkTankGauge">{current} / {target}</div>,
+  default: ({ current, target, variant }: { current: number; target: number; variant: string }) => (
+    <div data-testid="InkTankGauge" data-variant={variant}>{current} / {target}</div>
+  ),
 }));
 
 vi.mock('axios');
@@ -18,12 +21,16 @@ const mockedAxios = vi.mocked(axios);
 const noTwitch = { followerTotal: null, goal: null, lastFollowAt: null, updatedAt: null, revision: 0 };
 const twitch = { ...noTwitch, followerTotal: 10, updatedAt: 1, revision: 1 };
 
-const mockApis = (settings: SidePanelSettings, twitchData: object = noTwitch, failing: string[] = []) => {
+const noTikTok = { followerTotal: null, lastFollowAt: null, updatedAt: null, revision: 0 };
+const tiktok = { ...noTikTok, followerTotal: 193, updatedAt: 1, revision: 1 };
+
+const mockApis = (settings: SidePanelSettings, twitchData: object = noTwitch, failing: string[] = [], tiktokData: object = noTikTok) => {
   mockedAxios.get.mockImplementation(async (url: string) => {
     if (failing.includes(url)) throw new Error('500');
     if (url === '/api/side-panel') return { data: settings, status: 200 };
     if (url === '/api/stream-data') return { data: getInitialStreamData(), status: 200 };
     if (url === '/api/twitch') return { data: twitchData, status: 200 };
+    if (url === '/api/tiktok') return { data: tiktokData, status: 200 };
     throw new Error(`unexpected ${url}`);
   });
 };
@@ -87,5 +94,44 @@ describe('VerticalFollowerGaugeOverlayPage', () => {
 
     expect(container.firstChild).toHaveStyle({ width: '260px', height: '440px' });
     expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('10 / 50');
+  });
+});
+
+describe('TikTokFollowerGaugeOverlayPage', () => {
+  // Twitch の数・目標が混ざらないことも確かめる
+  const settings = { ...getDefaultSidePanelSettings(), followerGoal: 50 };
+  const twitchWithGoal = { ...twitch, goal: { current: 12, target: 30 } };
+
+  it('counts up to the next hundred when no goal is set', async () => {
+    mockApis(settings, twitchWithGoal, [], tiktok);
+    const { container } = render(<TikTokFollowerGaugeOverlayPage />);
+
+    expect(container.firstChild).toHaveStyle({ width: '260px', height: '440px' });
+    const gauge = await screen.findByTestId('InkTankGauge');
+    expect(gauge).toHaveTextContent('193 / 200');
+    expect(gauge).toHaveAttribute('data-variant', 'tiktok');
+  });
+
+  it('uses the manual TikTok goal', async () => {
+    mockApis({ ...settings, tiktokFollowerGoal: 1000 }, twitchWithGoal, [], tiktok);
+    render(<TikTokFollowerGaugeOverlayPage />);
+
+    expect(await screen.findByTestId('InkTankGauge')).toHaveTextContent('193 / 1000');
+  });
+
+  it('is hidden while the TikTok script is not running', async () => {
+    mockApis({ ...settings, tiktokFollowerGoal: 1000 }, twitchWithGoal);
+    render(<TikTokFollowerGaugeOverlayPage />);
+
+    await settled();
+    expect(screen.queryByTestId('InkTankGauge')).not.toBeInTheDocument();
+  });
+
+  it('waits for the settings so that the automatic goal does not flash before the manual one', async () => {
+    mockApis(settings, twitchWithGoal, ['/api/side-panel'], tiktok);
+    render(<TikTokFollowerGaugeOverlayPage />);
+
+    await settled();
+    expect(screen.queryByTestId('InkTankGauge')).not.toBeInTheDocument();
   });
 });

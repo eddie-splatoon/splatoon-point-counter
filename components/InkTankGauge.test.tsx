@@ -65,6 +65,41 @@ describe('InkTankGauge', () => {
     expect(fireworksTrigger()).toBe('false');
   });
 
+  it('plays the fireworks when the goal moves on to the next one as soon as it is reached', () => {
+    // TikTok の自動の目標: 200 人に届くと同時に、次の目標（300）に変わる
+    const { rerender } = render(<InkTankGauge variant="tiktok" current={199} target={200} lastFollowAt={null} />);
+
+    rerender(<InkTankGauge variant="tiktok" current={200} target={300} lastFollowAt={1} />);
+    expect(fireworksTrigger()).toBe('true');
+    const first = screen.getByTestId('FireworksEffect');
+
+    // 次の目標までは出し直さない
+    rerender(<InkTankGauge variant="tiktok" current={201} target={300} lastFollowAt={2} />);
+    expect(screen.getByTestId('FireworksEffect')).toBe(first);
+  });
+
+  it('does not play the fireworks when only the goal is raised', () => {
+    const { rerender } = render(<InkTankGauge current={20} target={20} lastFollowAt={null} />);
+
+    rerender(<InkTankGauge current={20} target={30} lastFollowAt={null} />);
+
+    expect(fireworksTrigger()).toBe('false');
+  });
+
+  it('tells TikTok from Twitch by the label and the colors', () => {
+    const { rerender } = render(<InkTankGauge variant="tiktok" current={200} target={200} lastFollowAt={null} />);
+
+    expect(screen.getByRole('meter', { name: 'TikTok フォロワー目標' })).toBeInTheDocument();
+    expect(screen.getByText('TikTok フォロワー目標')).toBeInTheDocument();
+    expect(screen.getByTestId('ink-level')).toHaveStyle({ backgroundColor: '#25F4EE' });
+    expect(screen.getByText('200')).toHaveStyle({ color: '#FE2C55' });
+
+    rerender(<InkTankGauge current={200} target={200} lastFollowAt={null} />);
+    expect(screen.getByRole('meter', { name: 'フォロワー目標' })).toBeInTheDocument();
+    expect(screen.getByTestId('ink-level')).toHaveStyle({ backgroundColor: '#32E675' });
+    expect(screen.getByText('200')).toHaveStyle({ color: '#32E675' });
+  });
+
   it('plays the fireworks again when a new goal is reached', () => {
     const { rerender } = render(<InkTankGauge current={19} target={20} lastFollowAt={null} />);
     rerender(<InkTankGauge current={20} target={20} lastFollowAt={1} />);

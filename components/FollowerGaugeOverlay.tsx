@@ -4,9 +4,9 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {StreamData} from '../app/api/stream-data/route';
-import {SidePanelSettings, getFollowerProgress} from '../lib/sidePanelTypes';
+import {FollowerProgress, SidePanelSettings, getFollowerProgress, getTikTokFollowerProgress} from '../lib/sidePanelTypes';
 
-import InkTankGauge from './InkTankGauge';
+import InkTankGauge, {InkTankVariant} from './InkTankGauge';
 
 import type {TwitchData} from '../app/api/twitch/route';
 
@@ -21,32 +21,47 @@ export const FOLLOWER_GAUGE_SIZES: Record<FollowerGaugeLayout, {width: number; h
     portrait: {width: 260, height: 440},
 };
 
+// フォロワー数を読む API（/api/twitch・/api/tiktok）。ゲージの見た目もこれで変える
+type FollowerSource = InkTankVariant;
+
+// 2 つの API に共通の項目。目標（goal）は Twitch だけが返す
+type FollowerData = Pick<TwitchData, 'followerTotal' | 'lastFollowAt'> & Partial<Pick<TwitchData, 'goal'>>;
+
+/** ゲージに出す値。まだ出せない（連携スクリプトが未起動・Twitch の目標が無いなど）ときは null */
+const getProgress = (source: FollowerSource, data: FollowerData, settings: SidePanelSettings | null): FollowerProgress | null => {
+    if (source === 'twitch') return getFollowerProgress({followerTotal: data.followerTotal, goal: data.goal ?? null}, settings?.followerGoal ?? null);
+    // 設定を読めるまでは、手入力の目標があるのに自動の目標が出てしまわないように待つ
+    return settings && getTikTokFollowerProgress(data.followerTotal, settings.tiktokFollowerGoal);
+};
+
 interface FollowerGaugeOverlayProps {
     layout: FollowerGaugeLayout;
+    source?: FollowerSource;
 }
 
 /**
- * Twitch のフォロワーゲージ。/follower-gauge-overlay（横長）と /follower-gauge-overlay/vertical（縦型配信用）で共通。
- * Twitch 以外の配信（TikTok など）ではフォロワー数が合わないので、サイドパネルから分けて OBS のシーンごとに置くかを選べるようにしている。
- * 目標はサイドパネルの設定（followerGoal）を使う
+ * フォロワーゲージ。Twitch 用の /follower-gauge-overlay（横長）・/follower-gauge-overlay/vertical（縦型配信用）と、
+ * TikTok 用の /follower-gauge-overlay/tiktok（縦型配信用）で共通。
+ * 配信先ごとにフォロワー数が違うので、サイドパネルから分けて OBS のシーンごとにどれを置くかを選べるようにしている。
+ * 目標はサイドパネルの設定（followerGoal / tiktokFollowerGoal）を使う
  */
-const FollowerGaugeOverlay: React.FC<FollowerGaugeOverlayProps> = ({layout}) => {
-    const [twitch, setTwitch] = useState<TwitchData | null>(null);
-    const [followerGoal, setFollowerGoal] = useState<number | null>(null);
+const FollowerGaugeOverlay: React.FC<FollowerGaugeOverlayProps> = ({layout, source = 'twitch'}) => {
+    const [followers, setFollowers] = useState<FollowerData | null>(null);
+    const [settings, setSettings] = useState<SidePanelSettings | null>(null);
     const [fontFamily, setFontFamily] = useState('');
     const size = FOLLOWER_GAUGE_SIZES[layout];
 
     const fetchData = useCallback(async () => {
         // 1つの API が落ちていても、取れた値で表示し続ける
-        const [twitchRes, settingsRes, streamRes] = await Promise.allSettled([
-            axios.get<TwitchData>('/api/twitch', {headers: NO_CACHE_HEADERS}),
+        const [followersRes, settingsRes, streamRes] = await Promise.allSettled([
+            axios.get<FollowerData>(`/api/${source}`, {headers: NO_CACHE_HEADERS}),
             axios.get<SidePanelSettings>('/api/side-panel', {headers: NO_CACHE_HEADERS}),
             axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE_HEADERS}),
         ]);
-        if (twitchRes.status === 'fulfilled') setTwitch(twitchRes.value.data);
-        if (settingsRes.status === 'fulfilled') setFollowerGoal(settingsRes.value.data.followerGoal);
+        if (followersRes.status === 'fulfilled') setFollowers(followersRes.value.data);
+        if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value.data);
         if (streamRes.status === 'fulfilled') setFontFamily(streamRes.value.data.fontFamily);
-    }, []);
+    }, [source]);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -55,8 +70,7 @@ const FollowerGaugeOverlay: React.FC<FollowerGaugeOverlayProps> = ({layout}) => 
         return () => clearInterval(interval);
     }, [fetchData]);
 
-    // Twitch 連携スクリプトが未起動、または目標が無いときはゲージを出さない
-    const progress = twitch && getFollowerProgress(twitch, followerGoal);
+    const progress = followers && getProgress(source, followers, settings);
 
     return (
         <div
@@ -65,7 +79,9 @@ const FollowerGaugeOverlay: React.FC<FollowerGaugeOverlayProps> = ({layout}) => 
             style={{...size, backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}
             data-layout={layout}
         >
-            {progress && twitch && <InkTankGauge current={progress.current} target={progress.target} lastFollowAt={twitch.lastFollowAt}/>}
+            {progress && followers && (
+                <InkTankGauge current={progress.current} target={progress.target} lastFollowAt={followers.lastFollowAt} variant={source}/>
+            )}
         </div>
     );
 };

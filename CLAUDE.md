@@ -13,7 +13,7 @@
 3. **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア（値が長くて幅に収まらなければラベルごと縮める）、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `components/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
 4. **バーンダウンチャートオーバーレイ** (`/burndown-overlay`) - 進捗状況を可視化
 5. **字幕オーバーレイ** (`/caption-overlay`) - 配信者の音声をリアルタイムに字幕表示
-6. **サイドパネルオーバーレイ** (`/side-panel-overlay`) - 配信画面右側（250x440）。コントロールパネルで選んだスロットを表示。縦型配信用の横長レイアウト（990x440）は `/side-panel-overlay/vertical`。Twitch のフォロワーゲージは別のオーバーレイ `/follower-gauge-overlay`（250x144。サイドパネルの上に置く）、縦型配信用は `/follower-gauge-overlay/vertical`（260x440）。TikTok など Twitch 以外の配信では置かない
+6. **サイドパネルオーバーレイ** (`/side-panel-overlay`) - 配信画面右側（250x440）。コントロールパネルで選んだスロットを表示。縦型配信用の横長レイアウト（990x440）は `/side-panel-overlay/vertical`。Twitch のフォロワーゲージは別のオーバーレイ `/follower-gauge-overlay`（250x144。サイドパネルの上に置く）、縦型配信用は `/follower-gauge-overlay/vertical`（260x440）。TikTok の画面にはこの 2 つではなく、TikTok のフォロワー数で動く `/follower-gauge-overlay/tiktok`（縦型配信用。260x440）を置く
 7. **実況テロップオーバーレイ** (`/telop-overlay`) - コントロールパネルのボタン・キーボードで出す定型文を数秒だけ大きく表示。縦型配信用（1080x1920、画面の下のほうに出す）は `/telop-overlay/vertical`
 8. **読み上げ（音声専用）オーバーレイ** (`/voice-overlay`) - 読み上げキューの文を VOICEVOX で音声にして順に再生（画面には何も出さない）。キャラクターのクレジット（`VOICEVOX:ずんだもん`）は `/voice-credit-overlay`（1920x1080。左下に小さく常に出す）、縦型配信用は `/voice-credit-overlay/vertical`
 9. **ブキ埋めカードオーバーレイ** (`/weapon-card-overlay`) - サーモンランのオールランダムで支給された全ブキ種（71 種）を埋めていくカード
@@ -23,11 +23,11 @@
 13. **画面スタンプオーバーレイ** (`/screen-stamp-overlay`) - チャットの「ナイス」「ドンマイ」「カンスト」など（言葉だけのメッセージ・`!ナイス`・設定したフォロワースタンプ）を、ゲーム画面の右上に大きな文字（または設定した画像）で 2 秒出す（1920x1080）。縦型配信用（1080x1920）は `/screen-stamp-overlay/vertical`
 14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・SHOOTING_STAR・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフト・いいねの演出に使う
 15. **シャケみくじオーバーレイ** (`/salmon-fortune-overlay`) - コメントの「!シャケみくじ」「!おみくじ」「おみくじ」などで引いたおみくじ（大吉〜大凶）を、名前・文章と一緒に出して読み上げる（900x240 の帯。画面の上か下の空いているところに置く）。縦型配信用（1000x320）は `/salmon-fortune-overlay/vertical`。効果音は `/voice-overlay` から鳴る
-16. **バックエンドAPI** (`/api/stream-data`, `/api/score-display`, `/api/caption`, `/api/twitch`, `/api/salmon`, `/api/side-panel`, `/api/salmon-schedule`, `/api/telop`, `/api/speech`, `/api/voice`, `/api/weapon-card`, `/api/clip`, `/api/salmon/import`, `/api/salmon/review`, `/api/join-queue`, `/api/break`, `/api/screen-stamp`, `/api/salmon-fortune`) - データ管理とクライアント間の同期
+16. **バックエンドAPI** (`/api/stream-data`, `/api/score-display`, `/api/caption`, `/api/twitch`, `/api/tiktok`, `/api/salmon`, `/api/side-panel`, `/api/salmon-schedule`, `/api/telop`, `/api/speech`, `/api/voice`, `/api/weapon-card`, `/api/clip`, `/api/salmon/import`, `/api/salmon/review`, `/api/join-queue`, `/api/break`, `/api/screen-stamp`, `/api/salmon-fortune`) - データ管理とクライアント間の同期
 17. **文字起こしスクリプト** (`tools/caption-stt/`) - マイク音声を文字起こしして `/api/caption` へ送信。「クリップ撮って」などで `/api/clip` にクリップを依頼。休憩中に拾った声を `/api/break` に知らせる（Python, Mac ネイティブ実行）
 18. **リザルト取り込みスクリプト** (`tools/salmon-result/`) - iPhone ミラーリングのイカリング3を操作し、サーモンランの最新のリザルトを OCR で読み取って `/api/salmon/import` へ送信（Python, Mac ネイティブ実行）
 19. **Twitch連携スクリプト** (`tools/twitch-eventsub/`) - フォロワー数・フォロワー目標を EventSub で受信して `/api/twitch` へ送信。チャットの初コメの挨拶・配信者のコメントを `/api/speech` へ送信。`/api/clip` の依頼で Twitch のクリップを作成。チャットの `!参加` / `!取消`・削除・BAN・配信の終了・再接続を `/api/join-queue` へ、短いチャットとスタンプの名前を `/api/screen-stamp` へ、「!おみくじ」などを `/api/salmon-fortune` へ送る（Node, 依存なし）
-20. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、「おみくじ」などのコメントを `/api/salmon-fortune` へ、`!参加` / `!取消` とコメントの削除（`imDelete`）を `/api/join-queue` へ（返信できないので結果は `/api/speech` で読み上げる）、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ダイヤの合計 100 以上は FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR（流れ星）。連続で送るもの（`gift.type` が 1）は送り終わりに 1 回）とお礼の読み上げ（`/api/speech` に「〇〇さん、ハートミーありがとう！」。英語のギフト名の読みは `GIFT_SPEECH_NAMES`、無ければ「ギフト」。テロップには出さない）へ、いいねの合計が 100 の倍数を超えるたびに LOVE のエフェクトへ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
+20. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、「おみくじ」などのコメントを `/api/salmon-fortune` へ、`!参加` / `!取消` とコメントの削除（`imDelete`）を `/api/join-queue` へ（返信できないので結果は `/api/speech` で読み上げる）、フォローを `/api/telop {event: 'follow'}` へ、フォロワー数を `/api/tiktok` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ダイヤの合計 100 以上は FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR（流れ星）。連続で送るもの（`gift.type` が 1）は送り終わりに 1 回）とお礼の読み上げ（`/api/speech` に「〇〇さん、ハートミーありがとう！」。英語のギフト名の読みは `GIFT_SPEECH_NAMES`、無ければ「ギフト」。テロップには出さない）へ、いいねの合計が 100 の倍数を超えるたびに LOVE のエフェクトへ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
 
 ## 技術スタック
 
@@ -80,6 +80,8 @@
 │   │   └── page.tsx              # 字幕オーバーレイ
 │   ├── follower-gauge-overlay/
 │   │   ├── page.tsx              # フォロワーゲージ（サイドパネルの上）
+│   │   ├── tiktok/
+│   │   │   └── page.tsx          # TikTok のフォロワーゲージ（縦型配信用 260x440）
 │   │   └── vertical/
 │   │       └── page.tsx          # フォロワーゲージ（縦型配信用 260x440）
 │   ├── side-panel-overlay/
@@ -131,6 +133,8 @@
 │       │   └── route.ts          # 字幕API
 │       ├── twitch/
 │       │   └── route.ts          # Twitch API（フォロワー数・目標）
+│       ├── tiktok/
+│       │   └── route.ts          # TikTok API（フォロワー数）
 │       ├── salmon/
 │       │   ├── route.ts          # サーモンラン記録API
 │       │   ├── sessions/
@@ -185,12 +189,12 @@
 │   ├── StreamStartCard.tsx       # 準備の画面の「今日の配信」（配信を始める = 新しいセッションを始めて配信中の画面へ）
 │   ├── SalmonPastSessionsCard.tsx # 振り返りの画面の、サーモンランの振り返りの画像と過去のセッション
 │   ├── SidePanelOverlay.tsx      # サイドパネルの本体（2 つのレイアウトで共通）
-│   ├── SidePanelSettingsPanel.tsx # 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・秒数・フォロワー目標）
+│   ├── SidePanelSettingsPanel.tsx # 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・秒数・Twitch と TikTok のフォロワー目標）
 │   ├── ChallengeEditorCard.tsx   # 準備の画面の本日のお題（追加・削除・並べ替え）
 │   ├── useSidePanelSettings.ts   # サイドパネルの設定（お題を含む）の読み込み・その場で保存（最新を読み直して重ねる）
 │   ├── ChoiceChip.tsx            # 準備の画面の、選ぶ・切り替えるチップ
-│   ├── InkTankGauge.tsx          # インクタンク型フォロワーゲージ
-│   ├── FollowerGaugeOverlay.tsx  # フォロワーゲージのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── InkTankGauge.tsx          # インクタンク型フォロワーゲージ（Twitch / TikTok で色と見出しを変える）
+│   ├── FollowerGaugeOverlay.tsx  # フォロワーゲージのオーバーレイの本体（横長 / 縦型配信用・Twitch / TikTok で共通）
 │   ├── ChallengeList.tsx         # 本日のお題（サイドパネルのスロット）
 │   ├── SalmonSchedule.tsx        # サーモンランのスケジュール（サイドパネルのスロット）
 │   ├── ScoreDisplayPanel.tsx     # スコア表示の読み込み（useScoreDisplay）・直すダイアログの中身・設定の自動更新のカード
@@ -434,6 +438,14 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - API は `{followerTotal, goal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォロワー名は保持しない**。`POST` は `Content-Type: application/json` 必須。`getInitialTwitchData()` / `__TEST_ONLY_setTwitchData()` はテスト用
 - スクリプトのテストは Vitest（CI 対象）
 
+### `/app/api/tiktok/route.ts`
+
+TikTok のフォロワー数を受け取り、TikTok 用のフォロワーゲージ（`/follower-gauge-overlay/tiktok`）に渡す。
+
+- `{followerTotal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォローした人の名前・ID は受け取らない**。`POST {followerTotal, lastFollowAt}` は `Content-Type: application/json` 必須。`getInitialTikTokData()` / `__TEST_ONLY_setTikTokData()` はテスト用
+- 送るのは TikTok LIVE 連携スクリプト（`pnpm tiktok`）。つながったときは部屋の情報の数（`followersOnConnect`）、フォローでは届いた総数 `followCount`（`followersOnFollow`。1 回のフォローで 2 増えることもあるので足し算しない。総数が無いときだけ +1）を送る。60 秒ごとに手元の値を送り直す（アプリの再起動でゲージが消えたままにならないように。TikTok には問い合わせない）。フォローを外された分は、次のフォローかつなぎ直しで反映される
+- TikTok からは目標の値を受け取っていないので、目標はサイドパネルの設定の `tiktokFollowerGoal` で決める
+
 ### `/app/api/salmon/` と `lib/db.ts` / `lib/salmon.ts`
 
 サーモンランの成績（金イクラ納品数・オオモノ処理数・デス数・クリア/失敗と到達WAVE・ステージ・支給ブキ）を記録する機能。
@@ -497,12 +509,12 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 
 ### `/app/side-panel-overlay/page.tsx` と `/app/api/side-panel/route.ts`
 
-配信画面右側（250x440）のサイドパネル。「スロット」を表示する。インクタンク型フォロワーゲージ（`components/InkTankGauge.tsx`）は、TikTok など Twitch 以外の配信で外せるよう別のオーバーレイ（`components/FollowerGaugeOverlay.tsx`。`/follower-gauge-overlay` は 250x144 でサイドパネルの上に置く、`/follower-gauge-overlay/vertical` は 260x440）にしている。
+配信画面右側（250x440）のサイドパネル。「スロット」を表示する。インクタンク型フォロワーゲージ（`components/InkTankGauge.tsx`）は、配信先ごとにフォロワー数が違うので別のオーバーレイ（`components/FollowerGaugeOverlay.tsx`。`/follower-gauge-overlay` は 250x144 でサイドパネルの上に置く、`/follower-gauge-overlay/vertical` は 260x440。TikTok 用の `/follower-gauge-overlay/tiktok` も 260x440）にしている。
 
 - 本体は `components/SidePanelOverlay.tsx`（`layout: 'side' | 'vertical'`）。2 つのページはこれを置くだけ（page.tsx は default 以外を export できないため）
 - 縦型配信（1080x1920）用の `/side-panel-overlay/vertical` は、画面上部の横長の枠（990x440、x=45 y=115 付近）に置く。設定は共通で、左にフォロワーゲージ、固定枠を左から横に並べ、最後の列でローテーション枠を切り替える（フォロワーゲージの列は無い。全幅を使う）。背景は透過（OBS 側の画像の上に重ねる）。カードは 250px 幅のままなので、`verticalSlotScale`（列数と `estimateSlotHeight` から、枠に収まる最大の倍率。上限 1.5。ローテーション枠は一番高いスロットに合わせる）で拡大率を決め、拡大前の大きさの領域を `transform: scale()` で拡大する。表示するものが無いスロットは列を作らず、拡大率の計算にも数えない（`canShow` を渡す）
 - スロットの定義は `lib/sidePanelTypes.ts` の `SIDE_PANEL_SLOTS`（現在は `schedule` / `salmon` / `bossRanking` / `weaponCard` / `challenges` / `burndown`。並び順が、固定枠で上から並べる順とローテーションの順）。スロットを追加するときは、ここと `SIDE_PANEL_SLOT_LABELS`、`components/SidePanelOverlay.tsx` の `renderSlot`・`canShow` に足す（2 つのレイアウトで共通）。縦型レイアウトで使う高さの目安 `estimateSlotHeight` にも足す
-- 設定 `{fixedSlots, rotationSlots, rotateSeconds, followerGoal, challenges}` は SQLite のキーバリュー `app_state`（`getAppState` / `setAppState`、キー `sidePanel`）に保存。保存値が不正（スロット削除後など）なら既定値を返す
+- 設定 `{fixedSlots, rotationSlots, rotateSeconds, followerGoal, tiktokFollowerGoal, challenges}` は SQLite のキーバリュー `app_state`（`getAppState` / `setAppState`、キー `sidePanel`）に保存。保存値が不正（スロット削除後など）なら既定値を返す
 - オーバーレイは2秒ごとに `/api/side-panel`・`/api/salmon`・`/api/stream-data`・`/api/salmon-schedule`・`/api/weapon-card` をポーリングし（1つが失敗しても他は表示を続ける）、スロットは「固定枠」と「ローテーション枠」に分かれる。固定枠（`fixedSlots`）は上から順に常に表示し、その下の残りのスペースでローテーション枠（`rotationSlots`）を `rotateSeconds` ごとに1つずつ motion のクロスフェードで切り替える（`pickRotationSlot`。ローテーション枠が空なら切り替えない。お題が0個・データ未取得など表示するものが無いスロットは飛ばす）
 - 同じスロットを両方の枠に入れることはできず、両方の枠が空になることもできない。残りの高さいっぱいを使うスロット（`FULL_HEIGHT_SLOTS`、現在は `burndown`）は、固定枠に入れるときはそれ1つだけ（ローテーション枠も空）、ローテーション枠なら固定枠の下に表示できる。コントロールパネルでは、固定枠で選んだスロットはローテーション枠のボタンを無効にし、固定枠に移したスロットはローテーション枠から外す
 - 固定枠が多いとローテーション枠の高さが足りず見切れる。`estimateSlotHeight` / `exceedsSlotArea` でスロットの高さの目安を合計し、サイドパネル（`SLOT_AREA_HEIGHT` = 約 440px）に収まらない見込みならコントロールパネルで警告する（保存は止めない）。スロットの見た目を変えたら目安の値も見直す
@@ -510,9 +522,10 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - オーバーレイのテストは `motion/react` を単純な要素に置き換えている（クロスフェード中に古いスロットが残ると、待ち時間内に消えずに不安定になるため）
 - コントロールパネルの準備の画面のサイドパネルのカード（`components/SidePanelSettingsPanel.tsx`）と本日のお題のカード（`components/ChallengeEditorCard.tsx`）は、`components/useSidePanelSettings.ts` を画面で 1 回だけ使って同じ設定を共有し、変更をその場で保存する。設定は丸ごと POST するので、保存のたびに最新の設定を GET し直して、変えた項目だけを重ねて送る（配信中の画面で付けたお題の達成などを戻さないため。お題の追加の id・削除・並べ替えも最新のお題から作る）。保存は 1 つずつ順に送り、失敗したらヘッダーの「保存できませんでした」と読み込み直し
 - 既存の `/burndown-overlay` はそのまま残している（サイドパネルのバーンダウンスロットは花火エフェクトを出さない）
-- フォロワーゲージのオーバーレイは `/api/twitch`・`/api/side-panel`（`followerGoal`）・`/api/stream-data`（フォント）を 2 秒ごとにポーリングして表示する。値は `getFollowerProgress`（`lib/sidePanelTypes.ts`）で決める: Twitch のクリエイターゴール（フォロワー型）を優先し、無ければフォロワー総数と手入力の `followerGoal`（設定に保存、`null` は未設定）。どちらも無い、または Twitch 連携スクリプトが未起動（`followerTotal: null`）ならゲージを出さない
-- ゲージはフォローを受信すると（`lastFollowAt` の変化）インクを波打たせて `BubbleEffect` を出し、目標を変えずにフォロワー数が目標に届いたときだけ `FireworksEffect` を出す（目標の編集だけでは出さない。達成のたびに `key` で作り直して再生）。表示した時点の値では演出しない（オーバーレイの再読み込みで演出が出ないように）。泡と花火は vw / vh 基準なので、`absolute inset-0 z-50` でオーバーレイのルート（`relative`）全体を覆う
-- `followerGoal` と `challenges` は後から追加した項目なので、保存済みの設定に無ければそれぞれ `null` / `[]` として扱う（既存の設定を既定値に戻さないため）。設定に項目を足すときも同じようにする
+- Twitch 用のフォロワーゲージのオーバーレイは `/api/twitch`・`/api/side-panel`（`followerGoal`）・`/api/stream-data`（フォント）を 2 秒ごとにポーリングして表示する。値は `getFollowerProgress`（`lib/sidePanelTypes.ts`）で決める: Twitch のクリエイターゴール（フォロワー型）を優先し、無ければフォロワー総数と手入力の `followerGoal`（設定に保存、`null` は未設定）。どちらも無い、または Twitch 連携スクリプトが未起動（`followerTotal: null`）ならゲージを出さない
+- TikTok 用（`source="tiktok"`）は `/api/twitch` の代わりに `/api/tiktok` を読み、値は `getTikTokFollowerProgress` で決める: 目標は手入力の `tiktokFollowerGoal`、`null` なら次の `FOLLOWER_MILESTONE_STEP`（100）人きざみ（193 人なら 200、200 人に届いたら 300）。設定を読めるまでは出さない（手入力の目標があるのに自動の目標が一瞬出ないように）。インクは水色、手入力の目標に届いたときの数字はピンクで、見出しは「TikTok フォロワー目標」（`InkTankGauge` の `variant`）
+- ゲージはフォローを受信すると（`lastFollowAt` の変化）インクを波打たせて `BubbleEffect` を出し、フォロワー数が増えて、それまでの目標（前回の値）に届いたときだけ `FireworksEffect` を出す（届くと同時に次の目標に変わる TikTok の自動の目標でも出る。目標の編集だけでは出さない。達成のたびに `key` で作り直して再生）。表示した時点の値では演出しない（オーバーレイの再読み込みで演出が出ないように）。泡と花火は vw / vh 基準なので、`absolute inset-0 z-50` でオーバーレイのルート（`relative`）全体を覆う
+- `followerGoal`・`tiktokFollowerGoal`・`challenges` は後から追加した項目なので、保存済みの設定に無ければそれぞれ `null` / `null` / `[]` として扱う（既存の設定を既定値に戻さないため）。設定に項目を足すときも同じようにする
 - 本日のお題（`challenges: {id, text, done}[]`、最大8個・各3行・改行を除いて40文字）はサイドパネル設定に含めて保存し、コントロールパネルで追加・削除・達成チェックする。`components/ChallengeList.tsx` は `done` が false → true に変わった瞬間だけスタンプを押す演出をする（前回の状態と比べてレンダー中に state を調整する。表示時点で達成済みのものやポーリングでは再生しない）。お題が0個なら何も表示しない
 - お題の改行は配信者が折り返したい位置なので、`normalizeChallengeText` で各行の前後の空白と空行だけを除いて残し、オーバーレイ・コントロールパネルとも `white-space: pre-line` で表示する。入力欄は複数行（Enter は改行、Ctrl / ⌘ + Enter で追加）
 
