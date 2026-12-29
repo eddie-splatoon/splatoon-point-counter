@@ -191,26 +191,29 @@ const SalmonFortuneOverlay: React.FC<{layout: SalmonFortuneLayout}> = ({layout})
     const {width, height} = LAYOUTS[layout];
     const [current, setCurrent] = useState<FortuneDraw | null>(null);
     const [fontFamily, setFontFamily] = useState('');
-    const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
+    // 始める・消すタイマー（1 件ごと）
+    const timersRef = useRef(new Map<number, ReturnType<typeof setTimeout>[]>());
 
     useEffect(() => {
         const timers = timersRef.current;
-        return () => timers.forEach(clearTimeout);
+        return () => timers.forEach((ids) => ids.forEach(clearTimeout));
+    }, []);
+
+    // 出し終えたとき・取り消されたとき（始まる前のものも含む）
+    const hide = useCallback((id: number) => {
+        timersRef.current.get(id)?.forEach(clearTimeout);
+        timersRef.current.delete(id);
+        // 次の 1 件に変わっていたら消さない
+        setCurrent((shown) => (shown?.id === id ? null : shown));
     }, []);
 
     const handleDraw = useCallback<FortuneDrawHandler>((draw, delayMs) => {
-        const schedule = (callback: () => void, ms: number) => {
-            const timer = setTimeout(() => {
-                timersRef.current.delete(timer);
-                callback();
-            }, Math.max(0, ms));
-            timersRef.current.add(timer);
-        };
-        schedule(() => setCurrent(draw), delayMs);
-        // 次の 1 件に変わっていたら消さない
-        schedule(() => setCurrent((shown) => (shown?.id === draw.id ? null : shown)), delayMs + FORTUNE_DISPLAY_MS);
-    }, []);
-    useFortuneDraws(handleDraw);
+        timersRef.current.set(draw.id, [
+            setTimeout(() => setCurrent(draw), Math.max(0, delayMs)),
+            setTimeout(() => hide(draw.id), Math.max(0, delayMs + FORTUNE_DISPLAY_MS)),
+        ]);
+    }, [hide]);
+    useFortuneDraws(handleDraw, hide);
 
     const fetchFont = useCallback(async () => {
         try {

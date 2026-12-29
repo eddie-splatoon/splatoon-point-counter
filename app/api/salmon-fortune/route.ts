@@ -1,7 +1,15 @@
 import {NextResponse} from 'next/server';
 
-import {drawFortune, drawTestFortune, getFortuneData, loadFortuneSettings, saveFortuneSettings} from '../../../lib/salmonFortune';
-import {FORTUNE_USER_ID_MAX_LENGTH, FORTUNE_USER_NAME_MAX_LENGTH, isFortuneId, parseFortuneSettings} from '../../../lib/salmonFortuneTypes';
+import {
+    drawFortune,
+    drawTestFortune,
+    getFortuneData,
+    loadFortuneSettings,
+    removeFortuneByMessage,
+    removeFortuneByUser,
+    saveFortuneSettings,
+} from '../../../lib/salmonFortune';
+import {FORTUNE_MESSAGE_ID_MAX_LENGTH, FORTUNE_USER_ID_MAX_LENGTH, FORTUNE_USER_NAME_MAX_LENGTH, isFortuneId, parseFortuneSettings} from '../../../lib/salmonFortuneTypes';
 
 /** いま出ているシャケみくじと順番待ち（オーバーレイと音声専用オーバーレイが 0.5 秒ごとに問い合わせる）。`?view=settings` は設定 */
 export async function GET(request: Request) {
@@ -24,22 +32,31 @@ async function readJson(request: Request): Promise<{body: Record<string, unknown
 const isText = (value: unknown, maxLength: number): value is string => typeof value === 'string' && value !== '' && value.length <= maxLength;
 
 /**
- * `{action: 'draw', userId, userName}` はコメントで引く（Twitch / TikTok 連携スクリプトから）。
+ * `{action: 'draw', userId, userName, messageId?}` はコメントで引く（Twitch / TikTok 連携スクリプトから）。
+ * `{action: 'removeUser', userId}` / `{action: 'removeMessage', messageId}` は、BAN・タイムアウトやコメントの削除で、出ているものと順番待ちを取り消す。
  * `{action: 'test', fortune?}` は設定の画面の「試しに引く」（fortune を省略すると抽選）。
  * 引けなかったとき（連投・順番待ちがいっぱい・無効）もエラーにせず result で返す
  */
 export async function POST(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    const {action, userId, userName, fortune = null} = json.body;
+    const {action, userId, userName, messageId, fortune = null} = json.body;
     if (action === 'test') {
         if (fortune !== null && !isFortuneId(fortune)) return NextResponse.json({message: 'Unknown fortune.'}, {status: 400});
         return NextResponse.json(drawTestFortune(fortune));
     }
-    if (action !== 'draw') return NextResponse.json({message: "action must be 'draw' or 'test'."}, {status: 400});
+    if (action === 'removeMessage') {
+        if (!isText(messageId, FORTUNE_MESSAGE_ID_MAX_LENGTH)) return NextResponse.json({message: 'messageId is required.'}, {status: 400});
+        return NextResponse.json({removed: removeFortuneByMessage(messageId)});
+    }
+    if (action !== 'draw' && action !== 'removeUser') {
+        return NextResponse.json({message: "action must be 'draw', 'removeUser', 'removeMessage' or 'test'."}, {status: 400});
+    }
     if (!isText(userId, FORTUNE_USER_ID_MAX_LENGTH)) return NextResponse.json({message: 'userId is required.'}, {status: 400});
+    if (action === 'removeUser') return NextResponse.json({removed: removeFortuneByUser(userId)});
     if (!isText(userName, FORTUNE_USER_NAME_MAX_LENGTH)) return NextResponse.json({message: 'userName is required.'}, {status: 400});
-    return NextResponse.json(drawFortune(userId, userName));
+    if (messageId !== undefined && !isText(messageId, FORTUNE_MESSAGE_ID_MAX_LENGTH)) return NextResponse.json({message: 'Invalid messageId.'}, {status: 400});
+    return NextResponse.json(drawFortune({userId, userName, messageId}));
 }
 
 /** 設定の保存（コントロールパネルの設定の「シャケみくじ」） */

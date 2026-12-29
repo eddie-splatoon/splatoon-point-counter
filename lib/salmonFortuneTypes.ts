@@ -73,6 +73,7 @@ export const FORTUNE_MESSAGE_MAX_LENGTH = 50;
 /** スクリプトから受け取る値の長さ */
 export const FORTUNE_USER_ID_MAX_LENGTH = 100;
 export const FORTUNE_USER_NAME_MAX_LENGTH = 200;
+export const FORTUNE_MESSAGE_ID_MAX_LENGTH = 100;
 // 読み上げる名前の長さ（Twitch 連携スクリプトの挨拶と同じ）
 const SPOKEN_NAME_MAX_LENGTH = 20;
 // 整えると空になる名前（記号・制御文字だけ）の代わり

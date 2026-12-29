@@ -6,7 +6,7 @@
  * - コメント → `/api/screen-stamp {action: 'chat'}`（「ナイス」など言葉だけのコメントを画面スタンプに。判定・間隔の制限はアプリ側）
  * - コメント → `/api/join-queue`（`!参加` / `!取消`。判定は Twitch と同じ。TikTok には返信できないので、結果を読み上げで知らせる）
  * - コメント → `/api/salmon-fortune {action: 'draw'}`（「おみくじ」など。判定は Twitch と同じ。抽選・読み上げはアプリ側）
- * - コメントの削除（`imDelete`）→ `/api/join-queue {action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す）
+ * - コメントの削除（`imDelete`）→ `/api/join-queue` と `/api/salmon-fortune` に `{action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す・引いたおみくじを取り消す）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
  * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ダイヤの合計が多ければ FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR）
  *   と `/api/speech`（「〇〇さん、ハートミーありがとう！」のお礼）
@@ -30,6 +30,7 @@ import {
   parseJoinCommand,
   publishFollowTelop,
   publishSpeech,
+  removeFortune,
   speakChatMessage,
   speakableName,
 } from '../twitch-eventsub/twitch_eventsub.ts';
@@ -224,7 +225,7 @@ export class SpeechThrottle {
   }
 }
 
-/** コメントの削除（`imDelete`）を、参加の受付から外す依頼にする（メッセージの削除は並んだコメント、ユーザーの削除はその人） */
+/** コメントの削除（`imDelete`）を、参加の受付から外す・シャケみくじを取り消す依頼にする（メッセージの削除はそのコメント、ユーザーの削除はその人） */
 export function deleteRequests(data: unknown): Record<string, string>[] {
   if (!data || typeof data !== 'object') return [];
   const d = data as { deleteMsgIds?: unknown; deleteUserIds?: unknown };
@@ -527,6 +528,16 @@ async function main(): Promise<void> {
           eventLog.write({ type: 'joinRemove', action: body.action, error: errorName(error) });
           warnings.warn('join', `警告: 参加受付に削除を送れませんでした: ${describeError(error)}`);
         });
+      removeFortune(body, fortuneUrl).then(
+        (removed) => {
+          if (removed) log('シャケみくじ: コメントの削除で取り消しました');
+          eventLog.write({ type: 'fortuneRemove', action: body.action, removed });
+        },
+        (error) => {
+          eventLog.write({ type: 'fortuneRemove', action: body.action, error: errorName(error) });
+          warnings.warn('fortune', `警告: シャケみくじに削除を送れませんでした: ${describeError(error)}`);
+        },
+      );
     }
   });
   connection.on(WebcastEvent.FOLLOW, () => {

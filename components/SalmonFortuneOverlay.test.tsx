@@ -41,7 +41,7 @@ beforeEach(() => {
   data = { draws: [], soundVolume: 0.5, serverTime: NOW };
   mockedAxios.get.mockReset();
   mockedAxios.get.mockImplementation(async (url: string) =>
-    url === '/api/salmon-fortune' ? { data, status: 200 } : { data: { fontFamily: 'FOT-Kurokane Std' }, status: 200 });
+    url === '/api/salmon-fortune' ? { data: { ...data, serverTime: Date.now() }, status: 200 } : { data: { fontFamily: 'FOT-Kurokane Std' }, status: 200 });
 });
 
 afterEach(() => {
@@ -79,6 +79,26 @@ describe('SalmonFortuneOverlay', () => {
     expect(screen.getByTestId('salmon-fortune-name')).toHaveTextContent('二人目');
     await advance(FORTUNE_SHAKE_MS);
     expect(screen.getByTestId('salmon-fortune-label')).toHaveTextContent('大凶');
+  });
+
+  it('hides the current draw and skips the waiting one when they are taken back', async () => {
+    await open();
+    const [first, second, third] = [draw(1, NOW, 'kichi', '一人目'), draw(2, NOW + FORTUNE_DISPLAY_MS, 'kyo', '二人目'), draw(3, NOW + FORTUNE_DISPLAY_MS * 2, 'kyo', '三人目')];
+    respond(first, second, third);
+    await advance(501);
+    expect(screen.getByTestId('salmon-fortune-name')).toHaveTextContent('一人目');
+
+    respond(second, third);
+    await advance(500);
+    expect(screen.queryByTestId('salmon-fortune')).not.toBeInTheDocument();
+
+    // 始まる直前（受け取った後）に取り消されても出ない
+    await advance(FORTUNE_DISPLAY_MS - 1_600);
+    respond(third);
+    await advance(3_000);
+    expect(screen.queryByTestId('salmon-fortune')).not.toBeInTheDocument();
+    await advance(FORTUNE_DISPLAY_MS - 1_000);
+    expect(screen.getByTestId('salmon-fortune-name')).toHaveTextContent('三人目');
   });
 
   it('does not show what had already started when the page opened', async () => {

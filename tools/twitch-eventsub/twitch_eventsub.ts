@@ -926,12 +926,35 @@ export async function handleFortuneCommand(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     // 名前が届かなくても引けるようにする（アプリは空の名前を受け付けない）
-    body: JSON.stringify({ action: 'draw', userId, userName: chat.chatter_user_name || chat.chatter_user_login || 'ゲスト' }),
+    body: JSON.stringify({
+      action: 'draw', userId, userName: chat.chatter_user_name || chat.chatter_user_login || 'ゲスト',
+      // コメントが削除されたときに取り消すため
+      ...(chat.message_id && { messageId: chat.message_id }),
+    }),
   });
   if (!res.ok) throw new Error(`${fortuneUrl} への送信に失敗しました: ${res.status}`);
   const { result, fortune } = (await res.json()) as FortuneOutcome;
   log(`シャケみくじ: user_id=${userId} → ${result}${fortune ? ` ${fortune}` : ''}`);
   return { result, fortune };
+}
+
+/**
+ * コメントの削除・BAN（`moderationRequest` / TikTok の `deleteRequests` の本文）で、引いたシャケみくじ（出ているものと順番待ち・読み上げ）を取り消す。
+ * 取り消すものがあったら true
+ */
+export async function removeFortune(body: Record<string, string>, fortuneUrl: string, fetchFn: FetchFn = fetch): Promise<boolean> {
+  const res = await fetchFn(fortuneUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${fortuneUrl} への送信に失敗しました: ${res.status}`);
+  return ((await res.json()) as { removed?: boolean }).removed === true;
+}
+
+/** Twitch のチャットの削除・BAN・タイムアウトを、シャケみくじに知らせる（ほかのイベントでは何もしない） */
+export async function handleFortuneModeration(
+  type: string, event: unknown, fortuneUrl: string, fetchFn: FetchFn = fetch, log: (message: string) => void = console.log,
+): Promise<void> {
+  const body = moderationRequest(type, event);
+  if (!body || body.action === 'offline') return;
+  if (await removeFortune(body, fortuneUrl, fetchFn)) log('シャケみくじ: メッセージの削除・BAN で取り消しました');
 }
 
 // ---- クリップ ----
@@ -1235,6 +1258,9 @@ async function main(): Promise<void> {
         if (type.startsWith('channel.chat.') || type === 'stream.offline') {
           handleModerationEvent(type, event, joinUrl, fetch, log).catch((error) => {
             log(`警告: 参加受付に送信できませんでした: ${describeError(error)}`);
+          });
+          handleFortuneModeration(type, event, fortuneUrl, fetch, log).catch((error) => {
+            log(`警告: シャケみくじに削除を送信できませんでした: ${describeError(error)}`);
           });
           return;
         }

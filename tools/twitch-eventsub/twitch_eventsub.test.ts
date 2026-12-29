@@ -26,6 +26,7 @@ import {
   createChatPostProcessor,
   createClipProcessor,
   handleFortuneCommand,
+  handleFortuneModeration,
   handleJoinCommand,
   handleModerationEvent,
   handleStampChat,
@@ -1387,6 +1388,13 @@ describe('handleFortuneCommand', () => {
     expect(log.mock.calls).toEqual([['シャケみくじ: user_id=999 → queued chukichi']]);
   });
 
+  it('sends the message id so the draw can be taken back', async () => {
+    const fetchFn = vi.fn(async () => json({ result: 'queued', fortune: 'kichi' }));
+    await handleFortuneCommand({ ...event, message_id: 'm1' }, 'http://x', context, fetchFn, vi.fn());
+    const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ action: 'draw', messageId: 'm1' });
+  });
+
   it('does not send other messages', async () => {
     const fetchFn = vi.fn();
     expect(await handleFortuneCommand({ ...event, message: { text: 'こんにちは' } }, 'http://x', context, fetchFn, vi.fn())).toBeNull();
@@ -1395,6 +1403,25 @@ describe('handleFortuneCommand', () => {
 
   it('fails on an error response', async () => {
     await expect(handleFortuneCommand(event, 'http://x', context, vi.fn(async () => json({}, 500)), vi.fn())).rejects.toThrow('500');
+  });
+});
+
+describe('handleFortuneModeration', () => {
+  it('takes back the draw on a deleted message or a ban, logging only when something was removed', async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(json({ removed: true })).mockResolvedValueOnce(json({ removed: false }));
+    const log = vi.fn();
+    await handleFortuneModeration('channel.chat.message_delete', { message_id: 'm1' }, 'http://x', fetchFn, log);
+    await handleFortuneModeration('channel.chat.clear_user_messages', { target_user_id: '999' }, 'http://x', fetchFn, log);
+    expect(fetchFn.mock.calls.map(([, init]) => JSON.parse(init.body))).toEqual([{ action: 'removeMessage', messageId: 'm1' }, { action: 'removeUser', userId: '999' }]);
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing for other events, and fails on an error response', async () => {
+    const fetchFn = vi.fn(async () => json({}, 500));
+    await handleFortuneModeration('stream.offline', {}, 'http://x', fetchFn, vi.fn());
+    await handleFortuneModeration('channel.chat.clear', {}, 'http://x', fetchFn, vi.fn());
+    expect(fetchFn).not.toHaveBeenCalled();
+    await expect(handleFortuneModeration('channel.chat.message_delete', { message_id: 'm1' }, 'http://x', fetchFn, vi.fn())).rejects.toThrow('500');
   });
 });
 

@@ -85,6 +85,13 @@ export function enqueueSpeech(text: string, startAt = Date.now()): SpeechItem | 
     return item;
 }
 
+/** 読み上げキューから外す（予約した読み上げの取り消し。再生が始まっているものは止まらない） */
+export function removeSpeech(id: number): void {
+    const q = queue();
+    q.items = q.items.filter((item) => item.id !== id);
+    q.audio.delete(id);
+}
+
 /** 本文を読む。全体をメモリに載せる前に、バイト数が上限を超えた時点で読むのをやめる */
 async function readLimitedBytes(res: Response, maxBytes: number): Promise<Uint8Array> {
     const tooLarge = () => new Error('VOICEVOX returned too large a response');

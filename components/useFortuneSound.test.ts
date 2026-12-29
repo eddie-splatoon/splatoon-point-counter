@@ -57,17 +57,23 @@ afterEach(() => {
 describe('useFortuneSound', () => {
   it('plays each new draw once, at its start time by the server clock', async () => {
     await open();
-    data = { draws: [draw(1, NOW + 700), draw(2, NOW + 12_700)], soundVolume: 0.5, serverTime: NOW };
+    const draws = [draw(1, NOW + 700), draw(2, NOW + 12_700)];
+    data = { draws, soundVolume: 0.5, serverTime: NOW };
     await act(async () => poll?.());
     await act(async () => poll?.());
-    expect(mockedPlay.mock.calls.map(([, fortune, volume, at]) => [fortune, volume, at])).toEqual([['kichi', 0.5, 5.7], ['kichi', 0.5, 17.7]]);
+    // 順番待ちのものは、始まる少し前になってから鳴らす
+    expect(mockedPlay.mock.calls.map(([, fortune, volume, at]) => [fortune, volume, at])).toEqual([['kichi', 0.5, 5.7]]);
+    data = { draws, soundVolume: 0.5, serverTime: NOW + 11_700 };
+    await act(async () => poll?.());
+    await act(async () => poll?.());
+    expect(mockedPlay.mock.calls.map(([, fortune, volume, at]) => [fortune, volume, at])).toEqual([['kichi', 0.5, 5.7], ['kichi', 0.5, 6]]);
   });
 
   it('does not play what had already started when the page opened, but plays what is still waiting', async () => {
-    data = { draws: [draw(1, NOW - 3_000), draw(2, NOW + 9_000)], soundVolume: 0.5, serverTime: NOW };
+    data = { draws: [draw(1, NOW - 11_000), draw(2, NOW + 1_000)], soundVolume: 0.5, serverTime: NOW };
     await open();
     expect(mockedPlay).toHaveBeenCalledTimes(1);
-    expect(mockedPlay.mock.calls[0][3]).toBe(14);
+    expect(mockedPlay.mock.calls[0][3]).toBe(6);
   });
 
   it('stays silent when the volume is 0', async () => {
