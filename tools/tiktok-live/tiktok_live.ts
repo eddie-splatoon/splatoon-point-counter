@@ -319,8 +319,11 @@ export function giftThanks(data: unknown, gift: GiftEffect, context: ChatSpeechC
   };
 }
 
-/** いいねの合計がこの数の倍数を超えるたびにエフェクトを出す（1 回のいいねごとに出すと多すぎる。2026-12-15 の配信は 103 分で 588 件） */
-export const LIKE_MILESTONE = 100;
+/**
+ * いいねの合計がこの数の倍数を超えるたびにエフェクトを出す（1 回のいいねごとに出すと多すぎる）。
+ * 100 では 2 時間の配信で 3 回しか出ないことがあったので 30 にした（2026-12-29 の配信は 123 分で 338 件）
+ */
+export const LIKE_MILESTONE = 30;
 
 /** いいねの節目に出すエフェクト（TikTok のいいねはハートなので） */
 export const LIKE_EFFECT = 'LOVE';
