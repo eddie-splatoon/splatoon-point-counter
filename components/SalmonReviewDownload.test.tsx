@@ -54,7 +54,7 @@ describe('SalmonReviewDownload', () => {
     expect(captured).toHaveStyle({ fontFamily: 'Splatfont' });
     expect(captured?.querySelector('[data-testid="SalmonReview"]')).toHaveAttribute('data-animate', 'false');
     // 撮り終えたら画面外の振り返りを片付ける
-    expect(screen.queryByTestId('salmon-review-capture')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('salmon-review-capture')).not.toBeInTheDocument());
     expect(screen.getAllByRole('button', { name: /をダウンロード/ })[0]).toBeEnabled();
   });
 

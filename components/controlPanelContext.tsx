@@ -1,7 +1,7 @@
 'use client';
 
 import axios from 'axios';
-import React, {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import React, {createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {TELOP_DISPLAY_DURATION, TelopData, TelopPreset} from '../lib/telopTypes';
 
@@ -43,9 +43,10 @@ export const TelopPresetsProvider: React.FC<{children: React.ReactNode}> = ({chi
     const [revision, setRevision] = useState(0);
     const [shownId, setShownId] = useState<number | null>(null);
     const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    // show の中で今のプリセットを見る（show を作り直すと、数字キーのリスナーを付け直すことになるため）
+    // show の中で今のプリセットを見る（show を作り直すと、数字キーのリスナーを付け直すことになるため）。
+    // ボタン・数字キーと同時に切り替える
     const presetsRef = useRef<TelopPreset[] | null>(null);
-    useEffect(() => {
+    useLayoutEffect(() => {
         presetsRef.current = presets;
     }, [presets]);
     useEffect(() => () => {

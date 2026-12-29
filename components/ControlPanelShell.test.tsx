@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,9 +59,11 @@ describe('ControlPanelShell', () => {
   it('shows a telop with a number key on any screen', async () => {
     await renderShell();
 
-    await act(async () => fireEvent.keyDown(document.body, { key: '2' }));
-
-    expect(mockedAxios.post).toHaveBeenCalledWith('/api/telop', { presetId: 2 });
+    // プリセットを読み込み終えるまでキーは効かず、読み込みは画面に出ないので、効くまで押し直す
+    await waitFor(() => {
+      fireEvent.keyDown(document.body, { key: '2' });
+      expect(mockedAxios.post).toHaveBeenCalledWith('/api/telop', { presetId: 2 });
+    });
   });
 
   it('puts the break button in the header and the banner below it', async () => {
@@ -69,7 +71,7 @@ describe('ControlPanelShell', () => {
     vi.spyOn(Date, 'now').mockReturnValue(66_000);
     await renderShell();
 
-    expect(screen.getByRole('button', { name: '休憩を終わる 1:05' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '休憩を終わる 1:05' })).toBeInTheDocument();
     expect(screen.getByTestId('break-active')).toHaveTextContent('休憩中 1:05');
     expect(screen.getByTestId('break-active')).toHaveTextContent('「ただいま」と話すか、右上のボタンで終わります');
     vi.restoreAllMocks();
