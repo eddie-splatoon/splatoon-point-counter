@@ -31,11 +31,12 @@ const mockedAxios = vi.mocked(axios);
 describe('BurndownOverlayPage', () => {
 
     // This setup is for tests that do NOT need timers.
-    describe('with polling disabled', () => {
+    // setInterval は差し替えない（Testing Library の waitFor も DOM が変わるまで待ち直さなくなり、遅い環境で落ちるため）
+    describe('with the initial fetch only', () => {
         beforeEach(() => {
-            mockedAxios.get.mockClear();
-            mockedAxios.patch.mockClear();
-            vi.spyOn(global, 'setInterval').mockImplementation(vi.fn());
+            mockedAxios.get.mockReset();
+            mockedAxios.patch.mockReset();
+            mockedAxios.get.mockReturnValue(new Promise(() => {})); // 2 回目以降のポーリングには答えない
         });
 
         afterEach(() => {
@@ -43,7 +44,6 @@ describe('BurndownOverlayPage', () => {
         });
 
         it('shows a loading state initially', () => {
-            mockedAxios.get.mockReturnValue(new Promise(() => {})); // Never resolves
             render(<BurndownOverlayPage />);
             expect(screen.getByText('Loading Burndown...')).toBeInTheDocument();
         });

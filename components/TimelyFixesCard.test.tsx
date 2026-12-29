@@ -41,9 +41,10 @@ describe('TimelyFixesCard', () => {
   it('shows the score display and the weapon card in one line each', async () => {
     render(<TimelyFixesCard />);
 
-    expect(await screen.findByTestId('score-display-value')).toHaveTextContent('でんせつ 999');
+    // 読み込む前も「…」で表示しているので、要素ではなく値が出るのを待つ
+    await waitFor(() => expect(screen.getByTestId('score-display-value')).toHaveTextContent('でんせつ 999'));
     expect(screen.getByText('自動')).toBeInTheDocument();
-    expect(await screen.findByTestId('weapon-card-summary')).toHaveTextContent('2 / 71');
+    await waitFor(() => expect(screen.getByTestId('weapon-card-summary')).toHaveTextContent('2 / 71'));
     expect(screen.queryByRole('group', { name: 'ブキ埋めカード' })).not.toBeInTheDocument();
   });
 
