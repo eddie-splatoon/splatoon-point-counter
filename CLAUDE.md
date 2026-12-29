@@ -443,7 +443,7 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 TikTok のフォロワー数を受け取り、TikTok 用のフォロワーゲージ（`/follower-gauge-overlay/tiktok`）に渡す。
 
 - `{followerTotal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォローした人の名前・ID は受け取らない**。`POST {followerTotal, lastFollowAt}` は `Content-Type: application/json` 必須。`getInitialTikTokData()` / `__TEST_ONLY_setTikTokData()` はテスト用
-- 送るのは TikTok LIVE 連携スクリプト（`pnpm tiktok`）。つながったときは部屋の情報の数（`followersOnConnect`）、フォローでは届いた総数 `followCount`（`followersOnFollow`。1 回のフォローで 2 増えることもあるので足し算しない。総数が無いときだけ +1）を送る。60 秒ごとに手元の値を送り直す（アプリの再起動でゲージが消えたままにならないように。TikTok には問い合わせない）。フォローを外された分は、次のフォローかつなぎ直しで反映される
+- 送るのは TikTok LIVE 連携スクリプト（`pnpm tiktok`）。つながったときは部屋の情報の数（`followersOnConnect`）、フォローでは届いた総数 `followCount`（`followersOnFollow`。1 回のフォローで 2 増えることもあるので足し算しない。総数が無いときだけ +1）を送る。60 秒ごとに手元の値を送り直す（アプリの再起動でゲージが消えたままにならないように。TikTok には問い合わせない）。フォローを外された分は、次のフォローのときか、つなぎ直したときに反映される
 - TikTok からは目標の値を受け取っていないので、目標はサイドパネルの設定の `tiktokFollowerGoal` で決める
 
 ### `/app/api/salmon/` と `lib/db.ts` / `lib/salmon.ts`

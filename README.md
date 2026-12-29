@@ -77,7 +77,7 @@ OBS のブラウザソースには `http://localhost:3000/side-panel-overlay`（
 
 Twitch のフォロワー目標は、別のオーバーレイ `http://localhost:3000/follower-gauge-overlay`（幅 250・高さ 144）のインクタンク型のゲージで表示します。サイドパネルのすぐ上に置くと、以前の 250x584 のサイドパネルと同じ見た目になります。フォローされるとインクが波打ち、目標に届くと花火が上がります（Twitch 連携が必要。目標は Twitch のフォロワー目標を優先し、無ければコントロールパネルで手入力した値を使います）。縦型配信用は `http://localhost:3000/follower-gauge-overlay/vertical`（幅 260・高さ 440）です。
 
-TikTok で配信するシーンには、Twitch 用のゲージの代わりに、TikTok のフォロワー数で動く `http://localhost:3000/follower-gauge-overlay/tiktok`（縦型配信用。幅 260・高さ 440）を置きます。TikTok LIVE 連携（`pnpm tiktok`）が配信につながると出ます。目標はコントロールパネルの準備の画面の「TikTok のフォロワー目標」で、空欄なら次の 100 人きざみ（193 人なら 200、200 人に届いたら 300）を自動で目標にします。
+TikTok で配信するシーンには、Twitch 用のゲージの代わりに、TikTok のフォロワー数で動く `http://localhost:3000/follower-gauge-overlay/tiktok`（縦型配信用。幅 260・高さ 440）を置きます。TikTok LIVE 連携（`pnpm tiktok`。準備は [tools/tiktok-live/README.md](tools/tiktok-live/README.md)）が配信につながると出て、Twitch 用と同じく、フォローでインクが波打ち、目標に届くと花火が上がります。目標はコントロールパネルの準備の画面の「TikTok のフォロワー目標」で、空欄なら次の 100 人きざみ（193 人なら 200、200 人に届いたら 300）を自動で目標にします。
 
 縦型配信（1080x1920）では、画面上部の横長の枠に置く `http://localhost:3000/side-panel-overlay/vertical`（幅 990・高さ 440。x=45, y=115 付近）を使います。設定は共通で、固定枠のスロットを枠の幅いっぱいに横に並べ、一番右の列でローテーション枠を切り替えます。背景は透過で、スロットは枠に収まる大きさに自動で拡大・縮小します（スロットが少ないほど大きく表示）。
 
