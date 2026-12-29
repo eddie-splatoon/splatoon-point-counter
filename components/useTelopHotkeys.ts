@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect} from 'react';
+import {useLayoutEffect} from 'react';
 
 import {TELOP_SHORTCUT_KEYS, TelopPreset} from '../lib/telopTypes';
 
@@ -18,7 +18,8 @@ export const isEditableTarget = (target: EventTarget | null) =>
  * どの画面を開いていても効くようにする（IME 変換中・修飾キー付き・キーリピートは無視）
  */
 export function useTelopHotkeys(presets: TelopPreset[] | null, show: (presetId: number) => void) {
-    useEffect(() => {
+    // 画面のボタンと同時に切り替える（useEffect だと、ボタンが新しくなった直後のキーで前のプリセットが出ることがある）
+    useLayoutEffect(() => {
         if (!presets) return;
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isEditableTarget(e.target)) return;
