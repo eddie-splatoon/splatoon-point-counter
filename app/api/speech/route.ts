@@ -1,11 +1,11 @@
 import {NextResponse} from 'next/server';
 
-import {enqueueSpeech, listSpeech} from '../../../lib/speech';
+import {enqueueSpeech, listReadySpeech} from '../../../lib/speech';
 import {SpeechData} from '../../../lib/voiceTypes';
 
 /** 読み上げキュー。音声専用オーバーレイ（/voice-overlay）が問い合わせ、まだ再生していないものを順に再生する */
 export async function GET() {
-    const data: SpeechData = {items: listSpeech(), serverTime: Date.now()};
+    const data: SpeechData = {items: listReadySpeech(), serverTime: Date.now()};
     return NextResponse.json(data);
 }
 

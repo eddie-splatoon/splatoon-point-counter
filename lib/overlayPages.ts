@@ -29,6 +29,8 @@ export const OVERLAY_PAGES: OverlayPage[] = [
     {href: '/break-overlay/vertical', label: '休憩中 縦型配信用', size: {width: 1080, height: 1920}},
     {href: '/screen-stamp-overlay', label: '画面スタンプ', size: {width: 1920, height: 1080}},
     {href: '/screen-stamp-overlay/vertical', label: '画面スタンプ 縦型配信用', size: {width: 1080, height: 1920}},
+    {href: '/salmon-fortune-overlay', label: 'シャケみくじ', size: {width: 900, height: 240}},
+    {href: '/salmon-fortune-overlay/vertical', label: 'シャケみくじ 縦型配信用', size: {width: 1000, height: 320}},
     // エフェクトは画面の大きさに合わせて広がるので、横長の画面にも置ける
     {href: '/effect-overlay', label: 'エフェクト 縦型配信用', size: {width: 1080, height: 1920}},
     {href: '/voice-credit-overlay', label: 'VOICEVOX のクレジット', size: {width: 1920, height: 1080}},

@@ -22,11 +22,12 @@
 12. **休憩中オーバーレイ** (`/break-overlay`) - コントロールパネル上部の「休憩する」で、席を離れている間「休憩中・ちょっと待っててね🐟️」と経過時間を大きく出す（1920x1080）。縦型配信用（1080x1920）は `/break-overlay/vertical`
 13. **画面スタンプオーバーレイ** (`/screen-stamp-overlay`) - チャットの「ナイス」「ドンマイ」「カンスト」など（言葉だけのメッセージ・`!ナイス`・設定したフォロワースタンプ）を、ゲーム画面の右上に大きな文字（または設定した画像）で 2 秒出す（1920x1080）。縦型配信用（1080x1920）は `/screen-stamp-overlay/vertical`
 14. **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・SHOOTING_STAR・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフト・いいねの演出に使う
-15. **バックエンドAPI** (`/api/stream-data`, `/api/score-display`, `/api/caption`, `/api/twitch`, `/api/salmon`, `/api/side-panel`, `/api/salmon-schedule`, `/api/telop`, `/api/speech`, `/api/voice`, `/api/weapon-card`, `/api/clip`, `/api/salmon/import`, `/api/salmon/review`, `/api/join-queue`, `/api/break`, `/api/screen-stamp`) - データ管理とクライアント間の同期
-16. **文字起こしスクリプト** (`tools/caption-stt/`) - マイク音声を文字起こしして `/api/caption` へ送信。「クリップ撮って」などで `/api/clip` にクリップを依頼。休憩中に拾った声を `/api/break` に知らせる（Python, Mac ネイティブ実行）
-17. **リザルト取り込みスクリプト** (`tools/salmon-result/`) - iPhone ミラーリングのイカリング3を操作し、サーモンランの最新のリザルトを OCR で読み取って `/api/salmon/import` へ送信（Python, Mac ネイティブ実行）
-18. **Twitch連携スクリプト** (`tools/twitch-eventsub/`) - フォロワー数・フォロワー目標を EventSub で受信して `/api/twitch` へ送信。チャットの初コメの挨拶・配信者のコメントを `/api/speech` へ送信。`/api/clip` の依頼で Twitch のクリップを作成。チャットの `!参加` / `!取消`・削除・BAN・配信の終了・再接続を `/api/join-queue` へ、短いチャットとスタンプの名前を `/api/screen-stamp` へ送る（Node, 依存なし）
-19. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、`!参加` / `!取消` とコメントの削除（`imDelete`）を `/api/join-queue` へ（返信できないので結果は `/api/speech` で読み上げる）、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ダイヤの合計 100 以上は FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR（流れ星）。連続で送るもの（`gift.type` が 1）は送り終わりに 1 回）とお礼の読み上げ（`/api/speech` に「〇〇さん、ハートミーありがとう！」。英語のギフト名の読みは `GIFT_SPEECH_NAMES`、無ければ「ギフト」。テロップには出さない）へ、いいねの合計が 100 の倍数を超えるたびに LOVE のエフェクトへ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
+15. **シャケみくじオーバーレイ** (`/salmon-fortune-overlay`) - コメントの「!シャケみくじ」「!おみくじ」「おみくじ」などで引いたおみくじ（大吉〜大凶）を、名前・文章と一緒に出して読み上げる（900x240 の帯。画面の上か下の空いているところに置く）。縦型配信用（1000x320）は `/salmon-fortune-overlay/vertical`。効果音は `/voice-overlay` から鳴る
+16. **バックエンドAPI** (`/api/stream-data`, `/api/score-display`, `/api/caption`, `/api/twitch`, `/api/salmon`, `/api/side-panel`, `/api/salmon-schedule`, `/api/telop`, `/api/speech`, `/api/voice`, `/api/weapon-card`, `/api/clip`, `/api/salmon/import`, `/api/salmon/review`, `/api/join-queue`, `/api/break`, `/api/screen-stamp`, `/api/salmon-fortune`) - データ管理とクライアント間の同期
+17. **文字起こしスクリプト** (`tools/caption-stt/`) - マイク音声を文字起こしして `/api/caption` へ送信。「クリップ撮って」などで `/api/clip` にクリップを依頼。休憩中に拾った声を `/api/break` に知らせる（Python, Mac ネイティブ実行）
+18. **リザルト取り込みスクリプト** (`tools/salmon-result/`) - iPhone ミラーリングのイカリング3を操作し、サーモンランの最新のリザルトを OCR で読み取って `/api/salmon/import` へ送信（Python, Mac ネイティブ実行）
+19. **Twitch連携スクリプト** (`tools/twitch-eventsub/`) - フォロワー数・フォロワー目標を EventSub で受信して `/api/twitch` へ送信。チャットの初コメの挨拶・配信者のコメントを `/api/speech` へ送信。`/api/clip` の依頼で Twitch のクリップを作成。チャットの `!参加` / `!取消`・削除・BAN・配信の終了・再接続を `/api/join-queue` へ、短いチャットとスタンプの名前を `/api/screen-stamp` へ、「!おみくじ」などを `/api/salmon-fortune` へ送る（Node, 依存なし）
+20. **TikTok LIVE 連携スクリプト** (`tools/tiktok-live/`) - 非公式ライブラリ `tiktok-live-connector` で、ログインせず読むだけで自分の配信につなぎ、コメントの初コメの挨拶・配信者のコメントを `/api/speech` へ、言葉だけのコメントを `/api/screen-stamp` へ、「おみくじ」などのコメントを `/api/salmon-fortune` へ、`!参加` / `!取消` とコメントの削除（`imDelete`）を `/api/join-queue` へ（返信できないので結果は `/api/speech` で読み上げる）、フォローを `/api/telop {event: 'follow'}` へ、ギフトをエフェクト（`PATCH /api/stream-data {event}`。ダイヤの合計 100 以上は FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR（流れ星）。連続で送るもの（`gift.type` が 1）は送り終わりに 1 回）とお礼の読み上げ（`/api/speech` に「〇〇さん、ハートミーありがとう！」。英語のギフト名の読みは `GIFT_SPEECH_NAMES`、無ければ「ギフト」。テロップには出さない）へ、いいねの合計が 100 の倍数を超えるたびに LOVE のエフェクトへ送る（`pnpm tiktok`。受け取ったイベントと送った結果を、名前・本文・ID を除いて `data/tiktok-live-events.jsonl` に記録する（`event_log.ts`。配信の後に読んで次を決める）。判定は Twitch 連携スクリプトの関数を import して使う。ユーザー ID に `tiktok:`。TikTok の配信の終わりでは受付・集計を閉じない）。下調べ用に、受け取れるイベントの種類・件数・形を記録する `pnpm tiktok-probe` もある（アプリの API には送らない）。依存はこのディレクトリにだけ入れ、テストは依存を読み込まない。Twitch 連携スクリプトを `.ts` の拡張子付きで import するため、`tsconfig.json` で `allowImportingTsExtensions` を有効にしている。視聴者の名前・本文・ID はログに出さない
 
 ## 技術スタック
 
@@ -113,6 +114,10 @@
 │   │       └── page.tsx          # 休憩中（縦型配信用 1080x1920）
 │   ├── effect-overlay/
 │   │   └── page.tsx              # エフェクトだけのオーバーレイ（縦型配信用。TikTok のギフト）
+│   ├── salmon-fortune-overlay/
+│   │   ├── page.tsx              # シャケみくじオーバーレイ（900x240）
+│   │   └── vertical/
+│   │       └── page.tsx          # シャケみくじ（縦型配信用 1000x320）
 │   ├── screen-stamp-overlay/
 │   │   ├── page.tsx              # 画面スタンプオーバーレイ
 │   │   └── vertical/
@@ -156,6 +161,8 @@
 │       │   └── route.ts          # 視聴者参加の受付の列API
 │       ├── break/
 │       │   └── route.ts          # 休憩の状態API
+│       ├── salmon-fortune/
+│       │   └── route.ts          # シャケみくじAPI（コメントで引く・試しに引く・いま出ているものと順番待ち・設定）
 │       └── screen-stamp/
 │           └── route.ts          # 画面スタンプAPI（チャットの判定・いま出ているスタンプ・設定・集計）
 ├── components/                    # 再利用可能なReactコンポーネント
@@ -217,6 +224,10 @@
 │   ├── StreamSettingsPanels.tsx  # 準備の画面の流すメッセージ・バーンダウンと、設定の見た目のカード
 │   ├── ControlPanelSettings.tsx  # 設定の画面（左のメニュー（600px 未満は上にセレクト）と中身・OBS のブラウザソースの一覧）
 │   ├── BreakOverlay.tsx          # 休憩中オーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── SalmonFortuneOverlay.tsx  # シャケみくじのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── SalmonFortuneSettingsPanel.tsx # 設定の「シャケみくじ」（ON/OFF・効果音の音量・試しに引く）
+│   ├── useFortuneDraws.ts        # 新しく引かれたシャケみくじを 1 回ずつ受け取る（オーバーレイと効果音で共通）
+│   ├── useFortuneSound.ts        # シャケみくじの効果音を演出に合わせて鳴らす（/voice-overlay だけで使う）
 │   ├── ScreenStampOverlay.tsx    # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
 │   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
 ├── lib/
@@ -250,6 +261,10 @@
 │   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
 │   ├── breakTypes.ts             # 休憩の型・定数・経過時間の表記（クライアントからも使う）
 │   ├── break.ts                  # 休憩の状態（サーバー専用。メモリだけ）
+│   ├── salmonFortuneMessages.ts  # シャケみくじの文章（運勢ごとに 20 本。文章を直すときはここだけ）
+│   ├── salmonFortuneTypes.ts     # シャケみくじの型・確率・時間の定数・読み上げの文・設定の検証（クライアントからも使う）
+│   ├── salmonFortune.ts          # シャケみくじの抽選・順番待ち・連投の制限・設定（サーバー専用）
+│   ├── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
 │   ├── screenStampTypes.ts       # 画面スタンプの型・定数・言葉の正規化と照合・設定の検証（クライアントからも使う）
 │   └── screenStamp.ts            # 画面スタンプの状態・間隔の制限・配信ごとの集計（サーバー専用）
 ├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
@@ -353,7 +368,7 @@ export interface StreamData extends StreamSettings {
 | 配信中 | `/control-panel`（既定。配信中に開き直しても 1 手で戻れるように） | 3 列のカード: テロップ（`TelopBar`）→ エフェクト・クリップ（`EffectClipCard`）/ サーモンラン（`SalmonRunPanel`）→ ときどき直すもの（`TimelyFixesCard`）/ 視聴者参加（`JoinQueuePanel`）→ 本日のお題（`ChallengeChecklistCard`） |
 | 準備 | `/control-panel/prepare` | 2 列のカード: 今日の配信（`StreamStartCard`）→ 本日のお題（`ChallengeEditorCard`）/ サイドパネル（`SidePanelSettingsPanel`）→ 参加型の準備（`JoinStreamerRatingCard`）→ 流すメッセージ・バーンダウン（`MessageBurndownCard`） |
 | 振り返り | `/control-panel/review` | 今の見た目のままカードを縦に並べる（#131）: 振り返りの画像 → 過去のセッション（`SalmonPastSessionsCard`。画像は下で選んだセッション、選ばなければ今のセッション）→ ブキ埋め（`WeaponCardPanel`。画像・新しいカード）→ これまでの受付（`JoinHistoryCard`）→ 画面スタンプの集計（`ScreenStampHistoryCard`） |
-| 設定 | `/control-panel/settings/[section]`（`settings/sections.ts` のメニュー。`/control-panel/settings` は最初のメニューへ移る） | テロップのプリセット（`TelopPanel`）・読み上げ（`VoiceSettingsPanel`）・画面スタンプ（`ScreenStampSettingsPanel`）・スコア表示の自動更新（`ScoreAutoUpdateCard`）・見た目（フォント・メッセージの切り替え）・OBS のブラウザソース（`lib/overlayPages.ts` のすべて） |
+| 設定 | `/control-panel/settings/[section]`（`settings/sections.ts` のメニュー。`/control-panel/settings` は最初のメニューへ移る） | テロップのプリセット（`TelopPanel`）・読み上げ（`VoiceSettingsPanel`）・画面スタンプ（`ScreenStampSettingsPanel`）・シャケみくじ（`SalmonFortuneSettingsPanel`）・スコア表示の自動更新（`ScoreAutoUpdateCard`）・見た目（フォント・メッセージの切り替え）・OBS のブラウザソース（`lib/overlayPages.ts` のすべて） |
 
 - **狭い幅（600px 未満）のコンパクト表示**（#133。設計書 2・3 章、キャンバス LiveNarrow）: 判定は `components/compactLayout.tsx` の `useCompact`（MUI の `useMediaQuery(breakpoints.down('sm'))`）。ヘッダーはフェーズの切り替えをセレクト（`NativeSelect`。選ぶと `router.push`）に、休憩を「休憩」/「終わる m:ss」に、「変更はすぐ保存」は保存に失敗したときだけ出す。画面の端の余白は 12px。配信中の画面は `CompactLive` で、テロップ（先頭 10 個、キー 46px）→ サーモンラン（取り込み・手入力、戦績は 1 行）→ 視聴者参加（受付中だけ。状態・いまの人・次の人）→ 本日のお題、の後に折りたたみ 1 つ。カードの「ふだん使わない部分」（ほかのテロップ・記録の一覧・列の一覧・キケン度・お知らせ・受付を始める）は `CompactRest` で囲み、コンパクト表示のときだけ折りたたみの置き場（slot）に portal で描く（カードを 2 回描くと状態や読み込みが二重になるため。それ以外の画面ではその場に描く）。エフェクト・クリップとときどき直すものは、折りたたみの中にそのまま置く。折りたたみは閉じていても描いたまま `hidden` にする（置き場と中の状態を保つため）。カードは `useInCompactLive` で見出しを隠して詰める。配信中の画面は表示した後に幅が決まるまで何も描かない（`useCompactAfterMount`。狭い画面でいったん横長を描いてから作り直すと、読み込みが二重になるため）。600px をまたぐとカードは作り直される（開いていたダイアログは閉じる。リザルトの取り込みの進み具合は、`SalmonRunPanel` が表示したときに途中の取り込みを読み直して出し続ける）
 
@@ -546,6 +561,7 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - 読み上げキュー（`lib/speech.ts`、サーバー専用）はインメモリ。`/api/speech` と `/api/telop` など複数のルートから使うので、ルートごとにモジュールが別に読み込まれても共有できるよう `globalThis` に置く。1 件 100 文字まで（超えたら切り詰め）。笑いの「ｗｗｗ」は VOICEVOX のユーザー辞書の「ｗ＝ワラ」に 1 文字ずつ当たって「ワラワラワラ」になるので、`normalizeSpeechText` が続いた w / ｗ を「ｗ」1 つにまとめる（前後が英字のものは英単語とみなして変えない。辞書の「ｗ」は優先度を最大にしないと既定の「ダブリュー」に負ける）・最大 20 件・60 秒で破棄。ID は起動時刻から振る（サーバーを再起動しても、開いたままのオーバーレイが新しい読み上げを再生済みと取り違えないように）。`enqueueSpeech` は読み上げが無効・話者が未選択なら追加せず null を返す（`POST /api/speech` は 409）。`__TEST_ONLY_resetSpeechQueue()` はテスト用
 - `/api/speech/audio?id=` はキューにある id だけを受け付け、VOICEVOX の `audio_query` → `synthesis` を中継して wav を返す（任意の文を読ませないため）。合成は ID ごとに 1 回だけ（`synthesizeSpeech` が結果をキャッシュし、失敗したら次の要求で合成し直す。合成後に速度・音量を変えても、合成済みのものはそのまま）。VOICEVOX との通信は 10 秒（`VOICEVOX_TIMEOUT_MS`）で打ち切り、応答は `audio_query` 1 MB・wav 20 MB を超えた時点で読むのをやめる。失敗したら 502
 - 設定 `{enabled, speakerId, speakerName, speedScale, volumeScale, showCredit}` は SQLite の `app_state`（キー `voice`）。既定は無効。`speakerId` は VOICEVOX のスタイル ID、`speakerName` はクレジット表記（`voiceCredit` → `VOICEVOX:キャラ名`。スタイル名は付けない。規約で別の表記が決まっているキャラクター（もち子さん → `もち子(cv 明日葉よもぎ)`）は `CREDIT_NAMES` に足す）用のキャラクター名。`showCredit` は配信画面にクレジットを出すか（後から追加した項目なので、保存値に無ければ `loadVoiceSettings` が true とみなす）。`/api/voice/speakers` は VOICEVOX の `/speakers` の中継で、歌唱用（`type` が `talk` 以外）のスタイルは除く（`parseSpeakers`）
+- `enqueueSpeech(text, startAt)` で始める時刻を指定すると、その時刻まで GET に出さない（`listReadySpeech`。シャケみくじの演出に合わせる）
 - オーバーレイは 0.5 秒ごとにキューを取得し、開いた時点でキューにあったものは再生しない。新しいものを 1 件ずつ順に `Audio` で再生し、再生できなかったとき（VOICEVOX 未起動・自動再生の拒否など）も止まらずに次へ進む
 - コントロールパネルの設定の「読み上げ（VOICEVOX）」に `components/VoiceSettingsPanel.tsx`（有効/無効・話者・速度・音量・テスト再生・クレジットの表示/非表示と表記）。VOICEVOX に接続できなくても保存済みの話者は表示する
 - クレジットのオーバーレイ（`components/VoiceCreditOverlay.tsx`、`layout: 'landscape' | 'portrait'`）: キャラクターの規約で、見る人が探したときにわかる場所にクレジットを書く必要があるので、配信画面に常に小さく出す（アーカイブ・クリップにも残る）。5 秒ごとに `/api/voice` をポーリングし、`showCredit` が true で話者があるときだけ出す。目立たせない（概要欄などにも書いている）ので、左下の角に小さく、共通設定のフォント（`/api/stream-data` の `fontFamily`）で、帯を付けずに少し透かして出す（landscape はスコア表示の下、portrait はロゴの下の余白）。取得に失敗したら直前の表示のまま
@@ -623,6 +639,21 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
   - 経過時間はサーバーの時計どうしで測る
   - 文字はオレンジ #FF7A1A の地に紺 #121A34 の縁で、小さく弾ませる。画像が読み込めなければ文字で出す
   - 位置: landscape はゲーム画面の右上（`top: 72, right: 380`）、portrait は上部のサイドパネルの下の右寄せ（`top: 600`）
+
+### `/app/salmon-fortune-overlay/page.tsx` と `/app/api/salmon-fortune/route.ts`
+
+視聴者がコメントひとつで遊べるおみくじ。「◯◯さんの今日の運勢はxxです。…」と出して読み上げる。
+
+- 流れ: Twitch 連携スクリプトの `handleFortuneCommand`（判定は `parseFortuneCommand`。TikTok LIVE 連携スクリプトも同じ関数を使う）が `POST /api/salmon-fortune {action: 'draw', userId, userName, messageId}` で送る → `lib/salmonFortune.ts` の `drawFortune` が抽選し、始める時刻 `startAt` を決めて順番待ちに入れ、読み上げを予約する → オーバーレイと `/voice-overlay` が 0.5 秒ごとに `GET` で受け取り、`startAt` に合わせて始める
+- 引くコメント（`FORTUNE_PATTERN`）: スタンプを除いた全体が「!シャケみくじ」「!おみくじ」「!みくじ」「!鮭みくじ」など。TikTok の視聴者はコマンドをほとんど使わないので「!」は無くてもよい。「おみくじ引きたいな」のような文では引かない。配信者自身も引ける。ボット・共有チャットのほかのチャンネルは除く（前処理は `parseStampChat`）
+- 運勢と確率は `FORTUNES`（良い順に、大吉 10・吉 17・中吉 30・小吉 20・末吉 12・凶 8・大凶 3。合計 100。札の色と効果音もこの順に合わせている）。文章は `lib/salmonFortuneMessages.ts` に運勢ごとに 20 本。`{boss}` は引くたびにオオモノの名前（同じ文に出てくるものは除く）、`{weapon}` はいまのシフトの編成のブキの名前になる（`fortuneWeaponNames`。スケジュールが取れない・ランダムの編成なら、クマサン印を除いた全ブキから選ぶ）。シフトや期間によって出ないもの（オカシラの名前・クマサン印のブキ）と、味方が困る動き（コンテナ前に居座る・スペシャルの温存など）をすすめる文は書かない。置き換えた後で 50 文字まで（読み上げの上限 100 文字に、名前と運勢を足しても収まるように。テストで確かめる）。同じ運勢の文章は、使い切るまでくり返さない。凶・大凶も笑える内容にし、引いた人の腕や人柄をけなす文は書かない
+- 1 件は `FORTUNE_DISPLAY_MS`（12 秒。最初の `FORTUNE_SHAKE_MS` = 2.6 秒は箱を振る）。続けて引かれたら 1 件ずつ順番に出し、順番待ちは `FORTUNE_MAX_WAITING`（5 件）まで（超えたら `busy` で捨てる）。同じ人は `FORTUNE_USER_INTERVAL_MS`（1 分）に 1 回まで（`throttled`）
+- 取り消し: コメントの削除・BAN / タイムアウト（Twitch は `handleFortuneModeration`、TikTok は `imDelete`）で `{action: 'removeMessage', messageId}` / `{action: 'removeUser', userId}` を送り、設定を無効にしたときはすべて、出ているものと順番待ち・予約した読み上げから外す（不適切な名前を止められるように。再生が始まった読み上げは止まらない）。オーバーレイと効果音には、始まる `FORTUNE_HANDOFF_MS`（1.5 秒）前になってから渡し、オーバーレイはサーバーから無くなったら途中でも消す（`useFortuneDraws` の `onGone`。鳴り始めた効果音は止めない）
+- 読み上げは `enqueueSpeech(text, startAt)` で予約する。始める時刻までは `/api/speech` の GET（`listReadySpeech`）に出さないので、順番待ちの結果が画面より先に読まれない。読み上げの文（`fortuneSpeechText`）では、運勢はかな（「吉」を「よし」と読ませない）、WAVE は「ウェーブ」にする（読み間違いが見つかったら `SPEECH_READINGS` に足す）
+- **効果音は `/voice-overlay` だけで鳴らす**（`useFortuneSound`）。横長と縦型の両方のオーバーレイを開いているので、そちらで鳴らすと二重に聞こえる。音声ファイルは使わず `lib/fortuneSound.ts` が Web Audio API で合成する。箱と棒の動きと音のリズムは合わせてあるので、`FORTUNE_SHAKE_MS` や動きを変えたら両方を直す
+- オーバーレイ（`components/SalmonFortuneOverlay.tsx`）は、開いた時点で始まっていたものは出さない。消すのは時刻で決める（`AnimatePresence` で消えるアニメーションの完了を待つと、OBS で表示していないシーンではアニメーションが止まり、出し終えたものが次と重なる）。箱の絵は自作の SVG
+- 名前と user_id はメモリだけに持ち、ログには名前・本文を出さない（TikTok は ID も出さない。結果は `data/tiktok-live-events.jsonl` に `type: 'fortune'` で記録する）。設定 `{enabled, soundVolume}` は `app_state`（キー `salmonFortune`）に置き、`PUT {settings}` で保存する
+- 設定の「試しに引く」（`{action: 'test', fortune?}`）は、連投の制限なし・無効のときでも引ける（名前は「テスト」）
 
 ### `/components/ScoreDisplay.tsx`
 

@@ -14,6 +14,7 @@ import {OVERLAY_PAGES, OverlayPage} from '../lib/overlayPages';
 
 import {useTelopPresets} from './controlPanelContext';
 import LiveCard, {LiveCardNote} from './LiveCard';
+import SalmonFortuneSettingsPanel from './SalmonFortuneSettingsPanel';
 import {ScoreAutoUpdateCard} from './ScoreDisplayPanel';
 import ScreenStampSettingsPanel from './ScreenStampSettingsPanel';
 import {AppearanceSettingsCard, StreamSettingsGate} from './StreamSettingsPanels';
@@ -93,6 +94,7 @@ const SECTION_CONTENT: Record<SettingsSectionId, React.FC> = {
     telop: TelopSection,
     voice: VoiceSettingsPanel,
     stamps: ScreenStampSettingsPanel,
+    fortune: SalmonFortuneSettingsPanel,
     score: ScoreAutoUpdateCard,
     appearance: AppearanceSection,
     obs: ObsSection,

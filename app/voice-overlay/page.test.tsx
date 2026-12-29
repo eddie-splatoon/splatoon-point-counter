@@ -2,11 +2,14 @@ import { act, render } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useFortuneSound } from '../../components/useFortuneSound';
 import { SpeechData } from '../../lib/voiceTypes';
 
 import VoiceOverlayPage from './page';
 
 vi.mock('axios');
+// 効果音は useFortuneSound.test.ts で確かめる（ここでは読み上げの問い合わせだけを数える）
+vi.mock('../../components/useFortuneSound', () => ({ useFortuneSound: vi.fn() }));
 const mockedAxios = vi.mocked(axios);
 
 // 再生した音声を記録し、テストから再生終了・エラーを起こせるようにする
@@ -48,6 +51,12 @@ describe('VoiceOverlayPage', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('plays the salmon fortune sounds here, and only here', async () => {
+    vi.mocked(useFortuneSound).mockClear();
+    await renderWithInitialQueue();
+    expect(useFortuneSound).toHaveBeenCalled();
   });
 
   const renderWithInitialQueue = async (...ids: number[]) => {

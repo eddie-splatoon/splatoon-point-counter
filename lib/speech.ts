@@ -65,18 +65,31 @@ export function listSpeech(now = Date.now()): SpeechItem[] {
     return q.items;
 }
 
+/** もう再生してよいもの（始める時刻を指定して予約したものは、その時刻まで含めない） */
+export const listReadySpeech = (now = Date.now()): SpeechItem[] => listSpeech(now).filter((item) => item.createdAt <= now);
+
 export const findSpeech = (id: number): SpeechItem | undefined => listSpeech().find((item) => item.id === id);
 
-/** 読み上げキューに追加する。読み上げが無効、話者が未選択、文が空なら追加せず null */
-export function enqueueSpeech(text: string): SpeechItem | null {
+/**
+ * 読み上げキューに追加する。読み上げが無効、話者が未選択、文が空なら追加せず null。
+ * startAt を先の時刻にすると、その時刻まで再生を待たせる（シャケみくじの演出に合わせるなど。捨てるまでの時間もそこから数える）
+ */
+export function enqueueSpeech(text: string, startAt = Date.now()): SpeechItem | null {
     const settings = loadVoiceSettings();
     const normalized = normalizeSpeechText(text);
     if (!settings.enabled || settings.speakerId === null || normalized === null) return null;
     const q = queue();
-    const item: SpeechItem = {id: q.nextId++, text: normalized, createdAt: Date.now()};
+    const item: SpeechItem = {id: q.nextId++, text: normalized, createdAt: startAt};
     // 溜まりすぎたら古いものから捨てる
     q.items = [...listSpeech(), item].slice(-MAX_SPEECH_QUEUE);
     return item;
+}
+
+/** 読み上げキューから外す（予約した読み上げの取り消し。再生が始まっているものは止まらない） */
+export function removeSpeech(id: number): void {
+    const q = queue();
+    q.items = q.items.filter((item) => item.id !== id);
+    q.audio.delete(id);
 }
 
 /** 本文を読む。全体をメモリに載せる前に、バイト数が上限を超えた時点で読むのをやめる */

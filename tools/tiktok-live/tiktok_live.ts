@@ -5,7 +5,8 @@
  * - コメント → `/api/speech`（初コメの「〇〇さん、いらっしゃい！」と配信者のコメント。Twitch 連携スクリプトと同じ判定）
  * - コメント → `/api/screen-stamp {action: 'chat'}`（「ナイス」など言葉だけのコメントを画面スタンプに。判定・間隔の制限はアプリ側）
  * - コメント → `/api/join-queue`（`!参加` / `!取消`。判定は Twitch と同じ。TikTok には返信できないので、結果を読み上げで知らせる）
- * - コメントの削除（`imDelete`）→ `/api/join-queue {action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す）
+ * - コメント → `/api/salmon-fortune {action: 'draw'}`（「おみくじ」など。判定は Twitch と同じ。抽選・読み上げはアプリ側）
+ * - コメントの削除（`imDelete`）→ `/api/join-queue` と `/api/salmon-fortune` に `{action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す・引いたおみくじを取り消す）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
  * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ダイヤの合計が多ければ FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR）
  *   と `/api/speech`（「〇〇さん、ハートミーありがとう！」のお礼）
@@ -22,11 +23,14 @@ import { fileURLToPath } from 'node:url';
 import {
   type ChatSpeechContext,
   describeError,
+  type FortuneOutcome,
+  handleFortuneCommand,
   handleStampChat,
   parseIgnoredLogins,
   parseJoinCommand,
   publishFollowTelop,
   publishSpeech,
+  removeFortune,
   speakChatMessage,
   speakableName,
 } from '../twitch-eventsub/twitch_eventsub.ts';
@@ -126,6 +130,20 @@ export async function sendTikTokStamp(
   return outcome;
 }
 
+/**
+ * TikTok のコメントでシャケみくじを引く（判定は Twitch 連携スクリプトの `handleFortuneCommand`。配信者自身も引ける）。
+ * 視聴者の ID をログに出さないよう、ログは呼ぶ側で出す。引くコメントでなければ null
+ */
+export async function sendTikTokFortune(
+  data: unknown,
+  fortuneUrl: string,
+  context: ChatSpeechContext,
+  fetchFn: typeof fetch = fetch,
+): Promise<FortuneOutcome | null> {
+  const event = toSpeechChatEvent(data);
+  return event ? handleFortuneCommand(event, fortuneUrl, context, fetchFn, () => {}) : null;
+}
+
 export type JoinOutcome = { kind: 'join' | 'cancel'; result: string; position: number | null; userId: string; name: string };
 
 /**
@@ -207,7 +225,7 @@ export class SpeechThrottle {
   }
 }
 
-/** コメントの削除（`imDelete`）を、参加の受付から外す依頼にする（メッセージの削除は並んだコメント、ユーザーの削除はその人） */
+/** コメントの削除（`imDelete`）を、参加の受付から外す・シャケみくじを取り消す依頼にする（メッセージの削除はそのコメント、ユーザーの削除はその人） */
 export function deleteRequests(data: unknown): Record<string, string>[] {
   if (!data || typeof data !== 'object') return [];
   const d = data as { deleteMsgIds?: unknown; deleteUserIds?: unknown };
@@ -376,6 +394,7 @@ async function main(): Promise<void> {
   const stampUrl = new URL('/api/screen-stamp', appUrl).toString();
   const streamDataUrl = new URL('/api/stream-data', appUrl).toString();
   const joinUrl = new URL('/api/join-queue', appUrl).toString();
+  const fortuneUrl = new URL('/api/salmon-fortune', appUrl).toString();
   const log = (message: string) => console.log(`[tiktok] ${message}`);
   const warnings = new WarnOnce(log);
   const eventLogPath =
@@ -408,13 +427,13 @@ async function main(): Promise<void> {
   };
 
   // 止まるときに出す件数（名前・本文は数えるだけで残さない）
-  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0, giftThanks: 0, likes: 0, likeEffects: 0, joins: 0 };
+  const counts = { chats: 0, greetings: 0, ownMessages: 0, stamps: 0, follows: 0, gifts: 0, giftThanks: 0, likes: 0, likeEffects: 0, joins: 0, fortunes: 0 };
   const stop = async (code: number): Promise<void> => {
     if (stopping) return;
     stopping = true;
     eventLog.write({ type: 'stop', ...counts });
     log(
-      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件（お礼の読み上げ ${counts.giftThanks} 件） / いいね ${counts.likes} 件（エフェクト ${counts.likeEffects} 回） / 参加の受付 ${counts.joins} 件`,
+      `まとめ: コメント ${counts.chats} 件 / 挨拶の読み上げ ${counts.greetings} 件 / 配信者のコメントの読み上げ ${counts.ownMessages} 件 / 画面スタンプ ${counts.stamps} 件 / フォロー ${counts.follows} 件 / ギフト ${counts.gifts} 件（お礼の読み上げ ${counts.giftThanks} 件） / いいね ${counts.likes} 件（エフェクト ${counts.likeEffects} 回） / 参加の受付 ${counts.joins} 件 / シャケみくじ ${counts.fortunes} 回`,
     );
     try {
       await connection.disconnect();
@@ -456,6 +475,22 @@ async function main(): Promise<void> {
       },
     );
   });
+  connection.on(WebcastEvent.CHAT, (data: unknown) => {
+    sendTikTokFortune(data, fortuneUrl, speechContext).then(
+      (outcome) => {
+        warnings.ok('fortune');
+        if (!outcome) return;
+        if (outcome.result === 'queued') counts.fortunes += 1;
+        // 視聴者の ID・名前は出さない
+        log(`シャケみくじ → ${outcome.result}${outcome.fortune ? ` ${outcome.fortune}` : ''}`);
+        eventLog.write({ type: 'fortune', result: outcome.result, fortune: outcome.fortune });
+      },
+      (error) => {
+        eventLog.write({ type: 'fortune', error: errorName(error) });
+        warnings.warn('fortune', `警告: シャケみくじに送れませんでした: ${describeError(error)}`);
+      },
+    );
+  });
   const joinSpeech = new SpeechThrottle(JOIN_SPEECH_REPEAT_MS);
   connection.on(WebcastEvent.CHAT, (data: unknown) => {
     sendTikTokJoin(data, joinUrl, speechContext).then(
@@ -493,6 +528,16 @@ async function main(): Promise<void> {
           eventLog.write({ type: 'joinRemove', action: body.action, error: errorName(error) });
           warnings.warn('join', `警告: 参加受付に削除を送れませんでした: ${describeError(error)}`);
         });
+      removeFortune(body, fortuneUrl).then(
+        (removed) => {
+          if (removed) log('シャケみくじ: コメントの削除で取り消しました');
+          eventLog.write({ type: 'fortuneRemove', action: body.action, removed });
+        },
+        (error) => {
+          eventLog.write({ type: 'fortuneRemove', action: body.action, error: errorName(error) });
+          warnings.warn('fortune', `警告: シャケみくじに削除を送れませんでした: ${describeError(error)}`);
+        },
+      );
     }
   });
   connection.on(WebcastEvent.FOLLOW, () => {

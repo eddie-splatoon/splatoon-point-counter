@@ -8,8 +8,9 @@ Twitch と同時に配信しているときに、TikTok のコメント・フォ
 
 - **コメント** → `/api/speech`: 視聴者が起動中に初めてコメントしたら「〇〇さん、いらっしゃい！」（本文は読まない）、配信者自身のコメントは本文を読む。判定は Twitch 連携スクリプトの `chatToSpeech` をそのまま使う（名前の整え方・`!` コマンドと URL を読まない・読み上げが無効なら次のコメントで挨拶し直す）。ユーザー ID には `tiktok:` を付けて Twitch と区別する
 - **コメント** → `/api/screen-stamp {action: 'chat'}`: 「ナイス」など言葉だけのコメントを画面スタンプに出す（Twitch 連携スクリプトの `handleStampChat` と同じ判定。辞書との照合・間隔の制限はアプリ側）。TikTok のスタンプ（`emote`）はまだ一度も届いていないので、言葉だけで照合する。配信者自身も出せる
+- **コメント** → `/api/salmon-fortune {action: 'draw'}`: 「おみくじ」「!シャケみくじ」などだけのコメントでシャケみくじを引く（Twitch 連携スクリプトの `handleFortuneCommand` と同じ判定。抽選・連投の制限・読み上げはアプリ側）。配信者自身も引ける
 - **コメント** → `/api/join-queue`: `!参加` / `!取消` を参加の受付に送る（Twitch 連携スクリプトの `parseJoinCommand` と同じ判定。配信者自身と `TIKTOK_SPEECH_IGNORE` のアカウントは送らない）。ユーザー ID・メッセージ ID には `tiktok:` を付ける。TikTok には返信できないので、結果を読み上げで知らせる（「〇〇さん、受付しました。2番目です。」・取り消し・満員。受付していないときは何もしない。同じ人の同じ知らせは 5 分くり返さない）。受付を始める・閉じるのはこれまでどおりコントロールパネル。TikTok の配信の終わりでは受付を閉じない
-- **コメントの削除**（`imDelete`）→ `/api/join-queue {action: 'removeMessage' | 'removeUser'}`: 削除されたコメントで並んだ人・コメントをまとめて消された人を列から外す
+- **コメントの削除**（`imDelete`）→ `/api/join-queue {action: 'removeMessage' | 'removeUser'}`: 削除されたコメントで並んだ人・コメントをまとめて消された人を列から外す。`/api/salmon-fortune` にも同じものを送り、引いたおみくじを取り消す
 - **フォロー** → `/api/telop {event: 'follow'}`: フォローのお礼のテロップ。続いたフォローをまとめる（15 秒）のはアプリ側なので、Twitch と TikTok のフォローが重なっても 1 回にまとまる
 - **ギフト** → `PATCH /api/stream-data {event}`: エフェクトを出す。ダイヤの合計（1 個のダイヤ × 個数）が 100 以上なら FIREWORKS（名前にハートを含んでも）、名前にハートを含むもの（ハートミーなど）は LOVE、ほかは SHOOTING_STAR（流れ星）。連続で送れるギフト（`gift.type` が 1。GG・バラなど）は送り終わり（`repeatEnd`）のときに 1 回だけ。type が 1 でないもの（Hand Heart は `combo` が true でも type 2）は送り終わりが届かないので、届いたときに出す。ログにギフトの名前・個数・ダイヤ数と出したエフェクトを出す（決め方を見直すため。送った人は出さない）。縦型の画面には `/effect-overlay`（1080x1920）を置く
 - **ギフト** → `/api/speech`: エフェクトと同じタイミングで「〇〇さん、ハートミーありがとう！」（2 個以上なら「バラ5個」）と読み上げる。名前は挨拶と同じく `speakableName` で整える（空なら @ID、それも空なら名前なし）。ギフトの名前は英語で届き、VOICEVOX はそのままでは読めないので、読みを `GIFT_SPEECH_NAMES` に決めておく（表に無いギフトは「ギフト」と読む。イベントの記録の `giftThanks` の `known: false` を見て足していく）。同じ人の同じお礼は 10 秒くり返さない。`TIKTOK_SPEECH_IGNORE` のアカウントからのギフトは読まない。配信画面のテロップには出さない
@@ -33,6 +34,7 @@ TikTok は配信中にしか試せないので、1 回の配信から次に作�
 | `connected` / `disconnected` / `connectFailed` / `error` | 接続の様子（接続時のフォロワー数、エラーの種類） |
 | `chat` | 文字数・`!` コマンドの名前（引数は書かない）・スタンプの数・配信者か・送られてから届くまでの遅れ（ミリ秒） |
 | `speech` / `stamp` / `followTelop` / `giftEffect` / `likeEffect` / `join` / `joinRemove` | アプリに送った結果（読み上げたか、画面スタンプの判定、テロップ・エフェクトを出せたか） |
+| `fortune` / `fortuneRemove` | シャケみくじの結果（`queued` / `throttled` / `busy` / `disabled` と、引いた運勢。引いた人は書かない）、コメントの削除で取り消したか |
 | `giftThanks` | ギフトのお礼の読み上げ（ギフトの名前・読みが表にあったか（`known`）・読み上げに送れたか。送った人は書かない） |
 | `gift` | ギフトの ID・名前・ダイヤ数・連続で送れるか・個数・送り終わりか（全件） |
 | `like` / `roomUser` / `follow` / `imDelete` | 数だけ（いいねの数と累計、視聴者数、フォロワー数、削除された件数） |

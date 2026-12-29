@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { __TEST_ONLY_setDb, openDb, setAppState } from './db';
-import { MAX_WAV_BYTES, VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech, fetchSpeakers, findSpeech, listSpeech, loadVoiceSettings, synthesize, synthesizeSpeech } from './speech';
+import { MAX_WAV_BYTES, VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech, fetchSpeakers, findSpeech, listReadySpeech, listSpeech, loadVoiceSettings, synthesize, synthesizeSpeech } from './speech';
 import { MAX_SPEECH_QUEUE, SPEECH_TTL_MS, getDefaultVoiceSettings } from './voiceTypes';
 
 const enabled = { ...getDefaultVoiceSettings(), enabled: true, speakerId: 3, speakerName: 'ずんだもん' };
@@ -61,6 +61,16 @@ describe('speech queue', () => {
     enqueueSpeech('新しい');
     expect(listSpeech().map((item) => item.text)).toEqual(['新しい']);
     expect(findSpeech(NOW)).toBeUndefined();
+  });
+
+  it('holds a scheduled item until its start time, and counts its lifetime from there', () => {
+    setAppState(VOICE_STATE_KEY, enabled);
+    enqueueSpeech('あとで', NOW + 5_000);
+    enqueueSpeech('いま');
+    expect(listReadySpeech(NOW).map((item) => item.text)).toEqual(['いま']);
+    expect(listReadySpeech(NOW + 5_000).map((item) => item.text)).toEqual(['あとで', 'いま']);
+    expect(listReadySpeech(NOW + SPEECH_TTL_MS).map((item) => item.text)).toEqual(['あとで']);
+    expect(listReadySpeech(NOW + 5_000 + SPEECH_TTL_MS)).toEqual([]);
   });
 
   it('starts ids from the current time so they keep increasing after a server restart', () => {
