@@ -293,6 +293,14 @@ describe('WarnOnce', () => {
 });
 
 describe('LikeMilestones', () => {
+  it('既定では 30 いいねごとに節目を返す', () => {
+    const likes = new LikeMilestones();
+    expect(likes.receive({ count: 15, total: 15 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 30 })).toBe(30);
+    expect(likes.receive({ count: 15, total: 45 })).toBeNull();
+    expect(likes.receive({ count: 15, total: 60 })).toBe(60);
+  });
+
   it('合計が 100 の倍数を超えたときだけ節目を返す', () => {
     const likes = new LikeMilestones(100);
     expect(likes.receive({ count: 15, total: 15 })).toBeNull();
