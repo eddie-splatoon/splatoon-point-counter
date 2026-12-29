@@ -62,6 +62,6 @@ describe('useSidePanelSettings', () => {
 
     await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledTimes(2));
     expect(mockedAxios.post.mock.calls[1][1]).toMatchObject({ followerGoal: 30 });
-    expect(result.current.error).toBe('設定の保存に失敗しました。');
+    await waitFor(() => expect(result.current.error).toBe('設定の保存に失敗しました。'));
   });
 });
