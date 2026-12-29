@@ -15,6 +15,7 @@ export const OVERLAY_PAGES: OverlayPage[] = [
     {href: '/caption-overlay', label: '字幕', size: {width: 1920, height: 1080}},
     {href: '/follower-gauge-overlay', label: 'フォロワーゲージ', size: {width: 250, height: 144}},
     {href: '/follower-gauge-overlay/vertical', label: 'フォロワーゲージ 縦型配信用', size: {width: 260, height: 440}},
+    {href: '/follower-gauge-overlay/tiktok', label: 'TikTok フォロワーゲージ 縦型配信用', size: {width: 260, height: 440}},
     {href: '/side-panel-overlay', label: 'サイドパネル', size: {width: 250, height: 440}},
     {href: '/side-panel-overlay/vertical', label: 'サイドパネル 縦型配信用', size: {width: 990, height: 440}},
     {href: '/telop-overlay', label: '実況テロップ', size: {width: 1920, height: 1080}},

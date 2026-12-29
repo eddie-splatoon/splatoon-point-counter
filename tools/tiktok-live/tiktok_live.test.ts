@@ -9,10 +9,13 @@ import {
   TIKTOK_ANCHOR_ID,
   WarnOnce,
   deleteRequests,
+  followersOnConnect,
+  followersOnFollow,
   giftEffect,
   giftThanks,
   joinSpeechText,
   publishEffect,
+  publishFollowers,
   sendTikTokFortune,
   sendTikTokJoin,
   sendTikTokStamp,
@@ -440,5 +443,49 @@ describe('deleteRequests', () => {
   it('空・形が違うものは何もしない', () => {
     expect(deleteRequests({ deleteMsgIds: [], deleteUserIds: [''] })).toEqual([]);
     expect(deleteRequests(null)).toEqual([]);
+  });
+});
+
+describe('フォロワーゲージの数', () => {
+  const NOW = 1_800_000_000_000;
+  const roomInfo = (count: unknown) => ({ data: { owner: { follow_info: { follower_count: count } } } });
+
+  it('つながったときの部屋の情報の数にする。フォローの時刻は変えない', () => {
+    expect(followersOnConnect({ followerTotal: null, lastFollowAt: null }, roomInfo(193))).toEqual({ followerTotal: 193, lastFollowAt: null });
+    // つなぎ直したときは、減っていてもその数にする
+    expect(followersOnConnect({ followerTotal: 195, lastFollowAt: NOW }, roomInfo(194))).toEqual({ followerTotal: 194, lastFollowAt: NOW });
+  });
+
+  it('部屋の情報から取れなければ前の値のまま', () => {
+    expect(followersOnConnect({ followerTotal: 195, lastFollowAt: NOW }, null)).toEqual({ followerTotal: 195, lastFollowAt: NOW });
+    expect(followersOnConnect({ followerTotal: null, lastFollowAt: null }, {})).toEqual({ followerTotal: null, lastFollowAt: null });
+  });
+
+  it('フォローで届いた総数にする（足し算はしない。文字列でも読む）', () => {
+    expect(followersOnFollow({ followerTotal: 146, lastFollowAt: null }, { followCount: 148 }, NOW)).toEqual({ followerTotal: 148, lastFollowAt: NOW });
+    expect(followersOnFollow({ followerTotal: null, lastFollowAt: null }, { followCount: '148' }, NOW)).toEqual({ followerTotal: 148, lastFollowAt: NOW });
+  });
+
+  it.each([[{}], [{ followCount: 0 }], [{ followCount: '0' }], [null]])('総数が届かなければ前の値に 1 を足す（%j）', (data) => {
+    expect(followersOnFollow({ followerTotal: 193, lastFollowAt: null }, data, NOW)).toEqual({ followerTotal: 194, lastFollowAt: NOW });
+    expect(followersOnFollow({ followerTotal: null, lastFollowAt: null }, data, NOW)).toEqual({ followerTotal: null, lastFollowAt: NOW });
+  });
+
+  it('アプリに数と時刻だけを送る', async () => {
+    const fetchFn = vi.fn(async () => new Response('{}', { status: 200 }));
+    const url = 'http://localhost:3000/api/tiktok';
+    expect(await publishFollowers(url, { followerTotal: 193, lastFollowAt: NOW }, fetchFn as unknown as typeof fetch)).toBe(true);
+    const [calledUrl, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(calledUrl).toBe(url);
+    expect(init).toMatchObject({ method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    expect(JSON.parse(init.body as string)).toEqual({ followerTotal: 193, lastFollowAt: NOW });
+  });
+
+  it('数がまだ分からなければ送らず、送れなければエラーにする', async () => {
+    const fetchFn = vi.fn(async () => new Response('', { status: 500 }));
+    const url = 'http://localhost:3000/api/tiktok';
+    expect(await publishFollowers(url, { followerTotal: null, lastFollowAt: NOW }, fetchFn as unknown as typeof fetch)).toBe(false);
+    expect(fetchFn).not.toHaveBeenCalled();
+    await expect(publishFollowers(url, { followerTotal: 193, lastFollowAt: null }, fetchFn as unknown as typeof fetch)).rejects.toThrow('500');
   });
 });

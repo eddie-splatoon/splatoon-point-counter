@@ -19,6 +19,7 @@ const settings = {
   rotationSlots: ['salmon', 'challenges', 'burndown'],
   rotateSeconds: 15,
   followerGoal: 20,
+  tiktokFollowerGoal: 200,
   challenges: [{ id: 1, text: 'キケン度MAXでクリア', done: true }],
 };
 
@@ -39,12 +40,13 @@ describe('Side panel API', () => {
     expect(await (await GET()).json()).toEqual(settings);
   });
 
-  it('keeps settings saved before followerGoal and challenges existed', async () => {
+  it('keeps settings saved before the follower goals and challenges existed', async () => {
     const saved: Record<string, unknown> = { ...settings };
     delete saved.followerGoal;
+    delete saved.tiktokFollowerGoal;
     delete saved.challenges;
     setAppState('sidePanel', saved);
-    expect(await (await GET()).json()).toEqual({ ...settings, followerGoal: null, challenges: [] });
+    expect(await (await GET()).json()).toEqual({ ...settings, followerGoal: null, tiktokFollowerGoal: null, challenges: [] });
   });
 
   it.each([

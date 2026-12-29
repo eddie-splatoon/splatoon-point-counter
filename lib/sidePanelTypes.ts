@@ -23,6 +23,7 @@ export const SIDE_PANEL_STATE_KEY = 'sidePanel';
 export const MIN_ROTATE_SECONDS = 5;
 export const MAX_ROTATE_SECONDS = 600;
 export const MAX_FOLLOWER_GOAL = 1_000_000;
+export const FOLLOWER_MILESTONE_STEP = 100; // TikTok の目標が未設定のとき、この人数きざみで次の目標を決める
 export const MAX_CHALLENGES = 8;
 export const MAX_CHALLENGE_LENGTH = 40; // 改行を除いた文字数
 export const MAX_CHALLENGE_LINES = 3;
@@ -38,6 +39,7 @@ export interface SidePanelSettings {
     rotationSlots: SidePanelSlot[]; // ローテーション枠: 固定枠の下で rotateSeconds ごとに1つずつ切り替えるスロット
     rotateSeconds: number;
     followerGoal: number | null; // 手入力のフォロワー目標。Twitch のフォロワー目標が無いときに使う
+    tiktokFollowerGoal: number | null; // 手入力の TikTok のフォロワー目標。null なら次の FOLLOWER_MILESTONE_STEP 人きざみ
     challenges: Challenge[]; // 本日のお題（表示順）
 }
 
@@ -46,6 +48,7 @@ export const getDefaultSidePanelSettings = (): SidePanelSettings => ({
     rotationSlots: [],
     rotateSeconds: 30,
     followerGoal: null,
+    tiktokFollowerGoal: null,
     challenges: [],
 });
 
@@ -67,10 +70,13 @@ const toSlots = (value: unknown): SidePanelSlot[] | null =>
     // 表示順は SIDE_PANEL_SLOTS の順にそろえ、重複を除く
     Array.isArray(value) && value.every(isSlot) ? SIDE_PANEL_SLOTS.filter((slot) => value.includes(slot)) : null;
 
+const isFollowerGoal = (value: unknown): value is number | null =>
+    value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_FOLLOWER_GOAL);
+
 /** 設定を検証する。不正ならエラーメッセージを返す */
 export function parseSidePanelSettings(body: unknown): SidePanelSettings | string {
     const record = (body ?? {}) as Record<string, unknown>;
-    const {rotateSeconds, followerGoal = null, challenges = []} = record;
+    const {rotateSeconds, followerGoal = null, tiktokFollowerGoal = null, challenges = []} = record;
     const {fixed: rawFixed, rotation: rawRotation} = readSlotFields(record);
     const fixedSlots = toSlots(rawFixed);
     const rotationSlots = toSlots(rawRotation);
@@ -83,14 +89,13 @@ export function parseSidePanelSettings(body: unknown): SidePanelSettings | strin
     if (typeof rotateSeconds !== 'number' || !Number.isInteger(rotateSeconds) || rotateSeconds < MIN_ROTATE_SECONDS || rotateSeconds > MAX_ROTATE_SECONDS) {
         return `rotateSeconds must be an integer between ${MIN_ROTATE_SECONDS} and ${MAX_ROTATE_SECONDS}.`;
     }
-    // followerGoal は後から追加した項目なので、保存済みの設定に無ければ未設定（null）とみなす
-    if (followerGoal !== null && (typeof followerGoal !== 'number' || !Number.isInteger(followerGoal) || followerGoal < 1 || followerGoal > MAX_FOLLOWER_GOAL)) {
-        return `followerGoal must be null or an integer between 1 and ${MAX_FOLLOWER_GOAL}.`;
-    }
+    // followerGoal と tiktokFollowerGoal は後から追加した項目なので、保存済みの設定に無ければ未設定（null）とみなす
+    if (!isFollowerGoal(followerGoal)) return `followerGoal must be null or an integer between 1 and ${MAX_FOLLOWER_GOAL}.`;
+    if (!isFollowerGoal(tiktokFollowerGoal)) return `tiktokFollowerGoal must be null or an integer between 1 and ${MAX_FOLLOWER_GOAL}.`;
     // challenges も後から追加した項目なので、保存済みの設定に無ければお題なしとみなす
     const parsedChallenges = parseChallenges(challenges);
     if (typeof parsedChallenges === 'string') return parsedChallenges;
-    return {fixedSlots, rotationSlots, rotateSeconds, followerGoal, challenges: parsedChallenges};
+    return {fixedSlots, rotationSlots, rotateSeconds, followerGoal, tiktokFollowerGoal, challenges: parsedChallenges};
 }
 
 /**
@@ -143,6 +148,16 @@ export function getFollowerProgress(
     if (twitch.goal) return twitch.goal;
     if (twitch.followerTotal === null || followerGoal === null) return null;
     return {current: twitch.followerTotal, target: followerGoal};
+}
+
+/**
+ * TikTok のフォロワーゲージに出す値。目標は手入力のものを使い、無ければ次の FOLLOWER_MILESTONE_STEP 人きざみにする
+ * （193 人なら 200、200 人に届いたら 300）。フォロワー数を受け取っていなければ null（ゲージを出さない）
+ */
+export function getTikTokFollowerProgress(followerTotal: number | null, tiktokFollowerGoal: number | null): FollowerProgress | null {
+    if (followerTotal === null) return null;
+    const nextMilestone = (Math.floor(followerTotal / FOLLOWER_MILESTONE_STEP) + 1) * FOLLOWER_MILESTONE_STEP;
+    return {current: followerTotal, target: tiktokFollowerGoal ?? nextMilestone};
 }
 
 // ---- 下段の高さの目安（コントロールパネルの警告用） ----

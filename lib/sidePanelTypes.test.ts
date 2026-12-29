@@ -9,6 +9,7 @@ import {
   MIN_ROTATE_SECONDS,
   getDefaultSidePanelSettings,
   getFollowerProgress,
+  getTikTokFollowerProgress,
   parseSidePanelSettings,
   exceedsSlotArea,
   pickRotationSlot,
@@ -18,7 +19,7 @@ import {
 } from './sidePanelTypes';
 
 const challenges = [{ id: 1, text: 'キケン度MAXでクリア', done: false }, { id: 2, text: '新ブキで3クリア', done: true }];
-const valid = { fixedSlots: ['schedule'], rotationSlots: ['salmon', 'burndown'], rotateSeconds: 30, followerGoal: 20, challenges };
+const valid = { fixedSlots: ['schedule'], rotationSlots: ['salmon', 'burndown'], rotateSeconds: 30, followerGoal: 20, tiktokFollowerGoal: 200, challenges };
 
 describe('parseSidePanelSettings', () => {
   it('accepts valid settings', () => {
@@ -29,11 +30,12 @@ describe('parseSidePanelSettings', () => {
     expect(parseSidePanelSettings(getDefaultSidePanelSettings())).toEqual(getDefaultSidePanelSettings());
   });
 
-  it('treats settings saved before followerGoal and challenges existed as having neither', () => {
+  it('treats settings saved before the follower goals and challenges existed as having none', () => {
     const saved: Record<string, unknown> = { ...valid };
     delete saved.followerGoal;
+    delete saved.tiktokFollowerGoal;
     delete saved.challenges;
-    expect(parseSidePanelSettings(saved)).toEqual({ ...valid, followerGoal: null, challenges: [] });
+    expect(parseSidePanelSettings(saved)).toEqual({ ...valid, followerGoal: null, tiktokFollowerGoal: null, challenges: [] });
   });
 
   describe('settings saved in an older format', () => {
@@ -119,10 +121,10 @@ describe('parseSidePanelSettings', () => {
     expect(parseSidePanelSettings({ ...valid, challenges: many })).not.toBeTypeOf('string');
   });
 
-  it('accepts the follower goal bounds and null', () => {
-    expect(parseSidePanelSettings({ ...valid, followerGoal: 1 })).not.toBeTypeOf('string');
-    expect(parseSidePanelSettings({ ...valid, followerGoal: MAX_FOLLOWER_GOAL })).not.toBeTypeOf('string');
-    expect(parseSidePanelSettings({ ...valid, followerGoal: null })).toMatchObject({ followerGoal: null });
+  it.each(['followerGoal', 'tiktokFollowerGoal'])('accepts the %s bounds and null', (key) => {
+    expect(parseSidePanelSettings({ ...valid, [key]: 1 })).not.toBeTypeOf('string');
+    expect(parseSidePanelSettings({ ...valid, [key]: MAX_FOLLOWER_GOAL })).not.toBeTypeOf('string');
+    expect(parseSidePanelSettings({ ...valid, [key]: null })).toMatchObject({ [key]: null });
   });
 
   it('accepts the rotation bounds', () => {
@@ -147,6 +149,9 @@ describe('parseSidePanelSettings', () => {
     ['too large a follower goal', { ...valid, followerGoal: MAX_FOLLOWER_GOAL + 1 }],
     ['a fractional follower goal', { ...valid, followerGoal: 1.5 }],
     ['a string follower goal', { ...valid, followerGoal: '20' }],
+    ['a zero TikTok follower goal', { ...valid, tiktokFollowerGoal: 0 }],
+    ['too large a TikTok follower goal', { ...valid, tiktokFollowerGoal: MAX_FOLLOWER_GOAL + 1 }],
+    ['a string TikTok follower goal', { ...valid, tiktokFollowerGoal: '200' }],
     ['non-array challenges', { ...valid, challenges: 'お題' }],
     ['too many challenges', { ...valid, challenges: Array.from({ length: MAX_CHALLENGES + 1 }, (_, i) => ({ id: i + 1, text: 'お題', done: false })) }],
     ['an empty challenge', { ...valid, challenges: [{ id: 1, text: '   ', done: false }] }],
@@ -273,5 +278,21 @@ describe('getFollowerProgress', () => {
 
   it('returns null before the Twitch script sends the follower total', () => {
     expect(getFollowerProgress({ followerTotal: null, goal: null }, 20)).toBeNull();
+  });
+});
+
+describe('getTikTokFollowerProgress', () => {
+  it('uses the manual goal, even after it is reached', () => {
+    expect(getTikTokFollowerProgress(193, 250)).toEqual({ current: 193, target: 250 });
+    expect(getTikTokFollowerProgress(260, 250)).toEqual({ current: 260, target: 250 });
+  });
+
+  it.each([[0, 100], [193, 200], [199, 200], [200, 300], [201, 300]])('aims for the next hundred without a manual goal (%i -> %i)', (total, target) => {
+    expect(getTikTokFollowerProgress(total, null)).toEqual({ current: total, target });
+  });
+
+  it('returns null before the TikTok script sends the follower total', () => {
+    expect(getTikTokFollowerProgress(null, 250)).toBeNull();
+    expect(getTikTokFollowerProgress(null, null)).toBeNull();
   });
 });

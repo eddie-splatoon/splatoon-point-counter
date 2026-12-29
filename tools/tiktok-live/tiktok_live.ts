@@ -8,6 +8,7 @@
  * - コメント → `/api/salmon-fortune {action: 'draw'}`（「おみくじ」など。判定は Twitch と同じ。抽選・読み上げはアプリ側）
  * - コメントの削除（`imDelete`）→ `/api/join-queue` と `/api/salmon-fortune` に `{action: 'removeMessage' | 'removeUser'}`（並んだ人を列から外す・引いたおみくじを取り消す）
  * - フォロー → `/api/telop {event: 'follow'}`（フォローのお礼。続いたフォローをまとめるのはアプリ側）
+ * - フォロワー数（接続時の部屋の情報と、フォローで届く総数）→ `/api/tiktok`（TikTok のフォロワーゲージ）
  * - ギフト → `PATCH /api/stream-data {event}`（エフェクト。ダイヤの合計が多ければ FIREWORKS、ハート系は LOVE、ほかは SHOOTING_STAR）
  *   と `/api/speech`（「〇〇さん、ハートミーありがとう！」のお礼）
  * - いいね → `PATCH /api/stream-data {event: 'LOVE'}`（配信のいいねの合計が `LIKE_MILESTONE` の倍数を超えるたびに 1 回）
@@ -361,6 +362,43 @@ export async function publishEffect(streamDataUrl: string, effect: string, fetch
   if (!res.ok) throw new Error(`${streamDataUrl} への送信に失敗しました: ${res.status}`);
 }
 
+/** フォロワー数を送り直す間隔。アプリを再起動してもゲージが戻るように、手元の値を送るだけ（TikTok には問い合わせない） */
+export const FOLLOWERS_RESEND_MS = 60_000;
+
+/** アプリに送るフォロワー数。まだ分からなければ followerTotal は null */
+export type FollowerState = { followerTotal: number | null; lastFollowAt: number | null };
+
+/**
+ * つながったときの部屋の情報（`roomInfo`）の数にする。つなぎ直すたびに取り直されるので、切断中の増減もここで直る。
+ * 取れなければ前の値のまま
+ */
+export function followersOnConnect(state: FollowerState, roomInfo: unknown): FollowerState {
+  const followerTotal = num(findFollowerCounts(roomInfo)[0]?.value);
+  return followerTotal === null ? state : { ...state, followerTotal };
+}
+
+/**
+ * フォローで届いた総数（`followCount`）にする。1 回のフォローで 2 人増えていることもある（2026-12-16 の配信で 146 → 148）ので足し算はしない。
+ * 総数が無い（0 は protobuf の既定値）ときだけ、前の値に 1 を足す
+ */
+export function followersOnFollow(state: FollowerState, data: unknown, now: number): FollowerState {
+  const reported = num((data as { followCount?: unknown } | null | undefined)?.followCount);
+  const followerTotal = reported || (state.followerTotal === null ? null : state.followerTotal + 1);
+  return { followerTotal, lastFollowAt: now };
+}
+
+/** フォロワー数をアプリに送る（TikTok のフォロワーゲージ）。まだ分からなければ送らずに false */
+export async function publishFollowers(tiktokUrl: string, state: FollowerState, fetchFn: typeof fetch = fetch): Promise<boolean> {
+  if (state.followerTotal === null) return false;
+  const res = await fetchFn(tiktokUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+  if (!res.ok) throw new Error(`${tiktokUrl} への送信に失敗しました: ${res.status}`);
+  return true;
+}
+
 /** 同じ警告を続けて出さない（Next.js が止まっている間、コメントのたびに同じ警告を出さない） */
 export class WarnOnce {
   private warned = new Set<string>();
@@ -395,6 +433,7 @@ async function main(): Promise<void> {
   const streamDataUrl = new URL('/api/stream-data', appUrl).toString();
   const joinUrl = new URL('/api/join-queue', appUrl).toString();
   const fortuneUrl = new URL('/api/salmon-fortune', appUrl).toString();
+  const tiktokUrl = new URL('/api/tiktok', appUrl).toString();
   const log = (message: string) => console.log(`[tiktok] ${message}`);
   const warnings = new WarnOnce(log);
   const eventLogPath =
@@ -540,7 +579,25 @@ async function main(): Promise<void> {
       );
     }
   });
-  connection.on(WebcastEvent.FOLLOW, () => {
+  // フォロワーゲージの数。`record` は、送った結果をイベントの記録に残すか（送り直しは残さない）
+  let followers: FollowerState = { followerTotal: null, lastFollowAt: null };
+  const sendFollowers = (record: boolean) => {
+    const { followerTotal } = followers;
+    publishFollowers(tiktokUrl, followers).then(
+      (sent) => {
+        if (record && sent) eventLog.write({ type: 'followerGauge', ok: true, followerTotal });
+        if (sent) warnings.ok('followers');
+      },
+      (error) => {
+        if (record) eventLog.write({ type: 'followerGauge', ok: false, followerTotal, error: errorName(error) });
+        warnings.warn('followers', `警告: フォロワー数を送れませんでした: ${describeError(error)}`);
+      },
+    );
+  };
+  setInterval(() => sendFollowers(false), FOLLOWERS_RESEND_MS);
+  connection.on(WebcastEvent.FOLLOW, (data: unknown) => {
+    followers = followersOnFollow(followers, data, Date.now());
+    sendFollowers(true);
     counts.follows += 1;
     log('フォローを受け取りました');
     publishFollowTelop(telopUrl).then(
@@ -617,10 +674,12 @@ async function main(): Promise<void> {
   connection.on(ControlEvent.CONNECTED, () => {
     connected = true;
     warnings.ok('offline');
-    // 配信を始めた時点のフォロワー数（フォロワーゲージの初期値に使えるか）
+    // 配信を始めた時点のフォロワー数（フォロワーゲージの初期値）
     const followerCount = num(findFollowerCounts(connection.roomInfo)[0]?.value);
     eventLog.write({ type: 'connected', followerCount });
-    log(`つながりました${followerCount === null ? '' : `（フォロワー ${followerCount} 人）`}`);
+    log(`つながりました${followerCount === null ? '（フォロワー数は取れませんでした）' : `（フォロワー ${followerCount} 人）`}`);
+    followers = followersOnConnect(followers, connection.roomInfo);
+    sendFollowers(true);
   });
   connection.on(ControlEvent.DISCONNECTED, () => {
     if (stopping) return;

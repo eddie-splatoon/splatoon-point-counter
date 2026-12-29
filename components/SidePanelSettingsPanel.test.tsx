@@ -158,30 +158,35 @@ describe('SidePanelSettingsPanel', () => {
     await waitFor(() => expect(screen.getByLabelText('切り替えの秒数')).toHaveValue(8));
   });
 
-  it('shows the saved follower goal', async () => {
-    await renderLoaded({ ...getDefaultSidePanelSettings(), followerGoal: 20 });
-    expect(screen.getByLabelText('フォロワー目標')).toHaveValue(20);
-  });
+  describe.each([
+    ['Twitch のフォロワー目標', 'followerGoal'],
+    ['TikTok のフォロワー目標', 'tiktokFollowerGoal'],
+  ])('%s', (label, key) => {
+    it('shows the saved goal', async () => {
+      await renderLoaded({ ...getDefaultSidePanelSettings(), [key]: 20 });
+      expect(screen.getByLabelText(label)).toHaveValue(20);
+    });
 
-  it('saves the follower goal, and clears it when the field is emptied', async () => {
-    await renderLoaded();
-    const input = screen.getByLabelText('フォロワー目標');
+    it('saves only this goal, and clears it when the field is emptied', async () => {
+      await renderLoaded({ ...getDefaultSidePanelSettings(), followerGoal: 5, tiktokFollowerGoal: 6 });
+      const input = screen.getByLabelText(label);
 
-    await act(async () => fireEvent.change(input, { target: { value: '20' } }));
-    await waitFor(() => expect(lastPosted()).toMatchObject({ followerGoal: 20 }));
+      await act(async () => fireEvent.change(input, { target: { value: '20' } }));
+      await waitFor(() => expect(lastPosted()).toMatchObject({ followerGoal: 5, tiktokFollowerGoal: 6, [key]: 20 }));
 
-    await act(async () => fireEvent.change(input, { target: { value: '' } }));
-    await waitFor(() => expect(lastPosted()).toMatchObject({ followerGoal: null }));
-  });
+      await act(async () => fireEvent.change(input, { target: { value: '' } }));
+      await waitFor(() => expect(lastPosted()).toMatchObject({ followerGoal: 5, tiktokFollowerGoal: 6, [key]: null }));
+    });
 
-  it('does not save an invalid follower goal', async () => {
-    await renderLoaded();
-    const input = screen.getByLabelText('フォロワー目標');
+    it('does not save an invalid goal', async () => {
+      await renderLoaded();
+      const input = screen.getByLabelText(label);
 
-    await act(async () => fireEvent.change(input, { target: { value: '0' } }));
+      await act(async () => fireEvent.change(input, { target: { value: '0' } }));
 
-    expect(mockedAxios.post).not.toHaveBeenCalled();
-    expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    });
   });
 
   it('keeps what another screen changed when saving', async () => {
