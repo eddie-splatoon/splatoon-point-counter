@@ -2,7 +2,7 @@ import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 
-import { MessagePreset } from '@/app/api/stream-data/route';
+import { MessagePreset } from '../app/api/stream-data/route';
 
 import MessageScroller from './MessageScroller';
 

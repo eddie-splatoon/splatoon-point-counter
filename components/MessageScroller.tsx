@@ -3,7 +3,7 @@
 import {motion, AnimatePresence} from 'motion/react';
 import React, {useEffect, useState} from 'react';
 
-import {MessagePreset, StreamData} from '@/app/api/stream-data/route';
+import {MessagePreset, StreamData} from '../app/api/stream-data/route';
 
 import {useFitFontSize} from './useFitFontSize';
 
