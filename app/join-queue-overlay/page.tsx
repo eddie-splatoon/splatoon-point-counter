@@ -1,4 +1,4 @@
-import JoinQueueOverlay from '../../components/JoinQueueOverlay';
+import JoinQueueOverlay from '@/presentation/joinQueue/JoinQueueOverlay';
 
 /** 視聴者参加の受付（420x600。Twitch の横長の画面） */
 export default function JoinQueueOverlayPage() {

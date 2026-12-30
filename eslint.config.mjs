@@ -8,18 +8,19 @@ import reactHooksPlugin from "eslint-plugin-react-hooks"; // 3. React Hooks
 import importPlugin from "eslint-plugin-import"; // 4. Import整理
 
 // 層のルール（docs/architecture.md）。依存は内側の層にだけ向く。from の層を target の層から import するとエラー
-const LEGACY = ["./lib", "./components"]; // src/ へ移している途中の置き場所（Issue #170）。内側の層からは使わない
 const LAYER_ZONES = [
-    {target: "./src/domain", from: ["./src/application", "./src/infrastructure", "./src/composition", "./src/presentation", "./app", ...LEGACY]},
-    {target: "./src/application", from: ["./src/infrastructure", "./src/composition", "./src/presentation", "./app", ...LEGACY]},
-    {target: "./src/infrastructure", from: ["./src/composition", "./src/presentation", "./app", ...LEGACY]},
+    {target: "./src/domain", from: ["./src/application", "./src/infrastructure", "./src/composition", "./src/presentation", "./app"]},
+    {target: "./src/application", from: ["./src/infrastructure", "./src/composition", "./src/presentation", "./app"]},
+    {target: "./src/infrastructure", from: ["./src/composition", "./src/presentation", "./app"]},
     {target: "./src/composition", from: ["./src/presentation", "./app"]},
     {target: "./src/presentation", from: ["./src/infrastructure", "./src/composition", "./app"]},
     // 画面は、application のうち API の応答の型（dto.ts）だけを使える
     {target: "./src/presentation", from: "./src/application/**/!(dto).ts"},
     // ルートは、組み立て済みのユースケース（container.ts）を呼ぶ
-    {target: "./app/api", from: ["./src/infrastructure", ...LEGACY]},
+    {target: "./app/api", from: "./src/infrastructure"},
     {target: "./app/api", from: "./src/presentation/!(http)/**"},
+    // ページは、画面の部品を置くだけ
+    {target: "./app/**/{page,layout}.tsx", from: "./src/{application,infrastructure,composition}/**"},
 ];
 const LAYER_MESSAGE = "依存は内側の層にだけ向ける（docs/architecture.md）";
 
@@ -78,7 +79,7 @@ const eslintConfig = defineConfig([
 
     // 5. 層のルール。テストは、実物を組み立てて確かめるので対象外
     {
-        files: ["src/**/*.{ts,tsx}", "app/api/**/*.ts"],
+        files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
         ignores: ["**/*.test.{ts,tsx}"],
         rules: {
             "import/no-restricted-paths": [
