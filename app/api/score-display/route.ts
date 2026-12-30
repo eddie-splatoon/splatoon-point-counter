@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {getScoreDisplay, updateScoreDisplay} from '../../../lib/scoreDisplay';
 import {parseScoreDisplayUpdate} from '../../../lib/scoreDisplayTypes';
 
@@ -10,16 +12,9 @@ export async function GET() {
 
 /** 送った項目だけを書き換える（コントロールパネルのスコア表示タブから） */
 export async function PATCH(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
     const update = parseScoreDisplayUpdate(body);
     if (typeof update === 'string') return NextResponse.json({message: update}, {status: 400});
     return NextResponse.json(updateScoreDisplay(update));

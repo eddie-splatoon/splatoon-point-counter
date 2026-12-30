@@ -1,5 +1,5 @@
 // リザルトの取り込みで、本日（セッション内）の最高記録・良い戦績が出たかを判定し、お祝いのテロップ・コメントの文を作る（サーバー専用。node:sqlite に依存する）
-import {getDb} from './db';
+import {getDb} from '@/infrastructure/sqlite/connection';
 
 // これ未満の記録は、セッション内の最高でも祝うほどではないので出さない
 export const MIN_SELF_GOLDEN_EGGS = 35;

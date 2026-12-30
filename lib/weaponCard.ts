@@ -1,4 +1,6 @@
-import {getAppState, getDb, setAppState} from './db';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
 import {parseStoredWeapons} from './salmon';
 import {ObtainedWeapon, SALMON_WEAPON_COUNT, WeaponCard, isSalmonWeaponKey} from './salmonWeapons';
 

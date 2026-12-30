@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {enqueueSpeech, listReadySpeech} from '../../../lib/speech';
 import {SpeechData} from '../../../lib/voiceTypes';
 
@@ -11,17 +13,9 @@ export async function GET() {
 
 /** 読み上げキューに文を追加する。読み上げが無効、または話者が未選択なら 409 */
 export async function POST(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
 
     const text = (body as {text?: unknown} | null)?.text;
     if (typeof text !== 'string' || text.trim() === '') {

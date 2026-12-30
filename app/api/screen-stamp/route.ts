@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {
     endScreenStampWindow,
     getScreenStampData,
@@ -19,18 +21,6 @@ export async function GET(request: Request) {
     if (view === 'settings') return NextResponse.json(loadScreenStampSettings());
     if (view === 'stats') return NextResponse.json({windows: getScreenStampStats()});
     return NextResponse.json(getScreenStampData());
-}
-
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((v) => typeof v === 'string');

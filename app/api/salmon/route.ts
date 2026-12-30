@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {addJob, deleteJob, getSummary, parseId, parseJob, updateJob} from '../../../lib/salmon';
 
 /** 現在のセッション（?sessionId= 指定時はそのセッション）の記録と合計 */
@@ -12,19 +14,6 @@ export async function GET(request: Request) {
     const summary = getSummary(sessionId);
     if (!summary.session) return NextResponse.json({message: 'Session not found.'}, {status: 404});
     return NextResponse.json(summary);
-}
-
-/** JSON の本文。Content-Type が JSON でなければ 415、壊れていれば 400 の応答 */
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 export async function POST(request: Request) {

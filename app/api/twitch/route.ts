@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 export interface TwitchGoal {
     current: number;
     target: number;
@@ -48,17 +50,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
 
     const {followerTotal, goal, lastFollowAt} = (body ?? {}) as {followerTotal?: unknown; goal?: unknown; lastFollowAt?: unknown};
     if (!isNonNegativeInteger(followerTotal)) {

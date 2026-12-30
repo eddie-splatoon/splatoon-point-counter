@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {completeClip, deleteClip, listClips, listPendingClips, requestClip} from '../../../lib/clips';
 import {isClipSource, parseClipResult} from '../../../lib/clipTypes';
 
@@ -7,18 +9,6 @@ import {isClipSource, parseClipResult} from '../../../lib/clipTypes';
 export async function GET(request: Request) {
     const pendingOnly = new URL(request.url).searchParams.get('status') === 'pending';
     return NextResponse.json({clips: pendingOnly ? listPendingClips() : listClips()});
-}
-
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 /** クリップを依頼する（`{source?}`。既定は voice）。処理待ちの依頼があれば新しく作らずにそれを返す */

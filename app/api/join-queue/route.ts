@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {
     callNext,
     cancelJoin,
@@ -27,18 +29,6 @@ export async function GET(request: Request) {
     const panel = new URL(request.url).searchParams.get('view') === 'panel';
     const context = loadHazardContext();
     return NextResponse.json(panel ? getPanelView(context) : getPublicView(context));
-}
-
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 // Twitch の ID は数字、message_id は UUID。長さだけ抑える（画面には出さない）

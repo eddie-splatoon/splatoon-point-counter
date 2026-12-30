@@ -1,4 +1,5 @@
-import {getDb} from './db';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
 import {EX_WAVE, SALMON_BOSSES, isSalmonBossKey, isWaterLevel, salmonBossOrder} from './salmonBosses';
 import {
     BossCount,

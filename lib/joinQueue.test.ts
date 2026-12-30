@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from './db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import {
   HazardContext,
   __TEST_ONLY_resetJoinQueue,

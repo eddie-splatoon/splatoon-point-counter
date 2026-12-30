@@ -1,7 +1,8 @@
 // シャケみくじの抽選・順番待ち・設定（サーバー専用。node:sqlite に依存する）。
 // 設定だけを SQLite の app_state に保存し、引いた人の名前・user_id はメモリだけに持つ。
-// ルートごとにモジュールが別に読み込まれても共有できるよう globalThis に置く
-import {getAppState, setAppState} from './db';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+
 import {FORTUNE_MESSAGES} from './salmonFortuneMessages';
 import {
     DEFAULT_FORTUNE_SETTINGS,
@@ -52,16 +53,16 @@ interface FortuneStore {
     // まだ出していない文章（運勢ごと）。使い切るまで同じ文章を出さない
     remaining: Map<FortuneId, string[]>;
 }
-const globalStore = globalThis as typeof globalThis & {__salmonFortune?: FortuneStore};
 const emptyStore = (): FortuneStore => ({draws: [], nextId: Date.now(), lastDrawnAt: new Map(), remaining: new Map()});
-const store = (): FortuneStore => (globalStore.__salmonFortune ??= emptyStore());
+const ref = globalState('__salmonFortune', emptyStore);
+const store = ref.get;
 
 /**
  * **FOR TESTING PURPOSES ONLY**
  * Resets the in-memory fortune queue.
  */
 export function __TEST_ONLY_resetSalmonFortune() {
-    globalStore.__salmonFortune = emptyStore();
+    ref.clear();
 }
 
 /** 保存済みの設定。未保存、または不正なら既定値 */

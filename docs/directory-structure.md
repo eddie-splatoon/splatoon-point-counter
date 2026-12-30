@@ -185,12 +185,28 @@
 │   ├── useFortuneSound.ts        # シャケみくじの効果音を演出に合わせて鳴らす（/voice-overlay だけで使う）
 │   ├── ScreenStampOverlay.tsx    # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
 │   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
+├── src/                           # オニオンの各層（docs/architecture.md）
+│   ├── application/
+│   │   └── shared/
+│   │       └── ports.ts          # 機能をまたぐポート（StateRef: メモリの状態の置き場所）
+│   ├── infrastructure/
+│   │   ├── http/
+│   │   │   └── readLimitedBytes.ts # 外部の API の応答を、上限のバイト数まで読む
+│   │   ├── memory/
+│   │   │   └── globalState.ts    # globalThis に置くメモリの状態（ルートをまたいで共有する）
+│   │   └── sqlite/
+│   │       ├── connection.ts     # SQLite の接続（使うときに開く）
+│   │       ├── schema.ts         # テーブルの定義
+│   │       ├── migrations.ts     # 後から足した列の追加
+│   │       └── appState.ts       # 1 つの値を JSON で丸ごと保存するキーバリュー（app_state）
+│   └── presentation/
+│       └── http/
+│           └── readJson.ts       # ルートの JSON の受け取り（415 / 400）
 ├── lib/
 │   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
 │   ├── localStorage.ts           # ローカルストレージのラッパー
 │   ├── streamSettingsTypes.ts    # オーバーレイの設定（フォント・メッセージ・バーンダウン）の型・既定値・入力検証（クライアントからも使う）
 │   ├── streamSettings.ts         # オーバーレイの設定の保存（サーバー専用。SQLite）
-│   ├── db.ts                     # SQLite の接続とスキーマ
 │   ├── salmon.ts                 # サーモンラン記録のデータアクセス・入力検証（サーバー専用）
 │   ├── salmonTypes.ts            # サーモンラン記録の型・定数（クライアントからも使う）
 │   ├── sidePanelTypes.ts         # サイドパネルのスロット定義・設定の検証（クライアントからも使う）

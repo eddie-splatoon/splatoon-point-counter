@@ -2,7 +2,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '../../../lib/db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { __TEST_ONLY_resetScreenStamp } from '../../../lib/screenStamp';
 import { DEFAULT_SCREEN_STAMP_SETTINGS } from '../../../lib/screenStampTypes';
 

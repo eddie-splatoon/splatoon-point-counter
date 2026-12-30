@@ -1,7 +1,8 @@
 // 実況テロップの状態（いま出ているテロップ・Twitch のチャットへの書き込み待ち）とプリセットの読み込み（サーバー専用。node:sqlite に依存する）。
-// /api/telop のほか /api/salmon/import（記録のお祝い）からも出すので、ルートごとにモジュールが別に読み込まれても
-// 同じ状態を共有できるよう globalThis に置く（lib/speech.ts の読み上げキューと同じ）
-import {getAppState} from './db';
+// /api/telop のほか /api/salmon/import（記録のお祝い）からも出す
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState} from '@/infrastructure/sqlite/appState';
+
 import {enqueueSpeech} from './speech';
 import {
     FOLLOW_SPEECH_TEXT,
@@ -33,16 +34,15 @@ interface TelopState {
     // 最後にフォローのお礼を出した時刻（続いたフォローを 1 回にまとめるため）
     lastFollowTelopAt: number | null;
 }
-const globalStore = globalThis as typeof globalThis & {__telopState?: TelopState};
-const state = (): TelopState =>
-    (globalStore.__telopState ??= {current: null, revision: 0, chatPosts: [], nextChatId: Date.now(), lastFollowTelopAt: null});
+const ref = globalState<TelopState>('__telopState', () => ({current: null, revision: 0, chatPosts: [], nextChatId: Date.now(), lastFollowTelopAt: null}));
+const state = ref.get;
 
 /**
  * **FOR TESTING PURPOSES ONLY**
  * Resets the in-memory telop.
  */
 export function __TEST_ONLY_resetTelop() {
-    globalStore.__telopState = {current: null, revision: 0, chatPosts: [], nextChatId: 1, lastFollowTelopAt: null};
+    ref.set({current: null, revision: 0, chatPosts: [], nextChatId: 1, lastFollowTelopAt: null});
 }
 
 /** 期限を過ぎた書き込み待ちを外し、残りを返す。拾われなかったものは、読み上げる設定ならテロップ側で読み上げる */

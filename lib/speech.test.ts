@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb, setAppState } from './db';
+import { setAppState } from '@/infrastructure/sqlite/appState';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { MAX_WAV_BYTES, VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech, fetchSpeakers, findSpeech, listReadySpeech, listSpeech, loadVoiceSettings, synthesize, synthesizeSpeech } from './speech';
 import { MAX_SPEECH_QUEUE, SPEECH_TTL_MS, getDefaultVoiceSettings } from './voiceTypes';
 

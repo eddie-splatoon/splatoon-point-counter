@@ -2,7 +2,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '../../../lib/db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { DEFAULT_SCORE_DISPLAY } from '../../../lib/scoreDisplayTypes';
 
 import { GET, PATCH } from './route';

@@ -1,6 +1,8 @@
 import {NextResponse} from 'next/server';
 
-import {setAppState} from '../../../lib/db';
+import {setAppState} from '@/infrastructure/sqlite/appState';
+import {readJson} from '@/presentation/http/readJson';
+
 import {enqueueSpeech} from '../../../lib/speech';
 import {
     TELOP_STATE_KEY,
@@ -27,18 +29,6 @@ export async function GET(request?: Request) {
         return NextResponse.json({chatPosts});
     }
     return NextResponse.json(getTelopData());
-}
-
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 /**

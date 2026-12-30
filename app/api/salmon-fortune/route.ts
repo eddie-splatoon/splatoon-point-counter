@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {
     drawFortune,
     drawTestFortune,
@@ -17,18 +19,6 @@ export async function GET(request: Request) {
     return NextResponse.json(view === 'settings' ? loadFortuneSettings() : getFortuneData());
 }
 
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: Record<string, unknown>} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: ((await request.json()) ?? {}) as Record<string, unknown>};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
-}
-
 const isText = (value: unknown, maxLength: number): value is string => typeof value === 'string' && value !== '' && value.length <= maxLength;
 
 /**
@@ -40,7 +30,7 @@ const isText = (value: unknown, maxLength: number): value is string => typeof va
 export async function POST(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    const {action, userId, userName, messageId, fortune = null} = json.body;
+    const {action, userId, userName, messageId, fortune = null} = (json.body ?? {}) as Record<string, unknown>;
     if (action === 'test') {
         if (fortune !== null && !isFortuneId(fortune)) return NextResponse.json({message: 'Unknown fortune.'}, {status: 400});
         return NextResponse.json(drawTestFortune(fortune));
@@ -63,7 +53,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    const settings = parseFortuneSettings(json.body.settings);
+    const settings = parseFortuneSettings((json.body as Record<string, unknown> | null)?.settings);
     if (!settings) return NextResponse.json({message: 'Invalid settings.'}, {status: 400});
     saveFortuneSettings(settings);
     return NextResponse.json(settings);
