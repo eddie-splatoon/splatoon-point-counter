@@ -1,0 +1,249 @@
+# ディレクトリ構造
+
+ファイルを足す・動かす・消すときは、ここも直す。
+
+```
+/
+├── app/                          # Next.js App Router
+│   ├── page.tsx                  # ランチャーページ
+│   ├── layout.tsx                # ルートレイアウト
+│   ├── icon.svg                  # ファビコン（16px 用に簡略化した金イクラ）
+│   ├── control-panel/
+│   │   ├── layout.tsx            # コントロールパネルのフォント（next/font）と共通の外枠
+│   │   ├── theme.ts              # コントロールパネルの MUI テーマ（色・角丸・文字・ボタンの高さ）
+│   │   ├── page.tsx              # 配信中の画面
+│   │   ├── prepare/
+│   │   │   └── page.tsx          # 準備の画面
+│   │   ├── review/
+│   │   │   └── page.tsx          # 振り返りの画面
+│   │   └── settings/
+│   │       ├── page.tsx          # 設定（最初のメニューへ移る）
+│   │       ├── sections.ts       # 設定のメニュー
+│   │       └── [section]/
+│   │           └── page.tsx      # 設定の画面
+│   ├── obs-overlay/
+│   │   ├── page.tsx              # メインオーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # メインオーバーレイ（縦型配信用 640x300）
+│   ├── burndown-overlay/
+│   │   └── page.tsx              # バーンダウンチャート
+│   ├── caption-overlay/
+│   │   └── page.tsx              # 字幕オーバーレイ
+│   ├── follower-gauge-overlay/
+│   │   ├── page.tsx              # フォロワーゲージ（サイドパネルの上）
+│   │   ├── tiktok/
+│   │   │   └── page.tsx          # TikTok のフォロワーゲージ（縦型配信用 260x440）
+│   │   └── vertical/
+│   │       └── page.tsx          # フォロワーゲージ（縦型配信用 260x440）
+│   ├── side-panel-overlay/
+│   │   ├── page.tsx              # サイドパネルオーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # サイドパネル（縦型配信用の横長レイアウト）
+│   ├── telop-overlay/
+│   │   ├── page.tsx              # 実況テロップオーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # 実況テロップ（縦型配信用 1080x1920）
+│   ├── voice-overlay/
+│   │   └── page.tsx              # 読み上げ（音声専用）オーバーレイ
+│   ├── voice-credit-overlay/
+│   │   ├── page.tsx              # VOICEVOX のクレジット
+│   │   └── vertical/
+│   │       └── page.tsx          # VOICEVOX のクレジット（縦型配信用 1080x1920）
+│   ├── weapon-card-overlay/
+│   │   └── page.tsx              # ブキ埋めカードオーバーレイ
+│   ├── salmon-review-overlay/
+│   │   ├── page.tsx              # サーモンランの振り返りオーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # 振り返り（縦型配信用 1080x1920）
+│   ├── join-queue-overlay/
+│   │   ├── page.tsx              # 視聴者参加の受付オーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # 視聴者参加の受付（縦型配信用 600x700）
+│   ├── join-guide-overlay/
+│   │   └── page.tsx              # 視聴者参加の合流のしかた（縦型配信用 1080x1920。画像は public/join-guide/）
+│   ├── break-overlay/
+│   │   ├── page.tsx              # 休憩中オーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # 休憩中（縦型配信用 1080x1920）
+│   ├── effect-overlay/
+│   │   └── page.tsx              # エフェクトだけのオーバーレイ（縦型配信用。TikTok のギフト）
+│   ├── salmon-fortune-overlay/
+│   │   ├── page.tsx              # シャケみくじオーバーレイ（900x240）
+│   │   └── vertical/
+│   │       └── page.tsx          # シャケみくじ（縦型配信用 1000x320）
+│   ├── screen-stamp-overlay/
+│   │   ├── page.tsx              # 画面スタンプオーバーレイ
+│   │   └── vertical/
+│   │       └── page.tsx          # 画面スタンプ（縦型配信用 1080x1920）
+│   └── api/
+│       ├── stream-data/
+│       │   └── route.ts          # データ管理API
+│       ├── score-display/
+│       │   └── route.ts          # スコア表示（ラベル・値・取り込みでの自動更新）API
+│       ├── caption/
+│       │   └── route.ts          # 字幕API
+│       ├── twitch/
+│       │   └── route.ts          # Twitch API（フォロワー数・目標）
+│       ├── tiktok/
+│       │   └── route.ts          # TikTok API（フォロワー数）
+│       ├── salmon/
+│       │   ├── route.ts          # サーモンラン記録API
+│       │   ├── sessions/
+│       │   │   └── route.ts      # サーモンランのセッションAPI
+│       │   ├── import/
+│       │   │   └── route.ts      # リザルトの取り込みの依頼・結果API
+│       │   └── review/
+│       │       └── route.ts      # 振り返りAPI
+│       ├── side-panel/
+│       │   └── route.ts          # サイドパネル設定API
+│       ├── salmon-schedule/
+│       │   └── route.ts          # サーモンランのスケジュール（外部 API の中継・キャッシュ）
+│       ├── telop/
+│       │   └── route.ts          # 実況テロップAPI（いま出ているテロップ・プリセット）
+│       ├── speech/
+│       │   ├── route.ts          # 読み上げキューAPI
+│       │   └── audio/
+│       │       └── route.ts      # キューの1件を VOICEVOX で wav にして返す
+│       ├── voice/
+│       │   ├── route.ts          # 読み上げの設定API
+│       │   └── speakers/
+│       │       └── route.ts      # VOICEVOX の話者一覧の中継
+│       ├── weapon-card/
+│       │   └── route.ts          # ブキ埋めカードAPI
+│       ├── clip/
+│       │   └── route.ts          # Twitch のクリップの依頼・結果API
+│       ├── join-queue/
+│       │   └── route.ts          # 視聴者参加の受付の列API
+│       ├── break/
+│       │   └── route.ts          # 休憩の状態API
+│       ├── salmon-fortune/
+│       │   └── route.ts          # シャケみくじAPI（コメントで引く・試しに引く・いま出ているものと順番待ち・設定）
+│       └── screen-stamp/
+│           └── route.ts          # 画面スタンプAPI（チャットの判定・いま出ているスタンプ・設定・集計）
+├── components/                    # 再利用可能なReactコンポーネント
+│   ├── ScoreDisplay.tsx          # スコア表示
+│   ├── ScoreMessageOverlay.tsx   # スコア＆メッセージのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── BurndownChart.tsx         # バーンダウンチャート
+│   ├── MessageScroller.tsx       # メッセージスクロール
+│   ├── RandomTipScroller.tsx     # ランダムTips表示
+│   ├── HeartEffect.tsx           # ハートエフェクト
+│   ├── StarEffect.tsx            # スターエフェクト
+│   ├── BubbleEffect.tsx          # バブルエフェクト
+│   ├── SparkleEffect.tsx         # スパークルエフェクト
+│   ├── FireworksEffect.tsx       # 花火エフェクト
+│   ├── ShootingStarEffect.tsx    # 流れ星エフェクト（TikTok のギフト。縦も横も vmax で流す）
+│   ├── SalmonStats.tsx           # サーモンランの前回・本日合計（タイトルは「本日の戦績」）
+│   ├── BossRanking.tsx           # オオモノ討伐TOP3（サイドパネルのスロット）
+│   ├── SalmonRunPanel.tsx        # 配信中の画面のサーモンランのカード（取り込み・戦績・最近の記録。すべての記録はダイアログ）
+│   ├── SalmonJobDialog.tsx       # サーモンランの手入力・修正のダイアログ（支給ブキのパレットは「ブキを選ぶ」で開く）
+│   ├── SalmonJobRow.tsx          # サーモンランの記録の行・セッションの表記（画面をまたいで共通）
+│   ├── StreamStartCard.tsx       # 準備の画面の「今日の配信」（配信を始める = 新しいセッションを始めて配信中の画面へ）
+│   ├── SalmonPastSessionsCard.tsx # 振り返りの画面の、サーモンランの振り返りの画像と過去のセッション
+│   ├── SidePanelOverlay.tsx      # サイドパネルの本体（2 つのレイアウトで共通）
+│   ├── SidePanelSettingsPanel.tsx # 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・秒数・Twitch と TikTok のフォロワー目標）
+│   ├── ChallengeEditorCard.tsx   # 準備の画面の本日のお題（追加・削除・並べ替え）
+│   ├── useSidePanelSettings.ts   # サイドパネルの設定（お題を含む）の読み込み・その場で保存（最新を読み直して重ねる）
+│   ├── ChoiceChip.tsx            # 準備の画面の、選ぶ・切り替えるチップ
+│   ├── InkTankGauge.tsx          # インクタンク型フォロワーゲージ（Twitch / TikTok で色と見出しを変える）
+│   ├── FollowerGaugeOverlay.tsx  # フォロワーゲージのオーバーレイの本体（横長 / 縦型配信用・Twitch / TikTok で共通）
+│   ├── ChallengeList.tsx         # 本日のお題（サイドパネルのスロット）
+│   ├── SalmonSchedule.tsx        # サーモンランのスケジュール（サイドパネルのスロット）
+│   ├── ScoreDisplayPanel.tsx     # スコア表示の読み込み（useScoreDisplay）・直すダイアログの中身・設定の自動更新のカード
+│   ├── TelopBar.tsx              # 配信中の画面のテロップのカード（先頭 10 個は 2 列のキー・表示中。プリセットは controlPanelContext で共有）
+│   ├── TelopPanel.tsx            # 設定の「テロップのプリセット」の自由入力・プリセットの 1 行編集（文の入力欄・4 つのアイコンのトグル・並べ替え）
+│   ├── TelopOverlay.tsx          # 実況テロップのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── VoiceSettingsPanel.tsx    # 読み上げ（VOICEVOX）の設定（設定の「読み上げ（VOICEVOX）」）
+│   ├── VoiceCreditOverlay.tsx    # VOICEVOX のクレジットのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── WeaponIcon.tsx            # ブキの画像（読み込めなければブキ名）
+│   ├── WeaponPicker.tsx          # カテゴリごとのブキのパレット（記録・ブキ埋めのカードで使う）
+│   ├── WeaponCard.tsx            # ブキ埋めカード（オーバーレイ）
+│   ├── WeaponCardPanel.tsx       # ブキ埋めカードの読み込み（useWeaponCard）・手動で埋めるダイアログの中身・振り返りの画面のカード
+│   ├── SalmonReview.tsx          # サーモンランの振り返り（横長 / 縦長のレイアウト）
+│   ├── SalmonReviewOverlay.tsx   # 振り返りのオーバーレイ（ポーリング。2 つのページで共通）
+│   ├── SalmonReviewDownload.tsx  # 振り返りを SNS 用の PNG にしてダウンロード（振り返りの画面）
+│   ├── EffectClipCard.tsx        # 配信中の画面のエフェクト・クリップのボタン（履歴はダイアログ）
+│   ├── ClipHistory.tsx           # クリップの履歴（エフェクト・クリップのカードの「履歴」）
+│   ├── JoinQueueOverlay.tsx      # 視聴者参加の受付のオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── JoinQueuePanel.tsx        # 配信中の画面の参加のカード・準備の画面の参加型の準備（配信者の評価）・振り返りの画面のこれまでの受付
+│   ├── TimelyFixesCard.tsx       # 配信中の画面の「ときどき直すもの」（スコア表示・ブキ埋めカードをダイアログで直す）
+│   ├── ChallengeChecklistCard.tsx # 配信中の画面の本日のお題（達成のチェックだけ）
+│   ├── compactLayout.tsx         # 幅 600px 未満のコンパクト表示（useCompact・配信中の画面の折りたたみ CompactLive・CompactRest）
+│   ├── LiveCard.tsx              # 配信中・準備の画面のカード（見出し + 右の補足）
+│   ├── LiveDialog.tsx            # 配信中の画面のダイアログ（右上の × で閉じる）
+│   ├── BreakControl.tsx          # 休憩の状態（useBreak）とヘッダーのボタン・帯・解除忘れの注意
+│   ├── SectionTitle.tsx          # コントロールパネルのカードの見出し（アイコン + 文字）
+│   ├── ControlPanelShell.tsx     # コントロールパネルの共通の外枠（ヘッダー・フェーズの切り替え・休憩・数字キー）
+│   ├── controlPanelContext.tsx   # 画面をまたいで共有するもの（保存の状態・テロップのプリセット）
+│   ├── useTelopHotkeys.ts        # テロップの数字キー（1〜9, 0）
+│   ├── useStreamSettings.ts      # オーバーレイの設定の読み込み・その場で保存
+│   ├── StreamSettingsPanels.tsx  # 準備の画面の流すメッセージ・バーンダウンと、設定の見た目のカード
+│   ├── ControlPanelSettings.tsx  # 設定の画面（左のメニュー（600px 未満は上にセレクト）と中身・OBS のブラウザソースの一覧）
+│   ├── BreakOverlay.tsx          # 休憩中オーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── SalmonFortuneOverlay.tsx  # シャケみくじのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   ├── SalmonFortuneSettingsPanel.tsx # 設定の「シャケみくじ」（ON/OFF・効果音の音量・試しに引く）
+│   ├── useFortuneDraws.ts        # 新しく引かれたシャケみくじを 1 回ずつ受け取る（オーバーレイと効果音で共通）
+│   ├── useFortuneSound.ts        # シャケみくじの効果音を演出に合わせて鳴らす（/voice-overlay だけで使う）
+│   ├── ScreenStampOverlay.tsx    # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
+│   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
+├── lib/
+│   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
+│   ├── localStorage.ts           # ローカルストレージのラッパー
+│   ├── streamSettingsTypes.ts    # オーバーレイの設定（フォント・メッセージ・バーンダウン）の型・既定値・入力検証（クライアントからも使う）
+│   ├── streamSettings.ts         # オーバーレイの設定の保存（サーバー専用。SQLite）
+│   ├── db.ts                     # SQLite の接続とスキーマ
+│   ├── salmon.ts                 # サーモンラン記録のデータアクセス・入力検証（サーバー専用）
+│   ├── salmonTypes.ts            # サーモンラン記録の型・定数（クライアントからも使う）
+│   ├── sidePanelTypes.ts         # サイドパネルのスロット定義・設定の検証（クライアントからも使う）
+│   ├── salmonSchedule.ts         # サーモンランのスケジュールの型・変換（クライアントからも使う）
+│   ├── salmonScheduleFetch.ts    # サーモンランのスケジュールの取得・キャッシュ（サーバー専用）
+│   ├── scoreDisplayTypes.ts      # スコア表示の型・評価の表記・入力検証（クライアントからも使う）
+│   ├── scoreDisplay.ts           # スコア表示の保存と、リザルトの取り込みからの自動更新（サーバー専用）
+│   ├── telopTypes.ts             # 実況テロップの型・プリセットの検証（クライアントからも使う）
+│   ├── telop.ts                  # 実況テロップの状態・チャットの書き込み待ち（サーバー専用。ルート間で共有）
+│   ├── salmonCelebration.ts      # 取り込んだバイトの本日の最高記録などの判定とお祝いの文（サーバー専用）
+│   ├── voiceTypes.ts             # 読み上げの型・設定の検証（クライアントからも使う）
+│   ├── speech.ts                 # 読み上げキュー・設定・VOICEVOX との通信（サーバー専用）
+│   ├── salmonWeapons.ts          # サーモンランのブキの定義・ブキ埋めカードの型（クライアントからも使う）
+│   ├── weaponCard.ts             # ブキ埋めカードの状態（サーバー専用）
+│   ├── salmonReview.ts           # サーモンランの振り返りの集計（サーバー専用）
+│   ├── clipTypes.ts              # クリップの依頼の型・結果の検証（クライアントからも使う）
+│   ├── clips.ts                  # クリップの依頼の保存（サーバー専用）
+│   ├── salmonImportTypes.ts      # リザルトの取り込みの依頼の型・定数（クライアントからも使う）
+│   ├── salmonImports.ts          # リザルトの取り込みの依頼の保存・記録・入力検証（サーバー専用）
+│   ├── salmonBosses.ts           # オオモノシャケ・潮位の定義（クライアントからも使う）
+│   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
+│   ├── joinQueueTypes.ts         # 視聴者参加の受付の型・評価の読み取り・返信の文面・推定キケン度の計算（クライアントからも使う）
+│   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
+│   ├── breakTypes.ts             # 休憩の型・定数・経過時間の表記（クライアントからも使う）
+│   ├── break.ts                  # 休憩の状態（サーバー専用。メモリだけ）
+│   ├── salmonFortuneMessages.ts  # シャケみくじの文章（運勢ごとに 20 本。文章を直すときはここだけ）
+│   ├── salmonFortuneTypes.ts     # シャケみくじの型・確率・時間の定数・読み上げの文・設定の検証（クライアントからも使う）
+│   ├── salmonFortune.ts          # シャケみくじの抽選・順番待ち・連投の制限・設定（サーバー専用）
+│   ├── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
+│   ├── screenStampTypes.ts       # 画面スタンプの型・定数・言葉の正規化と照合・設定の検証（クライアントからも使う）
+│   └── screenStamp.ts            # 画面スタンプの状態・間隔の制限・配信ごとの集計（サーバー専用）
+├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
+├── docs/design/control-panel/      # コントロールパネル刷新の設計書（Claude Design の成果物。README が実装の指示）
+├── public/                        # 静的アセット
+│   ├── favicon.svg               # アプリのアイコン（金イクラ。コントロールパネル・ランチャーのヘッダー）
+│   ├── join-guide/               # 合流のしかたの画面キャプチャ（step1〜3.png。ほかのプレイヤーの名前は塗りつぶし済み）
+│   └── tips.tsv                  # Tips データ
+├── tools/
+│   ├── caption-stt/              # 文字起こしスクリプト（Python, README参照）
+│   ├── salmon-result/            # リザルト取り込みスクリプト（Python, README参照）
+│   ├── twitch-eventsub/          # Twitch連携スクリプト（Node, README参照）
+│   └── tiktok-live/              # TikTok LIVE 連携・取れるイベントの下調べ（Node, README参照）
+├── .github/
+│   ├── workflows/
+│   │   └── ci.yml                # CI/CDパイプライン
+│   └── ISSUE_TEMPLATE/           # Issueテンプレート
+├── **/*.test.{ts,tsx}            # テストファイル（各ファイルと同じディレクトリ）
+├── vite.config.mts               # Vitest設定
+├── vitest.setup.ts               # テストセットアップ
+├── eslint.config.mjs             # ESLint設定（Flat Config）
+├── tsconfig.json                 # TypeScript設定
+├── tailwind.config.ts            # Tailwind CSS設定
+├── docker-compose.yml            # Docker Compose設定
+├── Dockerfile                    # Dockerイメージ定義
+└── package.json                  # 依存関係とスクリプト
+```

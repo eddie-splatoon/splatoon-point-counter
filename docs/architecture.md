@@ -1,0 +1,54 @@
+# アーキテクチャ
+
+オニオンアーキテクチャで、依存が内側の層にだけ向くようにする。機能が増えても、コードの置き場所と影響の範囲がわかるようにするため。
+
+> **移行中（Issue #170）**: 9 つの PR に分けて、`lib/`・`components/` を `src/` の各層へ移している。まだ移していない機能のコードは今の場所にある。どこまで移したかは下の「移行の状況」を見る。
+
+## 目標の構成
+
+```
+src/
+├── domain/<機能>/          純粋な型・定数・ルール・入力の検証
+├── application/<機能>/     ユースケース（createXxxService(deps)）・ports.ts・dto.ts
+├── infrastructure/         ポートの実装: sqlite/ memory/ voicevox/ splaSchedule/ http/
+├── composition/            container.ts（組み立て）・testing.ts（テスト用のリセット）
+└── presentation/           http/（ルートの共通処理） api/（axios と usePolling） theme/ <機能>/（部品）
+app/                        Next.js のルートだけ。page は presentation を、route は container を呼ぶだけにする
+```
+
+機能の名前は全層でそろえる: `telop` `speech` `salmon` `joinQueue` `fortune` `screenStamp` `sidePanel` `stream`（設定・スコア表示・エフェクト・字幕） `break` `clip` `followers`（Twitch / TikTok）。
+
+## 依存のルール
+
+| 層 | 役割 | import してよいもの |
+|---|---|---|
+| domain | 純粋な型・定数・ルール・入力の検証 | domain |
+| application | 処理の流れと、外部とのやり取りの interface（ポート）・画面に渡す型（`dto.ts`） | domain, application |
+| infrastructure | ポートの実装（SQLite・メモリ・VOICEVOX・スケジュール API） | domain, application（ポート） |
+| presentation | 画面の部品・API の呼び出し・ルートの共通処理 | domain, application の `dto.ts` だけ |
+| composition | 組み立て | domain, application, infrastructure |
+| `app/api` | 検証 → ユースケースの呼び出し → ステータスコード | composition, domain, application, `presentation/http` |
+| `app/**/page.tsx`・`layout.tsx` | 部品を置くだけ | presentation, domain |
+
+## 設計の決めごと
+
+- **ポートは外部とのやり取りだけに作る**（DB・メモリの状態・外部の API）。時計と乱数はポートにせず、引数で渡す（`now = Date.now()` / `random = Math.random`）
+- DI ライブラリは使わず、関数（`createXxxService(deps)`）で組み立てる
+- メモリの状態は `globalThis` に置く。Next.js ではルートごとにモジュールが別に読み込まれるので、モジュールの変数では共有できない
+- DB は使うときに開く（`next build` がルートを読み込んだときに DB を作らないように）
+- 古いパスからの re-export は残さない
+- `tools/salmon-result/salmon_result.py` は、ブキとオオモノの定義の TypeScript を Node の型除去で直接読む。この 2 ファイル（今は `lib/salmonWeapons.ts` と `lib/salmonBosses.ts`）には import を書かない
+
+## 移行の状況
+
+| PR | 内容 | 状況 |
+|---|---|---|
+| 1 | 機能の説明を `docs/features/` に分ける | 済 |
+| 2 | 土台: エイリアス・ESLint のルール・DB の接続・JSON の受け取り | — |
+| 3 | 純粋な型・ルールを `domain/` へ | — |
+| 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | — |
+| 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | — |
+| 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | — |
+| 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | — |
+| 8 | `components/` を `presentation/<機能>/` へ移す | — |
+| 9 | API の呼び出しとポーリングの共通化、大きい部品の分割 | — |
