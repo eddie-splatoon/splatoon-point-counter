@@ -2,32 +2,29 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { addJob, startSession } from '../../../../lib/salmon';
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 
 import { GET } from './route';
 
 const url = (query = '') => `http://localhost/api/salmon/review${query}`;
 const job = { goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: 'アラマキ砦', weapons: [], jobKind: null };
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 describe('GET /api/salmon/review', () => {
   it('returns the review of the current session', async () => {
-    startSession('', 1000);
-    addJob(job, 1100);
+    salmonRecordService.startSession('', 1000);
+    salmonRecordService.addJob(job, 1100);
     const response = await GET(new NextRequest(url()));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ totals: { jobs: 1, goldenEggs: 30 }, jobs: [{ goldenEggs: 30 }] });
   });
 
   it('returns the review of a past session', async () => {
-    const past = startSession('', 1000);
-    addJob(job, 1100);
-    startSession('', 2000);
+    const past = salmonRecordService.startSession('', 1000);
+    salmonRecordService.addJob(job, 1100);
+    salmonRecordService.startSession('', 2000);
     const response = await GET(new NextRequest(url(`?sessionId=${past.id}`)));
     expect(await response.json()).toMatchObject({ session: { id: past.id }, totals: { jobs: 1 } });
   });

@@ -2,9 +2,9 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { resetForTest } from '@/composition/testing';
 import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
-import { setAppState } from '@/infrastructure/sqlite/appState';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+import { APP_STATE_KEYS, setAppState } from '@/infrastructure/sqlite/appState';
 
 import { GET, POST } from './route';
 
@@ -24,9 +24,7 @@ const settings = {
   challenges: [{ id: 1, text: 'キケン度MAXでクリア', done: true }],
 };
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 describe('Side panel API', () => {
   it('returns the default settings before anything is saved', async () => {
@@ -46,7 +44,7 @@ describe('Side panel API', () => {
     delete saved.followerGoal;
     delete saved.tiktokFollowerGoal;
     delete saved.challenges;
-    setAppState('sidePanel', saved);
+    setAppState(APP_STATE_KEYS.sidePanel, saved);
     expect(await (await GET()).json()).toEqual({ ...settings, followerGoal: null, tiktokFollowerGoal: null, challenges: [] });
   });
 
@@ -58,12 +56,12 @@ describe('Side panel API', () => {
     const rest: Record<string, unknown> = { ...settings };
     delete rest.fixedSlots;
     delete rest.rotationSlots;
-    setAppState('sidePanel', { ...rest, ...slots });
+    setAppState(APP_STATE_KEYS.sidePanel, { ...rest, ...slots });
     expect(await (await GET()).json()).toEqual({ ...rest, ...expected });
   });
 
   it('falls back to the defaults when the saved settings are no longer valid', async () => {
-    setAppState('sidePanel', { ...settings, fixedSlots: ['removed-slot'] });
+    setAppState(APP_STATE_KEYS.sidePanel, { ...settings, fixedSlots: ['removed-slot'] });
     expect(await (await GET()).json()).toEqual(getDefaultSidePanelSettings());
   });
 

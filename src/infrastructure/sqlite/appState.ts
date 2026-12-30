@@ -4,8 +4,10 @@ import {getDb} from './connection';
 
 /** app_state のキー。保存済みのデータがあるので変えない */
 export const APP_STATE_KEYS = {
+    sidePanel: 'sidePanel',
     telop: 'telop',
     voice: 'voice',
+    weaponCard: 'weaponCard',
 } as const;
 
 /** app_state から JSON の値を読む。未保存なら null */

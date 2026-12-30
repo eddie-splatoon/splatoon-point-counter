@@ -1,5 +1,6 @@
 // 視聴者参加型の受付の列（サーバー専用）。列はメモリだけに持ち、受付終了で消す（ディスクに書かない）。
 import {JoinCommandResult, JoinQueueEntryView, JoinQueuePanelView, JoinQueuePublicView} from '@/application/joinQueue/dto';
+import {salmonSchedule} from '@/composition/container';
 import {JOIN_DEFAULT_PASSWORD, JOIN_GUIDE_DURATION_MS, normalizeJoinPassword} from '@/domain/joinQueue/guide';
 import {RatedPerson, StreamerRating, estimateRoomHazard, recommendHazards, roundHazard} from '@/domain/joinQueue/hazard';
 import {formatCancelReply, formatFullReply, formatJoinReply} from '@/domain/joinQueue/messages';
@@ -11,7 +12,6 @@ import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {peekSalmonSchedule} from './salmonScheduleFetch';
 import {parsePlayedAt} from './scoreDisplay';
 
 interface JoinQueueEntry {
@@ -245,7 +245,7 @@ export interface HazardContext {
  * 取れていなければシフトの区切りはわからない（古い扱いにしない）
  */
 export function loadHazardContext(now = Date.now()): HazardContext {
-    const schedule = peekSalmonSchedule();
+    const schedule = salmonSchedule.peek();
     // 評価が戻るのはいつものバイトのシフトの区切り
     const shift = schedule ? pickCurrentSchedule(schedule.entries.filter((e) => e.kind === 'regular'), now) : null;
     return {recordedStreamer: getRecordedStreamerRating(), shiftStart: shift?.startTime ?? null};

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  CACHE_TTL_MS, MAX_RESPONSE_BYTES, RETRY_AFTER_FAILURE_MS, __TEST_ONLY_resetSalmonScheduleCache, peekSalmonSchedule,
-} from '../../../lib/salmonScheduleFetch';
+import { salmonSchedule } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
+import { CACHE_TTL_MS, MAX_RESPONSE_BYTES, RETRY_AFTER_FAILURE_MS } from '@/infrastructure/splaSchedule/splaScheduleClient';
 
 import { GET } from './route';
 
@@ -26,7 +26,7 @@ const respondWith = (stage: string) => {
 };
 
 beforeEach(() => {
-  __TEST_ONLY_resetSalmonScheduleCache();
+  resetForTest();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -40,11 +40,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('peekSalmonSchedule', () => {
+describe('salmonSchedule.peek', () => {
   it('returns the cache without waiting and fetches in the background', async () => {
     respondWith('A');
-    expect(peekSalmonSchedule()).toBeNull();
-    await vi.waitFor(() => expect(peekSalmonSchedule()?.entries[0].stage.name).toBe('A'));
+    expect(salmonSchedule.peek()).toBeNull();
+    await vi.waitFor(() => expect(salmonSchedule.peek()?.entries[0].stage.name).toBe('A'));
     expect(scheduleCalls()).toHaveLength(1);
   });
 });

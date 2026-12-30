@@ -1,6 +1,6 @@
-// サーモンランの記録（バイトとその詳細・セッション）の型と定数
-import {WaterLevel} from './bosses';
+// サーモンランの記録（バイトとセッション）の型・定数・入力の検証。取り込んだバイトの詳細は jobDetails.ts
 import {SalmonScheduleKind} from './schedule';
+import {MAX_JOB_WEAPONS, isSalmonWeaponKey} from './weapons';
 
 // サーモンラン1回あたりの WAVE 数（クリア時の到達 WAVE）。バイトチームコンテストだけは TEAM_CONTEST_MAX_WAVE
 export const MAX_WAVE = 3;
@@ -53,6 +53,8 @@ export interface SalmonTotals {
     failures: number;
 }
 
+export const EMPTY_TOTALS: SalmonTotals = {jobs: 0, goldenEggs: 0, bossKills: 0, deaths: 0, clears: 0, failures: 0};
+
 /** オオモノ 1 種類の数（自分の討伐数で順位を付ける） */
 export interface BossCount {
     boss: string; // domain/salmon/bosses.ts の key
@@ -63,60 +65,34 @@ export interface BossCount {
 
 export type NewSalmonJob = Omit<SalmonJob, 'id' | 'sessionId' | 'createdAt'>;
 
-// ---- イカリング3から取り込んだバイトの詳細（手入力の記録には無い）。読めなかった項目は null ----
-
-export const MAX_HAZARD_LEVEL = 999; // キケン度（%）
-export const MAX_JOB_RATE = 99; // 評価レート
-export const MAX_GRADE_NAME_LENGTH = 30;
-export const MAX_EVENT_LENGTH = 30;
-export const MAX_KING_NAME_LENGTH = 30;
-export const MAX_PLAYER_NAME_LENGTH = 30;
-export const MAX_PLAYERS = 4;
-
-export interface SalmonWaveDetail {
-    wave: number; // 1〜5（バイトチームコンテストは 5 まで）。EX-WAVE は EX_WAVE（6）
-    delivered: number | null; // 金イクラの納品数
-    quota: number | null; // ノルマ（EX-WAVE には無い）
-    waterLevel: WaterLevel | null;
-    event: string | null; // 「-」（イベントなし）は空文字
-    goldenAppearances: number | null; // 金イクラの出現数
-    specialsUsed: number | null; // 使われたスペシャルの数
-}
-
-export interface SalmonPlayerDetail {
-    position: number; // 0 が自分（プレイヤーの一覧のいちばん上）
-    name: string | null; // DB に残すだけで、API・配信画面・ログには出さない
-    bossKills: number | null;
-    goldenEggs: number | null;
-    goldenAssists: number | null;
-    powerEggs: number | null;
-    rescues: number | null;
-    rescued: number | null;
-    weapons: string[]; // domain/salmon/weapons.ts の key
-    special: string | null; // domain/salmon/weapons.ts の SALMON_SPECIALS の key
-}
-
-export interface SalmonJobDetails {
-    hazardLevel: number | null; // キケン度（%）
-    gradeName: string | null; // 評価（でんせつ など）
-    gradePoint: number | null;
-    jobPoint: number | null; // 獲得ポイント
-    jobScore: number | null; // バイトスコア
-    jobRate: number | null; // 評価レート（3.25 など）
-    clearBonus: number | null;
-    teamGoldenEggs: number | null;
-    teamPowerEggs: number | null;
-    scaleBronze: number | null;
-    scaleSilver: number | null;
-    scaleGold: number | null;
-    kingName: string | null; // EX-WAVE のオカシラ（出なければ null）
-    kingDefeated: boolean | null;
-    waves: SalmonWaveDetail[];
-    players: SalmonPlayerDetail[];
-    bosses: BossCount[];
-}
-
 export interface SalmonGrade {
     name: string;
     point: number;
+}
+
+/** 記録に入れてよい数か（0〜MAX_COUNT の整数） */
+export const isCount = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_COUNT;
+
+/** POST の本文を検証して記録できる形にする。不正ならエラーメッセージを返す */
+export function parseJob(body: unknown): NewSalmonJob | string {
+    const {goldenEggs, bossKills, deaths, cleared, waveReached, stage, weapons = [], jobKind = null} = (body ?? {}) as Record<string, unknown>;
+    if (!isCount(goldenEggs) || !isCount(bossKills) || !isCount(deaths)) {
+        return `goldenEggs, bossKills and deaths must be integers between 0 and ${MAX_COUNT}.`;
+    }
+    if (typeof cleared !== 'boolean') return 'cleared must be a boolean.';
+    // jobKind は後から追加した項目なので省略可（種類がわからない記録は通常の WAVE 数で検証する）
+    if (jobKind !== null && !isSalmonJobKind(jobKind)) return 'jobKind must be null or one of regular, bigRun, teamContest.';
+    const maxWave = maxWaveFor(jobKind);
+    // クリア時は最終 WAVE まで到達しているので省略可。失敗時はどの WAVE で失敗したかが必須
+    const wave = cleared && waveReached === undefined ? maxWave : waveReached;
+    if (typeof wave !== 'number' || !Number.isInteger(wave) || wave < 1 || wave > maxWave || (cleared && wave !== maxWave)) {
+        return `waveReached must be 1-${maxWave} (${maxWave} when cleared).`;
+    }
+    if (stage !== undefined && typeof stage !== 'string') return 'stage must be a string.';
+    // weapons は後から追加した項目なので省略可（ブキを記録しない）。同じブキが2回支給されることもあるので重複は許す
+    if (!Array.isArray(weapons) || weapons.length > MAX_JOB_WEAPONS || !weapons.every(isSalmonWeaponKey)) {
+        return `weapons must be an array of up to ${MAX_JOB_WEAPONS} known weapon keys.`;
+    }
+    return {goldenEggs, bossKills, deaths, cleared, waveReached: wave, stage: (stage ?? '').trim().slice(0, MAX_STAGE_LENGTH), weapons, jobKind};
 }

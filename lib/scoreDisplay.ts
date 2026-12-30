@@ -1,7 +1,9 @@
 // スコア表示（/obs-overlay の scoreLabel / scoreValue）の保存と、リザルトの取り込みからの自動更新。サーバー専用（node:sqlite に依存する）。
 // コントロールパネルの StreamData の保存（POST /api/stream-data）とは別に持ち、取り込みで入れた値をパネルの保存で上書きしない
 
-import {SalmonJobDetails, SalmonJobKind} from '@/domain/salmon/job';
+import {salmonSchedule} from '@/composition/container';
+import {SalmonJobKind} from '@/domain/salmon/job';
+import {SalmonJobDetails} from '@/domain/salmon/jobDetails';
 import {SalmonScheduleData, SalmonScheduleEntry} from '@/domain/salmon/schedule';
 import {
     GRADE_SCORE_LABEL,
@@ -13,8 +15,6 @@ import {
 } from '@/domain/stream/scoreDisplay';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
-
-import {getSalmonSchedule} from './salmonScheduleFetch';
 
 export const SCORE_DISPLAY_STATE_KEY = 'scoreDisplay';
 
@@ -83,7 +83,7 @@ export function computeScoreDisplay(
  */
 export async function updateScoreDisplayFromImport(
     jobs: {job: {jobKind: SalmonJobKind | null}; playedAt: string; details: SalmonJobDetails | null}[],
-    loadSchedule: () => Promise<SalmonScheduleData | null> = getSalmonSchedule,
+    loadSchedule: () => Promise<SalmonScheduleData | null> = salmonSchedule.get,
 ): Promise<ScoreDisplaySettings | null> {
     const latest = jobs[jobs.length - 1];
     if (!latest || !getScoreDisplay().autoUpdate) return null;

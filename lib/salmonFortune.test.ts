@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { speechService } from '@/composition/container';
+import { salmonSchedule, speechService } from '@/composition/container';
 import { resetForTest } from '@/composition/testing';
 import { DEFAULT_FORTUNE_SETTINGS, FORTUNE_DISPLAY_MS, FORTUNE_LEAD_MS, FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS } from '@/domain/fortune/fortune';
 import { getDefaultVoiceSettings } from '@/domain/speech/voice';
@@ -18,10 +18,6 @@ import {
   removeFortuneByUser,
   saveFortuneSettings,
 } from './salmonFortune';
-import { peekSalmonSchedule } from './salmonScheduleFetch';
-
-// 外部のスケジュール API につながない
-vi.mock('./salmonScheduleFetch', () => ({ peekSalmonSchedule: vi.fn(() => null) }));
 
 const T = 1_700_000_000_000;
 
@@ -29,6 +25,8 @@ beforeEach(() => {
   resetForTest();
   vi.spyOn(Date, 'now').mockReturnValue(T);
   __TEST_ONLY_resetSalmonFortune();
+  // 外部のスケジュール API につながない
+  vi.spyOn(salmonSchedule, 'peek').mockReturnValue(null);
 });
 
 afterEach(() => {
@@ -50,12 +48,12 @@ describe('drawFortune', () => {
   it('names a weapon supplied in the current shift', () => {
     const shift = (startTime: number, weapon: string) =>
       ({ kind: 'regular' as const, startTime, endTime: startTime + 1000, stage: { name: '', image: '' }, weapons: [{ name: weapon, image: '' }] });
-    vi.mocked(peekSalmonSchedule).mockReturnValue({ entries: [shift(T - 1000, 'わかばシューター'), shift(T, 'リッター4K')], fetchedAt: T });
+    vi.mocked(salmonSchedule.peek).mockReturnValue({ entries: [shift(T - 1000, 'わかばシューター'), shift(T, 'リッター4K')], fetchedAt: T });
     // 大吉の 5 番目（{weapon} のある文章）を引く
     const randoms = [0, 0.2];
     drawFortune({ userId: '1', userName: 'エディ' }, T, () => randoms.shift() ?? 0);
     expect(getFortuneData(T).draws[0].message).toContain('ラッキーブキはリッター4Kです');
-    vi.mocked(peekSalmonSchedule).mockReturnValue(null);
+    vi.mocked(salmonSchedule.peek).mockReturnValue(null);
   });
 
   it('shows the draws one after another, and gives up when too many are waiting', () => {

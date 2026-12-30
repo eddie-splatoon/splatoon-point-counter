@@ -1,4 +1,5 @@
 import {SalmonRecordedJobs} from '@/application/salmon/dto';
+import {salmonRecordService} from '@/composition/container';
 import {
     CAPTURE_FILE_PATTERN,
     MAX_CAPTURES,
@@ -13,10 +14,10 @@ import {
     SalmonImportRequest,
     SalmonImportStatus,
 } from '@/domain/salmon/importRequest';
-import {NewSalmonJob, SalmonJobDetails} from '@/domain/salmon/job';
+import {NewSalmonJob, parseJob} from '@/domain/salmon/job';
+import {SalmonJobDetails, parseJobDetails} from '@/domain/salmon/jobDetails';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {addJob, getCurrentSession, parseJob, parseJobDetails} from './salmon';
 
 interface ImportRow {
     id: number;
@@ -110,7 +111,7 @@ const isRecorded = (playedAt: string): boolean =>
 export function getRecordedJobs(): SalmonRecordedJobs {
     const rows = getDb().prepare('SELECT played_at FROM salmon_jobs WHERE played_at IS NOT NULL ORDER BY id DESC LIMIT ?')
         .all(RECORDED_PLAYED_AT_LIMIT) as {played_at: string}[];
-    return {playedAt: rows.map((r) => r.played_at), sessionStartedAt: getCurrentSession()?.startedAt ?? null};
+    return {playedAt: rows.map((r) => r.played_at), sessionStartedAt: salmonRecordService.getCurrentSession()?.startedAt ?? null};
 }
 
 /**
@@ -140,7 +141,7 @@ export function updateImport(id: number, result: SalmonImportResult, now = Date.
     if (newJobs.length === 0) return 'duplicate';
     db.exec('BEGIN');
     try {
-        const recorded = newJobs.map(({job, playedAt, details}) => addJob(job, now, playedAt, details));
+        const recorded = newJobs.map(({job, playedAt, details}) => salmonRecordService.addJob(job, now, playedAt, details));
         const latest = newJobs[newJobs.length - 1];
         db.prepare(`
             UPDATE salmon_imports SET status = 'succeeded', completed_at = ?, job_id = ?, played_at = ?, recorded_count = ?, captures = ?, error = NULL

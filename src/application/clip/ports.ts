@@ -14,4 +14,6 @@ export interface ClipRepository {
     /** 処理待ちの依頼と、expiredError で失敗にした依頼に、結果を書き込む。どちらでもなければ null */
     complete(id: number, result: ClipResult, completedAt: number, expiredError: string): ClipRequest | null;
     remove(id: number): void;
+    /** from 以上 to 未満の時刻に依頼されて、作れたクリップの数 */
+    countCreated(from: number, to: number): number;
 }

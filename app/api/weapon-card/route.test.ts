@@ -2,9 +2,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { addJob } from '../../../lib/salmon';
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 
 import { GET, PATCH, POST } from './route';
 
@@ -20,13 +19,11 @@ const patch = (body: unknown, contentType = 'application/json') =>
 const post = (contentType = 'application/json') =>
   POST(new NextRequest(URL, { method: 'POST', headers: { 'Content-Type': contentType }, body: '{}' }));
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 describe('Weapon card API', () => {
   it('returns the weapons filled by recorded jobs', async () => {
-    addJob({ goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: '', weapons: ['sshooter'], jobKind: null }, 1000);
+    salmonRecordService.addJob({ goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: '', weapons: ['sshooter'], jobKind: null }, 1000);
 
     const body = await (await GET()).json();
     expect(body).toEqual({ startedAt: 0, total: 71, obtained: [{ key: 'sshooter', at: 1000, source: 'job' }] });

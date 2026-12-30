@@ -1,13 +1,12 @@
 import {NextResponse} from 'next/server';
 
+import {salmonRecordService} from '@/composition/container';
 import {MAX_TITLE_LENGTH} from '@/domain/salmon/job';
 import {readJson} from '@/presentation/http/readJson';
 
-import {listSessions, startSession} from '../../../../lib/salmon';
-
 /** 過去のセッション一覧（新しい順）と各セッションの合計 */
 export async function GET() {
-    return NextResponse.json(listSessions());
+    return NextResponse.json(salmonRecordService.listSessions());
 }
 
 /** 新しいセッション（配信）を開始する。以降の記録はこのセッションに入る */
@@ -21,5 +20,5 @@ export async function POST(request: Request) {
         return NextResponse.json({message: 'title must be a string.'}, {status: 400});
     }
 
-    return NextResponse.json(startSession((title ?? '').trim().slice(0, MAX_TITLE_LENGTH)));
+    return NextResponse.json(salmonRecordService.startSession((title ?? '').trim().slice(0, MAX_TITLE_LENGTH)));
 }

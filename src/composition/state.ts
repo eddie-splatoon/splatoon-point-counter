@@ -6,11 +6,13 @@ import {createCaptionData} from '@/application/stream/captionService';
 import {CaptionData} from '@/application/stream/dto';
 import {TelopState, createTelopState} from '@/application/telop/telopService';
 import {globalState} from '@/infrastructure/memory/globalState';
+import {ScheduleCache, createScheduleCache} from '@/infrastructure/splaSchedule/splaScheduleClient';
 
 /** メモリの状態（再起動で消えてよいもの）のすべて。ルートをまたいで共有する */
 export const memory = {
     breakStore: globalState<BreakStore>('__breakState', createBreakStore),
     captions: globalState<CaptionData>('__captionData', createCaptionData),
+    salmonSchedule: globalState<ScheduleCache>('__salmonSchedule', createScheduleCache),
     speechQueue: globalState<SpeechQueue>('__speechQueue', createSpeechQueue),
     telop: globalState<TelopState>('__telopState', createTelopState),
     tiktok: globalState<TikTokData>('__tiktokData', createTikTokData),
