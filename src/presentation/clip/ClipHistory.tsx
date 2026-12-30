@@ -3,9 +3,11 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import {Alert, Box, Chip, IconButton, Link, List, ListItem, Typography} from '@mui/material';
 import axios from 'axios';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useState} from 'react';
 
 import {CLIP_SOURCE_LABELS, ClipRequest, clipUrl} from '@/domain/clip/clip';
+import {getApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 
 // 処理待ちの依頼が結果に変わるのを見せるため、定期的に読み込み直す
 const POLL_INTERVAL_MS = 5000;
@@ -24,22 +26,14 @@ const ClipHistory: React.FC = () => {
     const [clips, setClips] = useState<ClipRequest[] | null>(null);
     const [error, setError] = useState('');
 
-    const load = useCallback(async () => {
+    usePolling(async () => {
         try {
-            setClips((await axios.get<{clips: ClipRequest[]}>('/api/clip')).data.clips);
+            setClips((await getApi('/api/clip')).clips);
             setError('');
         } catch {
             setError('クリップの履歴を読み込めませんでした。サーバーを確認してください。');
         }
-    }, []);
-
-    useEffect(() => {
-        // マウント時と定期的に API から読み込む（処理待ちの依頼が結果に変わるのを見せる）
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void load();
-        const timer = setInterval(() => void load(), POLL_INTERVAL_MS);
-        return () => clearInterval(timer);
-    }, [load]);
+    }, POLL_INTERVAL_MS);
 
     const handleDelete = async (id: number) => {
         try {

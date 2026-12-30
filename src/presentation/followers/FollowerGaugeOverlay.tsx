@@ -1,18 +1,15 @@
 'use client';
 
-import axios from 'axios';
-import React, {useCallback, useEffect, useState} from 'react';
+import React from 'react';
 
 import {TwitchData} from '@/application/followers/dto';
-import {StreamData} from '@/application/stream/dto';
 import {FollowerProgress, getFollowerProgress, getTikTokFollowerProgress} from '@/domain/followers/progress';
 import {SidePanelSettings} from '@/domain/sidePanel/settings';
-
+import {usePolledApi} from '@/presentation/api/usePolledApi';
 
 import InkTankGauge, {InkTankVariant} from './InkTankGauge';
 
 const POLLING_INTERVAL = 2000; // 2秒
-const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 export type FollowerGaugeLayout = 'landscape' | 'portrait';
 
@@ -47,37 +44,17 @@ interface FollowerGaugeOverlayProps {
  * 目標はサイドパネルの設定（followerGoal / tiktokFollowerGoal）を使う
  */
 const FollowerGaugeOverlay: React.FC<FollowerGaugeOverlayProps> = ({layout, source = 'twitch'}) => {
-    const [followers, setFollowers] = useState<FollowerData | null>(null);
-    const [settings, setSettings] = useState<SidePanelSettings | null>(null);
-    const [fontFamily, setFontFamily] = useState('');
     const size = FOLLOWER_GAUGE_SIZES[layout];
 
-    const fetchData = useCallback(async () => {
-        // 1つの API が落ちていても、取れた値で表示し続ける
-        const [followersRes, settingsRes, streamRes] = await Promise.allSettled([
-            axios.get<FollowerData>(`/api/${source}`, {headers: NO_CACHE_HEADERS}),
-            axios.get<SidePanelSettings>('/api/side-panel', {headers: NO_CACHE_HEADERS}),
-            axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE_HEADERS}),
-        ]);
-        if (followersRes.status === 'fulfilled') setFollowers(followersRes.value.data);
-        if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value.data);
-        if (streamRes.status === 'fulfilled') setFontFamily(streamRes.value.data.fontFamily);
-    }, [source]);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchData();
-        const interval = setInterval(fetchData, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchData]);
-
-    const progress = followers && getProgress(source, followers, settings);
+    const {data} = usePolledApi([`/api/${source}`, '/api/side-panel', '/api/stream-data'], POLLING_INTERVAL);
+    const followers: FollowerData | undefined = data[`/api/${source}`];
+    const progress = followers && getProgress(source, followers, data['/api/side-panel'] ?? null);
 
     return (
         <div
             // 泡と花火はゲージの中の absolute inset-0 で、このオーバーレイ全体を覆う
             className="relative overflow-hidden flex items-center px-2"
-            style={{...size, backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}
+            style={{...size, backgroundColor: 'transparent', fontFamily: data['/api/stream-data']?.fontFamily || 'sans-serif'}}
             data-layout={layout}
         >
             {progress && followers && (

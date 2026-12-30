@@ -1,18 +1,15 @@
 'use client';
 
-import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 
-import {ScreenStampData} from '@/application/screenStamp/dto';
-import {StreamData} from '@/application/stream/dto';
 import {SCREEN_STAMP_DISPLAY_MS, ScreenStampShown} from '@/domain/screenStamp/screenStamp';
-
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
+import {useStreamFont} from '@/presentation/api/useStreamFont';
 
 // チャットに合わせて出すものなので、テロップと同じ間隔で問い合わせる
 const POLLING_INTERVAL = 500;
-const FONT_POLLING_INTERVAL = 2000;
-const NO_CACHE = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 // スタンプ（フォロワースタンプの文字の画像）と同じ色
 const STAMP_ORANGE = '#FF7A1A';
@@ -37,16 +34,15 @@ const ScreenStampOverlay: React.FC<ScreenStampOverlayProps> = ({layout}) => {
     // 表示中のスタンプと、ブラウザの時計で消す時刻
     const [shown, setShown] = useState<{stamp: ScreenStampShown; hideAt: number} | null>(null);
     const [now, setNow] = useState(0);
-    const [fontFamily, setFontFamily] = useState('');
+    const fontFamily = useStreamFont();
     // 画像を読み込めなかったスタンプ（出した時刻）。文字で描き直す
     const [brokenImage, setBrokenImage] = useState<number | null>(null);
     // 最後に見たスタンプ（出した時刻）。undefined はまだ一度も取得していない（開いた時点で出ていたものは出さない）
     const lastSeenRef = useRef<number | null | undefined>(undefined);
 
-    const fetchState = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<ScreenStampData>('/api/screen-stamp', {headers: NO_CACHE});
-            const {current, serverTime} = res.data;
+            const {current, serverTime} = await pollApi('/api/screen-stamp');
             // ID はサーバーの再起動で振り直されるので、出した時刻で見分ける
             const seen = current?.timestamp ?? null;
             const isNew = lastSeenRef.current !== undefined && seen !== null && seen !== lastSeenRef.current;
@@ -60,14 +56,7 @@ const ScreenStampOverlay: React.FC<ScreenStampOverlayProps> = ({layout}) => {
         } finally {
             setNow(Date.now());
         }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchState();
-        const interval = setInterval(fetchState, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchState]);
+    }, POLLING_INTERVAL);
 
     // 2 秒で消すため、出している間は問い合わせとは別に時計を進める
     useEffect(() => {
@@ -75,22 +64,6 @@ const ScreenStampOverlay: React.FC<ScreenStampOverlayProps> = ({layout}) => {
         const timeout = setTimeout(() => setNow(Date.now()), Math.max(0, shown.hideAt - Date.now()));
         return () => clearTimeout(timeout);
     }, [shown]);
-
-    const fetchFont = useCallback(async () => {
-        try {
-            const res = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
-            if (res.status === 200) setFontFamily(res.data.fontFamily);
-        } catch (error) {
-            console.warn('Failed to fetch font setting:', error);
-        }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchFont();
-        const interval = setInterval(fetchFont, FONT_POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchFont]);
 
     const visible = shown !== null && now < shown.hideAt ? shown.stamp : null;
     const useImage = visible?.imageUrl && brokenImage !== visible.timestamp;
@@ -100,7 +73,7 @@ const ScreenStampOverlay: React.FC<ScreenStampOverlayProps> = ({layout}) => {
             data-testid="screen-stamp-area"
             data-layout={layout}
             className="relative w-screen h-screen overflow-hidden"
-            style={{backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}
+            style={{backgroundColor: 'transparent', fontFamily}}
         >
             <AnimatePresence>
                 {visible && (

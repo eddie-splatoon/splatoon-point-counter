@@ -1,15 +1,14 @@
 'use client';
 
-import axios from 'axios';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useState} from 'react';
 
-import {StreamData} from '@/application/stream/dto';
-import {VoiceSettings, voiceCredit} from '@/domain/speech/voice';
-
+import {voiceCredit} from '@/domain/speech/voice';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
+import {useStreamFont} from '@/presentation/api/useStreamFont';
 
 // 話者・フォントは配信中にほとんど変えないので、ゆっくり問い合わせる
 const POLLING_INTERVAL = 5000;
-const NO_CACHE = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 export type VoiceCreditLayout = 'landscape' | 'portrait';
 
@@ -30,31 +29,18 @@ interface VoiceCreditOverlayProps {
  */
 const VoiceCreditOverlay: React.FC<VoiceCreditOverlayProps> = ({layout}) => {
     const [credit, setCredit] = useState<string | null>(null);
-    const [fontFamily, setFontFamily] = useState('');
+    const fontFamily = useStreamFont(POLLING_INTERVAL);
     const style = LAYOUT_STYLES[layout];
 
-    const fetchSettings = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const {data} = await axios.get<VoiceSettings>('/api/voice', {headers: NO_CACHE});
-            setCredit(data.showCredit && data.speakerName ? voiceCredit(data.speakerName) : null);
+            const {showCredit, speakerName} = await pollApi('/api/voice');
+            setCredit(showCredit && speakerName ? voiceCredit(speakerName) : null);
         } catch (error) {
             // 取れなければ直前の表示のまま（クレジットを消さない）
             console.warn('Failed to fetch voice settings:', error);
         }
-        try {
-            const {data} = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
-            setFontFamily(data.fontFamily);
-        } catch (error) {
-            console.warn('Failed to fetch font setting:', error);
-        }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchSettings();
-        const interval = setInterval(fetchSettings, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchSettings]);
+    }, POLLING_INTERVAL);
 
     return (
         <div data-testid="voice-credit-area" data-layout={layout} className="relative w-screen h-screen overflow-hidden" style={{backgroundColor: 'transparent'}}>
@@ -67,7 +53,7 @@ const VoiceCreditOverlay: React.FC<VoiceCreditOverlayProps> = ({layout}) => {
                         bottom: style.bottom,
                         fontSize: style.fontSize,
                         lineHeight: 1.2,
-                        fontFamily: fontFamily || 'sans-serif',
+                        fontFamily,
                         opacity: 0.75,
                         // 帯は付けないので、明るい背景でも読めるよう縁取りの影だけ付ける
                         textShadow: '0 0 3px rgba(0, 0, 0, 0.9), 1px 1px 2px rgba(0, 0, 0, 0.9)',

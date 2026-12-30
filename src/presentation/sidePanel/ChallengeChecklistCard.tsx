@@ -5,7 +5,8 @@ import {Alert, Box, Typography} from '@mui/material';
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {Challenge, SidePanelSettings} from '@/domain/sidePanel/settings';
+import {Challenge} from '@/domain/sidePanel/settings';
+import {getApi} from '@/presentation/api/client';
 import {useInCompactLive} from '@/presentation/controlPanel/compactLayout';
 import LiveCard, {LiveCardNote} from '@/presentation/controlPanel/LiveCard';
 import {tokens} from '@/presentation/theme/controlPanelTheme';
@@ -28,7 +29,7 @@ const ChallengeChecklistCard: React.FC = () => {
     const toggles = useRef(0);
 
     const load = useCallback(async () => {
-        const settings = (await axios.get<SidePanelSettings>('/api/side-panel')).data;
+        const settings = await getApi('/api/side-panel');
         setChallenges(settings.challenges);
         return settings;
     }, []);
@@ -43,7 +44,7 @@ const ChallengeChecklistCard: React.FC = () => {
             if (saving.current > 0) return;
             const startedAt = toggles.current;
             try {
-                const latest = (await axios.get<SidePanelSettings>('/api/side-panel')).data;
+                const latest = await getApi('/api/side-panel');
                 if (saving.current === 0 && toggles.current === startedAt) setChallenges(latest.challenges);
             } catch {
                 // 一時的な失敗は次の読み込みでやり直す
@@ -59,7 +60,7 @@ const ChallengeChecklistCard: React.FC = () => {
         toggles.current += 1;
         queue.current = queue.current.then(async () => {
             try {
-                const latest = (await axios.get<SidePanelSettings>('/api/side-panel')).data;
+                const latest = await getApi('/api/side-panel');
                 const next = {...latest, challenges: latest.challenges.map((c) => (c.id === id ? {...c, done} : c))};
                 await axios.post('/api/side-panel', next);
                 // 準備の画面で足したり消したりしたお題も、ここで画面に合わせる（後に押したチェックが残っていれば、その保存で合わせる）

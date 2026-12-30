@@ -36,6 +36,7 @@ import {
     ScreenStampWindowStats,
     splitStampWords,
 } from '@/domain/screenStamp/screenStamp';
+import {getApi} from '@/presentation/api/client';
 import {useSaveStatus} from '@/presentation/controlPanel/controlPanelContext';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
@@ -85,7 +86,7 @@ const ScreenStampSettingsPanel: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
-            const settings = (await axios.get<ScreenStampSettings>('/api/screen-stamp?view=settings')).data;
+            const settings = await getApi('/api/screen-stamp?view=settings');
             savedRef.current = JSON.stringify(settings);
             setDraft(toDraft(settings));
         } catch {
@@ -224,8 +225,8 @@ export const ScreenStampHistoryCard: React.FC = () => {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        axios.get<{windows: ScreenStampWindowStats[]}>('/api/screen-stamp?view=stats').then(
-            (res) => setWindows(res.data.windows),
+        getApi('/api/screen-stamp?view=stats').then(
+            (stats) => setWindows(stats.windows),
             () => setError('画面スタンプの集計を読み込めませんでした。'),
         );
     }, []);

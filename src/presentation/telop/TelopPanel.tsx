@@ -12,8 +12,8 @@ import {Alert, Box, Button, Checkbox, FormControlLabel, IconButton, TextField, T
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {TelopData} from '@/application/telop/dto';
 import {MAX_TELOP_LENGTH, MAX_TELOP_PRESETS, TelopPreset, normalizeTelopText} from '@/domain/telop/telop';
+import {getApi} from '@/presentation/api/client';
 import LiveCard, {LiveCardNote} from '@/presentation/controlPanel/LiveCard';
 import {monoFontFamily, tokens} from '@/presentation/theme/controlPanelTheme';
 
@@ -149,9 +149,9 @@ const TelopPanel: React.FC<TelopPanelProps> = ({onPresetsChange}) => {
 
     const load = useCallback(async () => {
         try {
-            const res = await axios.get<TelopData>('/api/telop');
-            presetsRef.current = res.data.presets;
-            setPresets(res.data.presets);
+            const {presets: loaded} = await getApi('/api/telop');
+            presetsRef.current = loaded;
+            setPresets(loaded);
         } catch {
             setError('テロップの設定の読み込みに失敗しました。サーバーを確認してください。');
         }

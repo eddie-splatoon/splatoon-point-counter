@@ -19,6 +19,7 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 import {MAX_SPEED_SCALE, MAX_VOLUME_SCALE, MIN_SPEED_SCALE, MIN_VOLUME_SCALE, VoiceSettings, VoiceSpeaker, voiceCredit} from '@/domain/speech/voice';
+import {getApi} from '@/presentation/api/client';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
 const paperSx = {mb: 4, p: 4};
@@ -37,7 +38,7 @@ const VoiceSettingsPanel: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
-            setSettings((await axios.get<VoiceSettings>('/api/voice')).data);
+            setSettings(await getApi('/api/voice'));
         } catch {
             setError('読み上げの設定の読み込みに失敗しました。サーバーを確認してください。');
         }
@@ -46,7 +47,7 @@ const VoiceSettingsPanel: React.FC = () => {
     const loadSpeakers = useCallback(async () => {
         setSpeakers(null);
         try {
-            setSpeakers((await axios.get<VoiceSpeaker[]>('/api/voice/speakers')).data);
+            setSpeakers(await getApi('/api/voice/speakers'));
         } catch {
             setSpeakers('VOICEVOX に接続できません。VOICEVOX を起動してから「再読み込み」を押してください。');
         }

@@ -3,9 +3,11 @@
 import ScoreboardRoundedIcon from '@mui/icons-material/ScoreboardRounded';
 import {Alert, Box, Button, FormControlLabel, Paper, Switch, TextField, Typography} from '@mui/material';
 import axios from 'axios';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useState} from 'react';
 
 import {MAX_SCORE_LABEL_LENGTH, MAX_SCORE_VALUE_LENGTH, ScoreDisplay, ScoreDisplaySettings} from '@/domain/stream/scoreDisplay';
+import {getApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
 // リザルトの取り込みで書き換わった値を見せるため、定期的に読み込み直す
@@ -23,22 +25,14 @@ export const useScoreDisplay = (): ScoreDisplayState => {
     const [saved, setSaved] = useState<ScoreDisplaySettings | null>(null);
     const [error, setError] = useState('');
 
-    const load = useCallback(async () => {
+    usePolling(async () => {
         try {
-            setSaved((await axios.get<ScoreDisplaySettings>('/api/score-display')).data);
+            setSaved(await getApi('/api/score-display'));
             setError('');
         } catch {
             setError('スコア表示を読み込めませんでした。サーバーを確認してください。');
         }
-    }, []);
-
-    useEffect(() => {
-        // マウント時と定期的に API から読み込む
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void load();
-        const timer = setInterval(() => void load(), POLL_INTERVAL_MS);
-        return () => clearInterval(timer);
-    }, [load]);
+    }, POLL_INTERVAL_MS);
 
     const save = useCallback(async (update: Partial<ScoreDisplaySettings>): Promise<boolean> => {
         try {

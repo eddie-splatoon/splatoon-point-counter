@@ -20,7 +20,7 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 import {WeaponCard} from '@/application/salmon/dto';
-import {StreamData} from '@/application/stream/dto';
+import {getApi} from '@/presentation/api/client';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
 import {downloadBlob, renderWeaponCardImage, weaponCardImageFileName} from './weaponCardImage';
@@ -34,7 +34,7 @@ const formatDateTime = (timestamp: number) =>
 export interface WeaponCardState {
     card: WeaponCard | null;
     error: string;
-    request: (send: () => Promise<{data: WeaponCard}>, message: string) => Promise<void>;
+    request: (send: () => Promise<WeaponCard>, message: string) => Promise<void>;
 }
 
 /** ブキ埋めカードの読み込み（pollMs を渡すと定期的に）と保存。素早く続けて押したときは、最後の操作の応答だけを使う */
@@ -46,13 +46,13 @@ export const useWeaponCard = (pollMs?: number): WeaponCardState => {
     // 定期的な読み込みは、操作の応答を古い状態で上書きしないよう、操作が無いあいだに始まって終わったときだけ使う
     const inFlight = useRef(0);
 
-    const request = useCallback(async (send: () => Promise<{data: WeaponCard}>, message: string) => {
+    const request = useCallback(async (send: () => Promise<WeaponCard>, message: string) => {
         const id = ++latestRequest.current;
         inFlight.current += 1;
         try {
-            const res = await send();
+            const latest = await send();
             if (latestRequest.current === id) {
-                setCard(res.data);
+                setCard(latest);
                 setError('');
             }
         } catch {
@@ -66,15 +66,15 @@ export const useWeaponCard = (pollMs?: number): WeaponCardState => {
         const failure = 'ブキ埋めカードの読み込みに失敗しました。サーバーを確認してください。';
         // マウント時に API から読み込む（ほかのカードと同じパターン）
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        void request(() => axios.get<WeaponCard>('/api/weapon-card'), failure);
+        void request(() => getApi('/api/weapon-card'), failure);
         if (!pollMs) return;
         // 記録で埋まるのを見せるときは定期的に読み込み直す（操作の通し番号は進めない）
         const timer = setInterval(async () => {
             if (inFlight.current > 0) return;
             const startedAt = latestRequest.current;
             try {
-                const res = await axios.get<WeaponCard>('/api/weapon-card');
-                if (inFlight.current === 0 && latestRequest.current === startedAt) setCard(res.data);
+                const latest = await getApi('/api/weapon-card');
+                if (inFlight.current === 0 && latestRequest.current === startedAt) setCard(latest);
             } catch {
                 // 一時的な失敗は次の読み込みでやり直す（操作のエラー表示を消さない）
             }
@@ -104,7 +104,7 @@ export const WeaponCardManual: React.FC<WeaponCardState> = ({card, error, reques
     const fromJob = new Set(card.obtained.filter((w) => w.source === 'job').map((w) => w.key));
 
     const handleToggle = (key: string) => void request(
-        () => axios.patch<WeaponCard>('/api/weapon-card', {weapon: key, obtained: !obtainedKeys.includes(key)}),
+        async () => (await axios.patch<WeaponCard>('/api/weapon-card', {weapon: key, obtained: !obtainedKeys.includes(key)})).data,
         '保存に失敗しました。',
     );
 
@@ -138,7 +138,7 @@ const WeaponCardPanel: React.FC = () => {
 
     const handleStartNewCard = () => {
         setConfirmingNewCard(false);
-        void request(() => axios.post<WeaponCard>('/api/weapon-card', {}), '新しいカードを始められませんでした。');
+        void request(async () => (await axios.post<WeaponCard>('/api/weapon-card', {})).data, '新しいカードを始められませんでした。');
     };
 
     const handleDownload = async () => {
@@ -146,7 +146,7 @@ const WeaponCardPanel: React.FC = () => {
         setDownloadError('');
         try {
             // オーバーレイと同じく、保存済みの共通設定のフォントで描く（取れなければ代わりのフォント）
-            const fontFamily = await axios.get<StreamData>('/api/stream-data').then((res) => res.data.fontFamily, () => '');
+            const fontFamily = await getApi('/api/stream-data').then((stream) => stream.fontFamily, () => '');
             const now = new Date();
             downloadBlob(await renderWeaponCardImage(card, fontFamily, now), weaponCardImageFileName(now));
         } catch {

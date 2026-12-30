@@ -1,15 +1,11 @@
 'use client';
 
-import axios from 'axios';
-import React, {useCallback, useEffect, useState} from 'react';
+import React from 'react';
 
-import {JoinQueuePublicView} from '@/application/joinQueue/dto';
-import {StreamData} from '@/application/stream/dto';
 import {JOIN_HOW_TO, formatRoomHazard} from '@/domain/joinQueue/messages';
-
+import {usePolledApi} from '@/presentation/api/usePolledApi';
 
 const POLLING_INTERVAL = 1000;
-const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 export type JoinQueueLayout = 'landscape' | 'portrait';
 
@@ -37,28 +33,11 @@ export const JOIN_QUEUE_LAYOUTS = {
  */
 const JoinQueueOverlay: React.FC<{layout: JoinQueueLayout}> = ({layout}) => {
     const style = JOIN_QUEUE_LAYOUTS[layout];
-    const [queue, setQueue] = useState<JoinQueuePublicView | null>(null);
-    const [fontFamily, setFontFamily] = useState('');
-
-    const fetchData = useCallback(async () => {
-        // フォントが取れなくても列は表示し続ける
-        const [queueRes, streamRes] = await Promise.allSettled([
-            axios.get<JoinQueuePublicView>('/api/join-queue', {headers: NO_CACHE_HEADERS}),
-            axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE_HEADERS}),
-        ]);
-        if (queueRes.status === 'fulfilled') setQueue(queueRes.value.data);
-        if (streamRes.status === 'fulfilled') setFontFamily(streamRes.value.data.fontFamily);
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchData();
-        const interval = setInterval(fetchData, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchData]);
+    const {data} = usePolledApi(['/api/join-queue', '/api/stream-data'], POLLING_INTERVAL);
+    const queue = data['/api/join-queue'];
 
     return (
-        <div style={{width: style.width, height: style.height, backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}>
+        <div style={{width: style.width, height: style.height, backgroundColor: 'transparent', fontFamily: data['/api/stream-data']?.fontFamily || 'sans-serif'}}>
             {queue?.open && (
                 <section aria-label="参加受付" className={style.section}>
                     <h1 className={`${style.title} font-bold`}>🙋 参加受付中</h1>

@@ -28,13 +28,15 @@ import {
     Typography,
 } from '@mui/material';
 import axios from 'axios';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useState} from 'react';
 
 import {JoinQueuePanelView} from '@/application/joinQueue/dto';
 import {isStaleRating, roundHazard} from '@/domain/joinQueue/hazard';
 import {JOIN_HOW_TO, JoinAnnouncementKind, formatHazardWithRating} from '@/domain/joinQueue/messages';
 import {JOIN_STATS_DAYS} from '@/domain/joinQueue/queue';
 import {JOIN_ARGS_MAX_LENGTH, JoinRating, formatJoinRating} from '@/domain/joinQueue/rating';
+import {getApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 import {CompactRest, useInCompactLive} from '@/presentation/controlPanel/compactLayout';
 import LiveCard from '@/presentation/controlPanel/LiveCard';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
@@ -60,23 +62,14 @@ const useJoinQueue = (pollMs?: number): JoinQueueState => {
     const [queue, setQueue] = useState<JoinQueuePanelView | null>(null);
     const [error, setError] = useState('');
 
-    const load = useCallback(async () => {
+    usePolling(async () => {
         try {
-            setQueue((await axios.get<JoinQueuePanelView>('/api/join-queue?view=panel')).data);
+            setQueue(await getApi('/api/join-queue?view=panel'));
             setError('');
         } catch {
             setError('受付の列を読み込めませんでした。サーバーを確認してください。');
         }
-    }, []);
-
-    useEffect(() => {
-        // マウント時と（pollMs があれば）定期的に API から読み込む
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void load();
-        if (!pollMs) return;
-        const timer = setInterval(() => void load(), pollMs);
-        return () => clearInterval(timer);
-    }, [load, pollMs]);
+    }, pollMs);
 
     const send = useCallback(async (body: Record<string, unknown>, failure: string): Promise<boolean> => {
         try {

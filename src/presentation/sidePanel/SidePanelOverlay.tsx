@@ -1,12 +1,9 @@
 'use client';
 
-import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 
-import {SalmonSummary, WeaponCard as WeaponCardData} from '@/application/salmon/dto';
-import {StreamData} from '@/application/stream/dto';
-import {SalmonScheduleData, pickCurrentSchedule} from '@/domain/salmon/schedule';
+import {pickCurrentSchedule} from '@/domain/salmon/schedule';
 import {
     VERTICAL_PANEL_HEIGHT,
     VERTICAL_PANEL_PADDING,
@@ -15,7 +12,8 @@ import {
     verticalSlotArea,
     verticalSlotScale,
 } from '@/domain/sidePanel/layout';
-import {FULL_HEIGHT_SLOTS, SidePanelSettings, SidePanelSlot} from '@/domain/sidePanel/settings';
+import {FULL_HEIGHT_SLOTS, SidePanelSlot} from '@/domain/sidePanel/settings';
+import {usePolledApi} from '@/presentation/api/usePolledApi';
 import BossRanking from '@/presentation/salmon/BossRanking';
 import SalmonSchedule from '@/presentation/salmon/SalmonSchedule';
 import SalmonStats from '@/presentation/salmon/SalmonStats';
@@ -25,7 +23,6 @@ import BurndownChart from '@/presentation/stream/BurndownChart';
 import ChallengeList from './ChallengeList';
 
 const POLLING_INTERVAL = 2000; // 2秒
-const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 interface SidePanelOverlayProps {
     // side: 配信画面右側（250x440。上に置くフォロワーゲージの下）の縦並び。vertical: 縦型配信（1080x1920）の上部の横長の枠（990x440）に横並び
@@ -37,40 +34,15 @@ interface SidePanelOverlayProps {
  * フォロワーゲージは Twitch 以外の配信（TikTok など）で外せるように、別のオーバーレイ（FollowerGaugeOverlay）にしている
  */
 const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
-    const [settings, setSettings] = useState<SidePanelSettings | null>(null);
-    const [salmon, setSalmon] = useState<SalmonSummary | null>(null);
-    const [streamData, setStreamData] = useState<StreamData | null>(null);
-    const [schedule, setSchedule] = useState<SalmonScheduleData | null>(null);
-    const [weaponCard, setWeaponCard] = useState<WeaponCardData | null>(null);
-    // スケジュールの開催中の判定と残り時間に使う現在時刻（ポーリングのたびに更新する）
-    const [now, setNow] = useState(0);
+    // スケジュールの外部 API への問い合わせは、サーバー側で 5 分ごとにまとめている。開催中の判定と残り時間には polledAt を使う
+    const {data, polledAt} = usePolledApi(['/api/side-panel', '/api/salmon', '/api/stream-data', '/api/salmon-schedule', '/api/weapon-card'], POLLING_INTERVAL);
+    const settings = data['/api/side-panel'];
+    const salmon = data['/api/salmon'];
+    const streamData = data['/api/stream-data'];
+    const schedule = data['/api/salmon-schedule'];
+    const weaponCard = data['/api/weapon-card'];
     // ローテーションの位置。key（ローテーションの設定）が変わったら先頭からやり直す
     const [rotation, setRotation] = useState({key: '', index: 0});
-
-    const fetchData = useCallback(async () => {
-        // 1つの API が落ちていても、他のスロットは表示し続ける
-        const [settingsRes, salmonRes, streamRes, scheduleRes, weaponCardRes] = await Promise.allSettled([
-            axios.get<SidePanelSettings>('/api/side-panel', {headers: NO_CACHE_HEADERS}),
-            axios.get<SalmonSummary>('/api/salmon', {headers: NO_CACHE_HEADERS}),
-            axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE_HEADERS}),
-            // 外部 API への問い合わせはサーバー側で5分ごとにまとめている
-            axios.get<SalmonScheduleData>('/api/salmon-schedule', {headers: NO_CACHE_HEADERS}),
-            axios.get<WeaponCardData>('/api/weapon-card', {headers: NO_CACHE_HEADERS}),
-        ]);
-        setNow(Date.now());
-        if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value.data);
-        if (salmonRes.status === 'fulfilled') setSalmon(salmonRes.value.data);
-        if (streamRes.status === 'fulfilled') setStreamData(streamRes.value.data);
-        if (scheduleRes.status === 'fulfilled') setSchedule(scheduleRes.value.data);
-        if (weaponCardRes.status === 'fulfilled') setWeaponCard(weaponCardRes.value.data);
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchData();
-        const interval = setInterval(fetchData, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchData]);
 
     const rotateSeconds = settings?.rotateSeconds ?? 0;
     const rotationSlots = settings?.rotationSlots ?? [];
@@ -91,14 +63,14 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
     const canShow = (slot: SidePanelSlot) => {
         switch (slot) {
             case 'schedule':
-                return schedule !== null;
+                return schedule !== undefined;
             case 'salmon':
-                return salmon !== null;
+                return salmon !== undefined;
             case 'bossRanking':
                 // オオモノの数はイカリング3から取り込んだバイトにしか無いので、本日まだ 1 体も無ければ出さない
                 return (salmon?.bossRanking.session.length ?? 0) > 0;
             case 'weaponCard':
-                return weaponCard !== null;
+                return weaponCard !== undefined;
             case 'challenges':
                 return settings.challenges.length > 0;
             case 'burndown':
@@ -111,7 +83,7 @@ const SidePanelOverlay: React.FC<SidePanelOverlayProps> = ({layout}) => {
         switch (slot) {
             case 'schedule':
                 // 一度も取得できていない間は何も出さない（取得できたが開催中のものが無ければ、その旨を表示する）
-                return schedule && <SalmonSchedule schedule={pickCurrentSchedule(schedule.entries, now)} now={now}/>;
+                return schedule && <SalmonSchedule schedule={pickCurrentSchedule(schedule.entries, polledAt)} now={polledAt}/>;
             case 'salmon':
                 return salmon && <SalmonStats lastJob={salmon.lastJob} totals={salmon.totals}/>;
             case 'bossRanking':
