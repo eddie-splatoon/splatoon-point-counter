@@ -18,16 +18,8 @@ import {
 import axios from 'axios';
 import React, {useState} from 'react';
 
-import {
-    MAX_COUNT,
-    NewSalmonJob,
-    SALMON_JOB_KINDS,
-    SALMON_JOB_KIND_LABELS,
-    SalmonJob,
-    SalmonJobKind,
-    SalmonSummary,
-    maxWaveFor,
-} from '@/domain/salmon/job';
+import {SalmonSummary} from '@/application/salmon/dto';
+import {MAX_COUNT, NewSalmonJob, SALMON_JOB_KINDS, SALMON_JOB_KIND_LABELS, SalmonJob, SalmonJobKind, maxWaveFor} from '@/domain/salmon/job';
 import {MAX_JOB_WEAPONS, findSalmonWeapon} from '@/domain/salmon/weapons';
 
 import LiveDialog from './LiveDialog';

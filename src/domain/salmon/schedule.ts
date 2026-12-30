@@ -1,4 +1,4 @@
-// サーモンランのスケジュール（spla3.yuu26.com の非公式 API）の型と変換。クライアントからも使うため DB や fetch に依存させない
+// サーモンランのスケジュール（spla3.yuu26.com の非公式 API）の型と変換
 
 export type SalmonScheduleKind = 'regular' | 'bigRun' | 'teamContest';
 

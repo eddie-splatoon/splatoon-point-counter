@@ -30,18 +30,11 @@ import {
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {
-    JOIN_ARGS_MAX_LENGTH,
-    JOIN_HOW_TO,
-    JOIN_STATS_DAYS,
-    JoinAnnouncementKind,
-    JoinQueuePanelView,
-    JoinRating,
-    formatHazardWithRating,
-    formatJoinRating,
-    isStaleRating,
-    roundHazard,
-} from '@/domain/joinQueue/rating';
+import {JoinQueuePanelView} from '@/application/joinQueue/dto';
+import {isStaleRating, roundHazard} from '@/domain/joinQueue/hazard';
+import {JOIN_HOW_TO, JoinAnnouncementKind, formatHazardWithRating} from '@/domain/joinQueue/messages';
+import {JOIN_STATS_DAYS} from '@/domain/joinQueue/queue';
+import {JOIN_ARGS_MAX_LENGTH, JoinRating, formatJoinRating} from '@/domain/joinQueue/rating';
 
 import {tokens} from '../app/control-panel/theme';
 

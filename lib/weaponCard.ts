@@ -1,4 +1,5 @@
-import {ObtainedWeapon, SALMON_WEAPON_COUNT, WeaponCard, isSalmonWeaponKey} from '@/domain/salmon/weapons';
+import {ObtainedWeapon, WeaponCard} from '@/application/salmon/dto';
+import {SALMON_WEAPON_COUNT, isSalmonWeaponKey} from '@/domain/salmon/weapons';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 

@@ -1,8 +1,8 @@
-// シャケみくじの型・確率・時間の定数・文の組み立て・設定の検証（クライアントからも使う）
-import {sanitizeDisplayName} from '@/domain/joinQueue/rating';
+// シャケみくじの型・確率・時間の定数・文の組み立て・設定の検証
 import {SALMON_BOSSES} from '@/domain/salmon/bosses';
 import {SalmonScheduleEntry} from '@/domain/salmon/schedule';
 import {SALMON_WEAPONS} from '@/domain/salmon/weapons';
+import {sanitizeDisplayName} from '@/domain/shared/text';
 
 import {FORTUNE_MESSAGES} from './messages';
 
@@ -43,21 +43,11 @@ export interface FortuneDraw {
     startAt: number;
 }
 
-/** オーバーレイ用。draws は、いま出ているものと順番待ち（古い順） */
-export interface FortuneData {
-    draws: FortuneDraw[];
-    soundVolume: number;
-    serverTime: number;
-}
-
 export interface FortuneSettings {
     enabled: boolean;
     /** 効果音の音量（0〜1）。読み上げの音量とは別 */
     soundVolume: number;
 }
-
-/** queued: 引けた / throttled: 同じ人の連投 / busy: 順番待ちがいっぱい / disabled: 設定で無効 */
-export type FortuneDrawResult = 'queued' | 'throttled' | 'busy' | 'disabled';
 
 /** 引いてから演出を始めるまで。どのページも 0.5 秒ごとに問い合わせるので、始まる前に全員に届くようにする */
 export const FORTUNE_LEAD_MS = 700;

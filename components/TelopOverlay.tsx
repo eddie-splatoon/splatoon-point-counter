@@ -4,7 +4,8 @@ import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useState, useEffect, useCallback, useRef} from 'react';
 
-import {Telop, TelopData, telopDisplayDuration} from '@/domain/telop/telop';
+import {TelopData} from '@/application/telop/dto';
+import {Telop, telopDisplayDuration} from '@/domain/telop/telop';
 
 import {StreamData} from '../app/api/stream-data/route';
 

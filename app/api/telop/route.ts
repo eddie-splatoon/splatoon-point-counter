@@ -1,12 +1,6 @@
 import {NextResponse} from 'next/server';
 
-import {
-    MAX_TELOP_LENGTH,
-    TELOP_CHAT_STATUSES,
-    TelopChatStatus,
-    normalizeTelopText,
-    parseTelopSettings,
-} from '@/domain/telop/telop';
+import {MAX_TELOP_LENGTH, TELOP_CHAT_STATUSES, TelopChatStatus, normalizeTelopText, parseTelopSettings} from '@/domain/telop/telop';
 import {setAppState} from '@/infrastructure/sqlite/appState';
 import {readJson} from '@/presentation/http/readJson';
 

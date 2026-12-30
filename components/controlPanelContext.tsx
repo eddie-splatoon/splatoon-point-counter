@@ -3,7 +3,8 @@
 import axios from 'axios';
 import React, {createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
-import {TELOP_DISPLAY_DURATION, TelopData, TelopPreset} from '@/domain/telop/telop';
+import {TelopData} from '@/application/telop/dto';
+import {TELOP_DISPLAY_DURATION, TelopPreset} from '@/domain/telop/telop';
 
 // コントロールパネルの画面（準備・配信中・振り返り・設定）をまたいで共有するもの。共通の外枠（ControlPanelShell）が持つ
 

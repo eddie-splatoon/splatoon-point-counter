@@ -9,11 +9,11 @@
 - 永続化は SQLite（`node:sqlite` の `DatabaseSync`）。パスは `OVERLAY_DB_PATH`（既定 `data/overlay.db`）。スキーマは初回接続時に `CREATE TABLE IF NOT EXISTS`
 - 集計は **配信セッション単位**。最後に開始したセッションが「現在のセッション」。記録時にセッションが無ければ自動作成
 - `GET /api/salmon`（`?sessionId=` で過去分）、`POST /api/salmon`（記録）、`PATCH /api/salmon {id, ...記録}`（修正。取り込んだバイトの日時・詳細は残し、詳細があれば自分の行の金イクラ・オオモノ・被救助数も合わせる）、`DELETE /api/salmon?id=`（取り消し）、`GET/POST /api/salmon/sessions`（一覧・開始）。POST は `Content-Type: application/json` 必須
-- `lib/salmon.ts` は `node:sqlite` に依存するのでクライアントコンポーネントから import しない。型と定数は `lib/salmonTypes.ts` から import する
+- `lib/salmon.ts` は `node:sqlite` に依存するのでクライアントコンポーネントから import しない。型と定数は `src/domain/salmon/job.ts` から import する
 - コントロールパネルの配信中の画面のサーモンランのカード（`components/SalmonRunPanel.tsx`）は API に直接保存する。手入力・修正は `components/SalmonJobDialog.tsx` のダイアログ。新しいセッションの開始は準備の画面の「配信を始める」（`components/StreamStartCard.tsx`。始めたら配信中の画面に移る）、過去のセッションは振り返りの画面（`components/SalmonPastSessionsCard.tsx`）
 - テストは `vite.config.mts` の `OVERLAY_DB_PATH=:memory:` で実データに触れない。各テストで `__TEST_ONLY_setDb(openDb(':memory:'))` してから使う
 
-## `/app/api/salmon-schedule/route.ts` と `lib/salmonSchedule.ts`
+## `/app/api/salmon-schedule/route.ts` と `src/domain/salmon/schedule.ts`
 
 サーモンランのスケジュール（ステージ・支給ブキ・残り時間）を表示する機能。
 

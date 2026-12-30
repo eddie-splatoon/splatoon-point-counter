@@ -8,7 +8,7 @@ import ControlPanelShell from '../../components/ControlPanelShell';
 
 import LivePage from './page';
 
-import type { JoinQueuePanelView } from '@/domain/joinQueue/rating';
+import type { JoinQueuePanelView } from '@/application/joinQueue/dto';
 import type { ComponentPropsWithoutRef } from 'react';
 
 // 幅 600px 未満のコンパクト表示で、本物のカードを外枠ごと描く（折りたたみに portal で入るもの・ヘッダーの詰め方を確かめる）

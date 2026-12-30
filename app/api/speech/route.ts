@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 
-import {SpeechData} from '@/domain/speech/voice';
+import {SpeechData} from '@/application/speech/dto';
 import {readJson} from '@/presentation/http/readJson';
 
 import {enqueueSpeech, listReadySpeech} from '../../../lib/speech';

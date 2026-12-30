@@ -4,18 +4,17 @@ import ViewSidebarRoundedIcon from '@mui/icons-material/ViewSidebarRounded';
 import {Alert, Box, TextField, Typography} from '@mui/material';
 import React, {useState} from 'react';
 
+import {FOLLOWER_MILESTONE_STEP} from '@/domain/followers/progress';
+import {SLOT_AREA_HEIGHT, exceedsSlotArea} from '@/domain/sidePanel/layout';
 import {
-    FOLLOWER_MILESTONE_STEP,
     FULL_HEIGHT_SLOTS,
     MAX_FOLLOWER_GOAL,
     MAX_ROTATE_SECONDS,
     MIN_ROTATE_SECONDS,
     SIDE_PANEL_SLOTS,
     SIDE_PANEL_SLOT_LABELS,
-    SLOT_AREA_HEIGHT,
     SidePanelSettings,
     SidePanelSlot,
-    exceedsSlotArea,
 } from '@/domain/sidePanel/settings';
 
 import ChoiceChip from './ChoiceChip';

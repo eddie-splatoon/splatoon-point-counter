@@ -1,8 +1,8 @@
 
+import {BossRanking, SalmonSessionWithTotals, SalmonSummary} from '@/application/salmon/dto';
 import {EX_WAVE, SALMON_BOSSES, isSalmonBossKey, isWaterLevel, salmonBossOrder} from '@/domain/salmon/bosses';
 import {
     BossCount,
-    BossRanking,
     MAX_COUNT,
     MAX_EVENT_LENGTH,
     MAX_GRADE_NAME_LENGTH,
@@ -17,8 +17,6 @@ import {
     SalmonJobDetails,
     SalmonPlayerDetail,
     SalmonSession,
-    SalmonSessionWithTotals,
-    SalmonSummary,
     SalmonTotals,
     SalmonWaveDetail,
     TEAM_CONTEST_MAX_WAVE,

@@ -1,4 +1,4 @@
-// 休憩中の表示の型・定数（クライアントからも使う）
+// 休憩中の表示の型・定数
 
 /** 休憩の状態（GET /api/break の応答） */
 export interface BreakState {

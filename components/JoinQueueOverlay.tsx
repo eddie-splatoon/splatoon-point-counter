@@ -3,7 +3,8 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {JOIN_HOW_TO, JoinQueuePublicView, formatRoomHazard} from '@/domain/joinQueue/rating';
+import {JoinQueuePublicView} from '@/application/joinQueue/dto';
+import {JOIN_HOW_TO, formatRoomHazard} from '@/domain/joinQueue/messages';
 
 import {StreamData} from '../app/api/stream-data/route';
 

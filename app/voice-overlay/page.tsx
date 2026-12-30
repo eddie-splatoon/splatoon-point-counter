@@ -3,7 +3,7 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef} from 'react';
 
-import {SpeechData} from '@/domain/speech/voice';
+import {SpeechData} from '@/application/speech/dto';
 
 import {useFortuneSound} from '../../components/useFortuneSound';
 

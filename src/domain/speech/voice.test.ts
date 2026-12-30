@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_SPEECH_LENGTH, getDefaultVoiceSettings, normalizeSpeechText, parseSpeakers, parseVoiceSettings, voiceCredit } from './voice';
+import {
+  MAX_SPEECH_LENGTH,
+  getDefaultVoiceSettings,
+  normalizeSpeechText,
+  parseSpeakers,
+  parseVoiceSettings,
+  voiceCredit,
+} from './voice';
 
 describe('normalizeSpeechText', () => {
   it('joins lines and collapses spaces', () => {

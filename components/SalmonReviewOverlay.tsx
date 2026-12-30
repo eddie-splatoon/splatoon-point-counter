@@ -3,7 +3,7 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {SalmonSessionReview} from '@/domain/salmon/job';
+import {SalmonSessionReview} from '@/application/salmon/dto';
 
 import {StreamData} from '../app/api/stream-data/route';
 

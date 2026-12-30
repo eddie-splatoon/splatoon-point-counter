@@ -10,7 +10,7 @@ import WeaponCardPanel, { WeaponCardManual, useWeaponCard } from './WeaponCardPa
 const Manual = () => <WeaponCardManual {...useWeaponCard()} />;
 
 
-import type { WeaponCard } from '@/domain/salmon/weapons';
+import type { WeaponCard } from '@/application/salmon/dto';
 
 vi.mock('axios');
 vi.mock('../lib/weaponCardImage', () => ({

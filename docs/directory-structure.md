@@ -186,57 +186,89 @@
 │   ├── ScreenStampOverlay.tsx    # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
 │   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
 ├── src/                           # オニオンの各層（docs/architecture.md）
+│   ├── domain/
+│   │   ├── break/
+│   │   │   └── break.ts            # 休憩の型・定数・経過時間の表記
+│   │   ├── clip/
+│   │   │   └── clip.ts             # クリップの依頼の型・結果の検証
+│   │   ├── followers/
+│   │   │   └── progress.ts         # フォロワーゲージに出す値（目標の決め方）
+│   │   ├── fortune/
+│   │   │   ├── fortune.ts          # シャケみくじの型・確率・時間の定数・読み上げの文・設定の検証
+│   │   │   └── messages.ts         # シャケみくじの文章（運勢ごとに 20 本。文章を直すときはここだけ）
+│   │   ├── joinQueue/
+│   │   │   ├── guide.ts            # 合流のしかたの説明の定数・パスワードの検証
+│   │   │   ├── hazard.ts           # 部屋の推定キケン度の計算
+│   │   │   ├── messages.ts         # 受付の返信・お知らせ・配信画面の文面
+│   │   │   ├── queue.ts            # 受付の列の上限・集計の型
+│   │   │   └── rating.ts           # 評価の読み取り（表記ゆれの別名表）
+│   │   ├── salmon/
+│   │   │   ├── bosses.ts           # オオモノシャケ・潮位の定義（Python も読む。import を書かない）
+│   │   │   ├── importRequest.ts    # リザルトの取り込みの依頼の型・定数
+│   │   │   ├── job.ts              # サーモンランの記録（バイト・詳細・セッション）の型・定数
+│   │   │   ├── schedule.ts         # サーモンランのスケジュールの型・変換
+│   │   │   └── weapons.ts          # サーモンランのブキ・スペシャルの定義（Python も読む。import を書かない）
+│   │   ├── screenStamp/
+│   │   │   └── screenStamp.ts      # 画面スタンプの型・定数・言葉の正規化と照合・設定の検証
+│   │   ├── shared/
+│   │   │   └── text.ts             # チャットの文字列・表示名の正規化
+│   │   ├── sidePanel/
+│   │   │   ├── layout.ts           # スロットの選び方・高さの目安・縦型配信用の拡大率
+│   │   │   └── settings.ts         # サイドパネルのスロット定義・設定（お題を含む）の検証
+│   │   ├── speech/
+│   │   │   └── voice.ts            # 読み上げの型・設定の検証・クレジットの表記
+│   │   ├── stream/
+│   │   │   ├── scoreDisplay.ts     # スコア表示の型・評価の表記・入力検証
+│   │   │   └── settings.ts         # オーバーレイの設定（フォント・メッセージ・バーンダウン）の型・既定値・入力検証
+│   │   └── telop/
+│   │       └── telop.ts            # 実況テロップの型・定数・プリセットの検証
 │   ├── application/
-│   │   └── shared/
-│   │       └── ports.ts          # 機能をまたぐポート（StateRef: メモリの状態の置き場所）
+│   │   ├── fortune/
+│   │   │   └── dto.ts              # /api/salmon-fortune の応答の型
+│   │   ├── joinQueue/
+│   │   │   └── dto.ts              # /api/join-queue の応答の型
+│   │   ├── salmon/
+│   │   │   └── dto.ts              # /api/salmon・/api/weapon-card などの応答の型
+│   │   ├── screenStamp/
+│   │   │   └── dto.ts              # /api/screen-stamp の応答の型
+│   │   ├── shared/
+│   │   │   └── ports.ts            # 機能をまたぐポート（StateRef: メモリの状態の置き場所）
+│   │   ├── speech/
+│   │   │   └── dto.ts              # /api/speech の応答の型
+│   │   └── telop/
+│   │       └── dto.ts              # /api/telop の応答の型
 │   ├── infrastructure/
 │   │   ├── http/
 │   │   │   └── readLimitedBytes.ts # 外部の API の応答を、上限のバイト数まで読む
 │   │   ├── memory/
-│   │   │   └── globalState.ts    # globalThis に置くメモリの状態（ルートをまたいで共有する）
+│   │   │   └── globalState.ts      # globalThis に置くメモリの状態（ルートをまたいで共有する）
 │   │   └── sqlite/
-│   │       ├── connection.ts     # SQLite の接続（使うときに開く）
-│   │       ├── schema.ts         # テーブルの定義
-│   │       ├── migrations.ts     # 後から足した列の追加
-│   │       └── appState.ts       # 1 つの値を JSON で丸ごと保存するキーバリュー（app_state）
+│   │       ├── appState.ts         # 1 つの値を JSON で丸ごと保存するキーバリュー（app_state）
+│   │       ├── connection.ts       # SQLite の接続（使うときに開く）
+│   │       ├── migrations.ts       # 後から足した列の追加
+│   │       └── schema.ts           # テーブルの定義
 │   └── presentation/
 │       └── http/
-│           └── readJson.ts       # ルートの JSON の受け取り（415 / 400）
+│           └── readJson.ts         # ルートの JSON の受け取り（415 / 400）
 ├── lib/
 │   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
 │   ├── localStorage.ts           # ローカルストレージのラッパー
-│   ├── streamSettingsTypes.ts    # オーバーレイの設定（フォント・メッセージ・バーンダウン）の型・既定値・入力検証（クライアントからも使う）
 │   ├── streamSettings.ts         # オーバーレイの設定の保存（サーバー専用。SQLite）
 │   ├── salmon.ts                 # サーモンラン記録のデータアクセス・入力検証（サーバー専用）
-│   ├── salmonTypes.ts            # サーモンラン記録の型・定数（クライアントからも使う）
-│   ├── sidePanelTypes.ts         # サイドパネルのスロット定義・設定の検証（クライアントからも使う）
-│   ├── salmonSchedule.ts         # サーモンランのスケジュールの型・変換（クライアントからも使う）
 │   ├── salmonScheduleFetch.ts    # サーモンランのスケジュールの取得・キャッシュ（サーバー専用）
-│   ├── scoreDisplayTypes.ts      # スコア表示の型・評価の表記・入力検証（クライアントからも使う）
 │   ├── scoreDisplay.ts           # スコア表示の保存と、リザルトの取り込みからの自動更新（サーバー専用）
-│   ├── telopTypes.ts             # 実況テロップの型・プリセットの検証（クライアントからも使う）
 │   ├── telop.ts                  # 実況テロップの状態・チャットの書き込み待ち（サーバー専用。ルート間で共有）
 │   ├── salmonCelebration.ts      # 取り込んだバイトの本日の最高記録などの判定とお祝いの文（サーバー専用）
-│   ├── voiceTypes.ts             # 読み上げの型・設定の検証（クライアントからも使う）
 │   ├── speech.ts                 # 読み上げキュー・設定・VOICEVOX との通信（サーバー専用）
-│   ├── salmonWeapons.ts          # サーモンランのブキの定義・ブキ埋めカードの型（クライアントからも使う）
 │   ├── weaponCard.ts             # ブキ埋めカードの状態（サーバー専用）
 │   ├── salmonReview.ts           # サーモンランの振り返りの集計（サーバー専用）
-│   ├── clipTypes.ts              # クリップの依頼の型・結果の検証（クライアントからも使う）
 │   ├── clips.ts                  # クリップの依頼の保存（サーバー専用）
-│   ├── salmonImportTypes.ts      # リザルトの取り込みの依頼の型・定数（クライアントからも使う）
 │   ├── salmonImports.ts          # リザルトの取り込みの依頼の保存・記録・入力検証（サーバー専用）
-│   ├── salmonBosses.ts           # オオモノシャケ・潮位の定義（クライアントからも使う）
 │   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
-│   ├── joinQueueTypes.ts         # 視聴者参加の受付の型・評価の読み取り・返信の文面・推定キケン度の計算（クライアントからも使う）
 │   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
-│   ├── breakTypes.ts             # 休憩の型・定数・経過時間の表記（クライアントからも使う）
 │   ├── break.ts                  # 休憩の状態（サーバー専用。メモリだけ）
-│   ├── salmonFortuneMessages.ts  # シャケみくじの文章（運勢ごとに 20 本。文章を直すときはここだけ）
-│   ├── salmonFortuneTypes.ts     # シャケみくじの型・確率・時間の定数・読み上げの文・設定の検証（クライアントからも使う）
 │   ├── salmonFortune.ts          # シャケみくじの抽選・順番待ち・連投の制限・設定（サーバー専用）
 │   ├── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
-│   ├── screenStampTypes.ts       # 画面スタンプの型・定数・言葉の正規化と照合・設定の検証（クライアントからも使う）
 │   └── screenStamp.ts            # 画面スタンプの状態・間隔の制限・配信ごとの集計（サーバー専用）
 ├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
 ├── docs/

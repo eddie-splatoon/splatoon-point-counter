@@ -1,5 +1,4 @@
-// サーモンランのリザルトの取り込み（iPhone ミラーリングのイカリング3から読み取る）の依頼の型と定数。
-// コントロールパネルからも使うため、DB（node:sqlite）に依存する lib/salmonImports.ts とは分けている
+// サーモンランのリザルトの取り込み（iPhone ミラーリングのイカリング3から読み取る）の依頼の型と定数
 
 export type SalmonImportStatus = 'pending' | 'processing' | 'succeeded' | 'failed';
 
@@ -31,10 +30,4 @@ export interface SalmonImportRequest {
     recordedCount: number; // 取りこぼしも含めて記録したバイトの数
     captures: string[];
     error: string | null;
-}
-
-/** 取り込みスクリプトが遡るときに使う、記録済みのバイトの日時と今のセッションの開始時刻 */
-export interface SalmonRecordedJobs {
-    playedAt: string[];
-    sessionStartedAt: number | null;
 }

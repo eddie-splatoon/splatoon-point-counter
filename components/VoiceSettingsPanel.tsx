@@ -18,15 +18,7 @@ import {
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {
-    MAX_SPEED_SCALE,
-    MAX_VOLUME_SCALE,
-    MIN_SPEED_SCALE,
-    MIN_VOLUME_SCALE,
-    VoiceSettings,
-    VoiceSpeaker,
-    voiceCredit,
-} from '@/domain/speech/voice';
+import {MAX_SPEED_SCALE, MAX_VOLUME_SCALE, MIN_SPEED_SCALE, MIN_VOLUME_SCALE, VoiceSettings, VoiceSpeaker, voiceCredit} from '@/domain/speech/voice';
 
 import SectionTitle from './SectionTitle';
 

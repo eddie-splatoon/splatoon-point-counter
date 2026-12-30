@@ -1,5 +1,6 @@
 // シャケみくじの抽選・順番待ち・設定（サーバー専用。node:sqlite に依存する）。
 // 設定だけを SQLite の app_state に保存し、引いた人の名前・user_id はメモリだけに持つ。
+import {FortuneData, FortuneDrawResult} from '@/application/fortune/dto';
 import {
     DEFAULT_FORTUNE_SETTINGS,
     fillFortuneMessage,
@@ -7,10 +8,8 @@ import {
     FORTUNE_LEAD_MS,
     FORTUNE_MAX_WAITING,
     FORTUNE_USER_INTERVAL_MS,
-    FortuneData,
     fortuneDisplayName,
     FortuneDraw,
-    FortuneDrawResult,
     FortuneId,
     FortuneSettings,
     fortuneSpeechText,

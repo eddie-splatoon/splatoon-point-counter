@@ -44,7 +44,7 @@ app/                        Next.js のルートだけ。page は presentation �
 - JSON を受け取るルートは `src/presentation/http/readJson.ts` で本文を読む（`Content-Type` が JSON でなければ 415、壊れていれば 400。本文を使わないルートは `rejectNonJson` で確かめる）
 - DB は使うときに開く（`src/infrastructure/sqlite/connection.ts` の `getDb`。`next build` がルートを読み込んだときに DB を作らないように）
 - 古いパスからの re-export は残さない
-- `tools/salmon-result/salmon_result.py` は、ブキとオオモノの定義の TypeScript を Node の型除去で直接読む。この 2 ファイル（今は `lib/salmonWeapons.ts` と `lib/salmonBosses.ts`）には import を書かない
+- `tools/salmon-result/salmon_result.py` は、ブキとオオモノの定義の TypeScript を Node の型除去で直接読む。この 2 ファイル（`src/domain/salmon/weapons.ts` と `src/domain/salmon/bosses.ts`）には import を書かない（ESLint で禁止している）
 
 ## 移行の状況
 
@@ -52,7 +52,7 @@ app/                        Next.js のルートだけ。page は presentation �
 |---|---|---|
 | 1 | 機能の説明を `docs/features/` に分ける | 済 |
 | 2 | 土台: エイリアス・ESLint のルール・DB の接続・JSON の受け取り | 済 |
-| 3 | 純粋な型・ルールを `domain/` へ | — |
+| 3 | 純粋な型・ルールを `domain/` へ | 済 |
 | 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | — |
 | 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | — |
 | 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | — |

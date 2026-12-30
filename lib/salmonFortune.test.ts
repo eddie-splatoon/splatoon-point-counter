@@ -1,13 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  DEFAULT_FORTUNE_SETTINGS,
-  FORTUNE_DISPLAY_MS,
-  FORTUNE_LEAD_MS,
-  FORTUNE_MAX_WAITING,
-  FORTUNE_USER_INTERVAL_MS,
-} from '@/domain/fortune/fortune';
+import { DEFAULT_FORTUNE_SETTINGS, FORTUNE_DISPLAY_MS, FORTUNE_LEAD_MS, FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS } from '@/domain/fortune/fortune';
 import { getDefaultVoiceSettings } from '@/domain/speech/voice';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';

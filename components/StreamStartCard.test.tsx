@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import StreamStartCard from './StreamStartCard';
 
-import type { SalmonSummary } from '@/domain/salmon/job';
+import type { SalmonSummary } from '@/application/salmon/dto';
 
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);

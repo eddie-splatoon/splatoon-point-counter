@@ -5,7 +5,7 @@ import axios from 'axios';
 import {toBlob} from 'html-to-image';
 import React, {useEffect, useRef, useState} from 'react';
 
-import {SalmonSessionReview} from '@/domain/salmon/job';
+import {SalmonSessionReview} from '@/application/salmon/dto';
 
 import {StreamData} from '../app/api/stream-data/route';
 import {downloadBlob} from '../lib/weaponCardImage';

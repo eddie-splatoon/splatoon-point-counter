@@ -1,12 +1,12 @@
 // 実況テロップの状態（いま出ているテロップ・Twitch のチャットへの書き込み待ち）とプリセットの読み込み（サーバー専用。node:sqlite に依存する）。
 // /api/telop のほか /api/salmon/import（記録のお祝い）からも出す
+import {TelopData} from '@/application/telop/dto';
 import {
     FOLLOW_SPEECH_TEXT,
     FOLLOW_TELOP_COOLDOWN_MS,
     FOLLOW_TELOP_TEXT,
     Telop,
     TelopChatPost,
-    TelopData,
     TelopEffect,
     TelopPreset,
     getDefaultTelopSettings,

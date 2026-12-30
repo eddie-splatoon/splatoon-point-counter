@@ -1,4 +1,4 @@
-// スコア表示（/obs-overlay の scoreLabel / scoreValue）の型・定数・検証。クライアント（コントロールパネル）からも使う
+// スコア表示（/obs-overlay の scoreLabel / scoreValue）の型・定数・検証
 
 export interface ScoreDisplay {
     scoreLabel: string;

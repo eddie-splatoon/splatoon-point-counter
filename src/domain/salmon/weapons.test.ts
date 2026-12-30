@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  SALMON_SPECIALS, SALMON_WEAPONS, SALMON_WEAPON_CATEGORIES, SALMON_WEAPON_COUNT, findSalmonSpecial, findSalmonWeapon, isSalmonSpecialKey, isSalmonWeaponKey,
-  specialImageUrl, weaponImageUrl,
+  SALMON_SPECIALS,
+  SALMON_WEAPONS,
+  SALMON_WEAPON_CATEGORIES,
+  SALMON_WEAPON_COUNT,
+  findSalmonSpecial,
+  findSalmonWeapon,
+  isSalmonSpecialKey,
+  isSalmonWeaponKey,
+  specialImageUrl,
+  weaponImageUrl,
 } from './weapons';
 
 describe('SALMON_WEAPONS', () => {

@@ -1,5 +1,5 @@
-// 画面スタンプ（チャットの「ナイス」などを配信画面に大きく出す）の型・定数・判定・設定の検証（クライアントからも使う）
-import {normalizeJoinText} from '@/domain/joinQueue/rating';
+// 画面スタンプ（チャットの「ナイス」などを配信画面に大きく出す）の型・定数・判定・設定の検証
+import {normalizeJoinText} from '@/domain/shared/text';
 
 /**
  * スタンプ 1 つ。label は画面に出す文字、words はチャットでこれだけ書かれたら出す言葉。
@@ -29,12 +29,6 @@ export interface ScreenStampShown {
     timestamp: number;
 }
 
-export interface ScreenStampData {
-    current: ScreenStampShown | null;
-    /** 応答したときのサーバーの時計（経過時間をブラウザの時計に置き換えるため） */
-    serverTime: number;
-}
-
 /** 配信の枠ごとの集計。出した人の名前・本文は残さない */
 export interface ScreenStampWindowStats {
     startedAt: number;
@@ -44,8 +38,6 @@ export interface ScreenStampWindowStats {
     lastShownAt: number;
     stamps: {id: string; label: string; shown: number; users: number}[];
 }
-
-export type ScreenStampChatResult = 'disabled' | 'none' | 'throttled' | 'shown';
 
 export const SCREEN_STAMP_DISPLAY_MS = 2000;
 /** 同じスタンプを出し直さない時間 */

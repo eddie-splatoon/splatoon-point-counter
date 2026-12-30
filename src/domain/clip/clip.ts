@@ -1,4 +1,4 @@
-// Twitch のクリップの依頼の型と定数。コントロールパネルからも使うため、DB（node:sqlite）に依存する lib/clips.ts とは分けている
+// Twitch のクリップの依頼の型・定数・結果の検証
 
 export const CLIP_SOURCES = ['voice', 'button'] as const;
 export type ClipSource = (typeof CLIP_SOURCES)[number];

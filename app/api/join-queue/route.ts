@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 
-import {JOIN_ANNOUNCEMENT_KINDS, JOIN_ARGS_MAX_LENGTH, JoinAnnouncementKind, formatJoinAnnouncement} from '@/domain/joinQueue/rating';
+import {JOIN_ANNOUNCEMENT_KINDS, JoinAnnouncementKind, formatJoinAnnouncement} from '@/domain/joinQueue/messages';
+import {JOIN_ARGS_MAX_LENGTH} from '@/domain/joinQueue/rating';
 import {readJson} from '@/presentation/http/readJson';
 
 import {

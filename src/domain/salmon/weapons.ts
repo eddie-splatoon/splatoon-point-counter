@@ -1,4 +1,5 @@
-// サーモンランで支給されるブキ（ブキ埋めカード・戦績記録で使う）。クライアントからも使うため DB に依存させない
+// サーモンランで支給されるブキ（ブキ埋めカード・戦績記録で使う）。
+// tools/salmon-result/salmon_result.py が Node の型除去で直接読むので、このファイルには import を書かない
 
 export const SALMON_WEAPON_CATEGORIES = [
     'シューター', 'ブラスター', 'ローラー', 'フデ', 'チャージャー', 'スロッシャー',
@@ -136,17 +137,3 @@ export const isSalmonSpecialKey = (value: unknown): value is string => typeof va
 
 export const specialImageUrl = (special: SalmonSpecial): string =>
     `https://raw.githubusercontent.com/Leanny/splat3/main/images/subspe/Wsp_${special.image}00.png`;
-
-// ---- ブキ埋めカード ----
-
-export interface ObtainedWeapon {
-    key: string;
-    at: number; // 最初に埋まった時刻
-    source: 'job' | 'manual'; // job: 戦績の記録から（記録を取り消すと外れる）、manual: 手動で埋めた
-}
-
-export interface WeaponCard {
-    startedAt: number; // カードを始めた時刻。これ以降の記録のブキで埋まる
-    total: number;
-    obtained: ObtainedWeapon[]; // 埋まった順
-}

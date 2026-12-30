@@ -5,7 +5,7 @@ import { SALMON_WEAPONS } from '@/domain/salmon/weapons';
 
 import WeaponCard from './WeaponCard';
 
-import type { WeaponCard as WeaponCardData } from '@/domain/salmon/weapons';
+import type { WeaponCard as WeaponCardData } from '@/application/salmon/dto';
 
 const cardOf = (keys: string[], startedAt = 1000): WeaponCardData => ({
   startedAt,

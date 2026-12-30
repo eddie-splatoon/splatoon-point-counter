@@ -5,7 +5,8 @@ import axios from 'axios';
 import {motion} from 'motion/react';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {JOIN_CHANNEL_NAME, JOIN_HOST_NAME, JoinQueuePublicView} from '@/domain/joinQueue/rating';
+import {JoinQueuePublicView} from '@/application/joinQueue/dto';
+import {JOIN_CHANNEL_NAME, JOIN_HOST_NAME} from '@/domain/joinQueue/guide';
 
 import {StreamData} from '../api/stream-data/route';
 

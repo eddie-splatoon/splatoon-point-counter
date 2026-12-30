@@ -1,4 +1,4 @@
-// 合成音声（VOICEVOX）の読み上げの型と定数。クライアントからも使うため DB や fetch に依存させない
+// 合成音声（VOICEVOX）の読み上げの型・定数・設定の検証
 
 // 読み上げキュー: 1 件の文字数、件数、残しておく時間（読み上げ待ちが溜まりすぎないように古いものから捨てる）
 export const MAX_SPEECH_LENGTH = 100;
@@ -23,11 +23,6 @@ export interface SpeechItem {
     id: number;
     text: string;
     createdAt: number;
-}
-
-export interface SpeechData {
-    items: SpeechItem[];
-    serverTime: number;
 }
 
 export interface VoiceSpeaker {

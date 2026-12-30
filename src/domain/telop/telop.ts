@@ -1,4 +1,4 @@
-// 実況テロップの型と定数。クライアントからも使うため DB に依存させない
+// 実況テロップの型・定数・プリセットの検証
 
 export const MAX_TELOP_PRESETS = 50;
 export const MAX_TELOP_LENGTH = 30;
@@ -49,13 +49,6 @@ export const telopDisplayDuration = (telop: Pick<Telop, 'effect'>): number => {
     if (telop.effect === 'record') return RECORD_TELOP_DISPLAY_DURATION;
     return TELOP_DISPLAY_DURATION;
 };
-
-export interface TelopData {
-    presets: TelopPreset[];
-    current: Telop | null; // 最後に出したテロップ。表示するかはオーバーレイが timestamp で決める
-    revision: number;
-    serverTime: number; // 応答時のサーバー時刻。オーバーレイは経過時間をこれで測る（ブラウザとサーバーの時計がずれていても表示時間を守るため）
-}
 
 /** Twitch のチャットへの書き込み待ち。Twitch 連携スクリプトが拾って書き込む */
 export interface TelopChatPost {

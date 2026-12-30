@@ -4,7 +4,8 @@ import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {SCREEN_STAMP_DISPLAY_MS, ScreenStampData, ScreenStampShown} from '@/domain/screenStamp/screenStamp';
+import {ScreenStampData} from '@/application/screenStamp/dto';
+import {SCREEN_STAMP_DISPLAY_MS, ScreenStampShown} from '@/domain/screenStamp/screenStamp';
 
 import {StreamData} from '../app/api/stream-data/route';
 

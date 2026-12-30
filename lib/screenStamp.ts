@@ -1,5 +1,6 @@
 // 画面スタンプの状態（サーバー専用。node:sqlite に依存する）。
 // 設定と配信ごとの集計は SQLite の app_state、いま出ているスタンプと間隔の判定・数えるための user_id はメモリだけに持つ。
+import {ScreenStampChatResult, ScreenStampData} from '@/application/screenStamp/dto';
 import {
     matchScreenStamp,
     parseStoredScreenStampSettings,
@@ -7,8 +8,6 @@ import {
     SCREEN_STAMP_SAME_INTERVAL_MS,
     SCREEN_STAMP_STATS_DAYS,
     SCREEN_STAMP_WINDOW_GAP_MS,
-    ScreenStampChatResult,
-    ScreenStampData,
     ScreenStampSettings,
     ScreenStampShown,
     ScreenStampWindowStats,

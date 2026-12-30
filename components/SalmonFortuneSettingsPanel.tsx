@@ -5,7 +5,8 @@ import {Alert, Box, Button, FormControlLabel, NativeSelect, Paper, Slider, Switc
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS, FortuneDrawResult, FORTUNES, FortuneSettings} from '@/domain/fortune/fortune';
+import {FortuneDrawResult} from '@/application/fortune/dto';
+import {FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS, FORTUNES, FortuneSettings} from '@/domain/fortune/fortune';
 
 import {useSaveStatus} from './controlPanelContext';
 import SectionTitle from './SectionTitle';

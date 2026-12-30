@@ -3,7 +3,7 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {WeaponCard as WeaponCardData} from '@/domain/salmon/weapons';
+import {WeaponCard as WeaponCardData} from '@/application/salmon/dto';
 
 import WeaponCard from '../../components/WeaponCard';
 import {StreamData} from '../api/stream-data/route';

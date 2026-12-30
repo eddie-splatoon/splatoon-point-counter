@@ -19,7 +19,7 @@ import {
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {WeaponCard} from '@/domain/salmon/weapons';
+import {WeaponCard} from '@/application/salmon/dto';
 
 import {StreamData} from '../app/api/stream-data/route';
 import {downloadBlob, renderWeaponCardImage, weaponCardImageFileName} from '../lib/weaponCardImage';

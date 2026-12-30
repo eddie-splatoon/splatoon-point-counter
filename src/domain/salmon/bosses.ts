@@ -1,4 +1,5 @@
-// サーモンランのオオモノシャケと、バイトの詳細（潮位など）の定義。クライアントからも使うため DB に依存させない
+// サーモンランのオオモノシャケと、バイトの詳細（潮位など）の定義。
+// tools/salmon-result/salmon_result.py が Node の型除去で直接読むので、このファイルには import を書かない
 
 export interface SalmonBoss {
     key: string; // stat.ink の key

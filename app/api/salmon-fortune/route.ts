@@ -1,6 +1,12 @@
 import {NextResponse} from 'next/server';
 
-import {FORTUNE_MESSAGE_ID_MAX_LENGTH, FORTUNE_USER_ID_MAX_LENGTH, FORTUNE_USER_NAME_MAX_LENGTH, isFortuneId, parseFortuneSettings} from '@/domain/fortune/fortune';
+import {
+    FORTUNE_MESSAGE_ID_MAX_LENGTH,
+    FORTUNE_USER_ID_MAX_LENGTH,
+    FORTUNE_USER_NAME_MAX_LENGTH,
+    isFortuneId,
+    parseFortuneSettings,
+} from '@/domain/fortune/fortune';
 import {readJson} from '@/presentation/http/readJson';
 
 import {
