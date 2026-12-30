@@ -205,9 +205,12 @@
 │   │   │   └── rating.ts           # 評価の読み取り（表記ゆれの別名表）
 │   │   ├── salmon/
 │   │   │   ├── bosses.ts           # オオモノシャケ・潮位の定義（Python も読む。import を書かない）
+│   │   │   ├── bossRanking.ts      # オオモノごとの討伐数の並べ方
 │   │   │   ├── importRequest.ts    # リザルトの取り込みの依頼の型・定数
-│   │   │   ├── job.ts              # サーモンランの記録（バイト・詳細・セッション）の型・定数
+│   │   │   ├── job.ts              # バイトの記録とセッションの型・定数・入力の検証
+│   │   │   ├── jobDetails.ts       # 取り込んだバイトの詳細の型・定数・検証
 │   │   │   ├── schedule.ts         # サーモンランのスケジュールの型・変換
+│   │   │   ├── weaponCard.ts       # ブキ埋めカードの保存する状態・入力の検証
 │   │   │   └── weapons.ts          # サーモンランのブキ・スペシャルの定義（Python も読む。import を書かない）
 │   │   ├── screenStamp/
 │   │   │   └── screenStamp.ts      # 画面スタンプの型・定数・言葉の正規化と照合・設定の検証
@@ -238,7 +241,11 @@
 │   │   ├── joinQueue/
 │   │   │   └── dto.ts              # /api/join-queue の応答の型
 │   │   ├── salmon/
-│   │   │   └── dto.ts              # /api/salmon・/api/weapon-card などの応答の型
+│   │   │   ├── dto.ts              # /api/salmon・/api/weapon-card などの応答の型
+│   │   │   ├── ports.ts            # 記録の保存・振り返りの集計・スケジュールのポート
+│   │   │   ├── recordService.ts    # セッションの開始、バイトの記録・合計・討伐数の順位
+│   │   │   ├── reviewService.ts    # 配信の最後に出す振り返りの集計
+│   │   │   └── weaponCardService.ts # ブキ埋めカード（記録と手動分を合わせる）
 │   │   ├── screenStamp/
 │   │   │   └── dto.ts              # /api/screen-stamp の応答の型
 │   │   ├── shared/
@@ -258,12 +265,17 @@
 │   │   │   └── readLimitedBytes.ts # 外部の API の応答を、上限のバイト数まで読む
 │   │   ├── memory/
 │   │   │   └── globalState.ts      # globalThis に置くメモリの状態（ルートをまたいで共有する）
+│   │   ├── splaSchedule/
+│   │   │   └── splaScheduleClient.ts # サーモンランのスケジュールの取得・キャッシュ（非公式 API）
 │   │   ├── sqlite/
 │   │   │   ├── appState.ts         # 1 つの値を JSON で丸ごと保存するキーバリュー（app_state）とキーの一覧
 │   │   │   ├── clipRepository.ts   # クリップの依頼の保存（twitch_clips）
 │   │   │   ├── connection.ts       # SQLite の接続（使うときに開く）
 │   │   │   ├── migrations.ts       # 後から足した列の追加
-│   │   │   └── schema.ts           # テーブルの定義
+│   │   │   ├── salmonJobRepository.ts # セッションとバイトの記録の保存（詳細の子テーブルを含む）
+│   │   │   ├── salmonReviewQuery.ts # 振り返りの集計の SQL
+│   │   │   ├── schema.ts           # テーブルの定義
+│   │   │   └── transaction.ts      # 複数の書き込みを 1 つにまとめる
 │   │   └── voicevox/
 │   │       └── voicevoxClient.ts   # VOICEVOX との通信
 │   ├── composition/
@@ -272,17 +284,14 @@
 │   │   └── testing.ts              # テスト用のリセット（空の DB・メモリ）
 │   └── presentation/
 │       └── http/
+│           ├── parseId.ts          # URL のパラメーターの id の検証
 │           └── readJson.ts         # ルートの JSON の受け取り（415 / 400）
 ├── lib/
 │   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
 │   ├── localStorage.ts           # ローカルストレージのラッパー
 │   ├── streamSettings.ts         # オーバーレイの設定の保存（サーバー専用。SQLite）
-│   ├── salmon.ts                 # サーモンラン記録のデータアクセス・入力検証（サーバー専用）
-│   ├── salmonScheduleFetch.ts    # サーモンランのスケジュールの取得・キャッシュ（サーバー専用）
 │   ├── scoreDisplay.ts           # スコア表示の保存と、リザルトの取り込みからの自動更新（サーバー専用）
 │   ├── salmonCelebration.ts      # 取り込んだバイトの本日の最高記録などの判定とお祝いの文（サーバー専用）
-│   ├── weaponCard.ts             # ブキ埋めカードの状態（サーバー専用）
-│   ├── salmonReview.ts           # サーモンランの振り返りの集計（サーバー専用）
 │   ├── salmonImports.ts          # リザルトの取り込みの依頼の保存・記録・入力検証（サーバー専用）
 │   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
 │   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
