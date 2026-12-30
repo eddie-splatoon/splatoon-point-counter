@@ -201,7 +201,7 @@
 │   │   │   ├── guide.ts            # 合流のしかたの説明の定数・パスワードの検証
 │   │   │   ├── hazard.ts           # 部屋の推定キケン度の計算
 │   │   │   ├── messages.ts         # 受付の返信・お知らせ・配信画面の文面
-│   │   │   ├── queue.ts            # 受付の列の上限・集計の型
+│   │   │   ├── queue.ts            # 受付の列の上限と、枠ごとの集計の型・保存値の読み取り
 │   │   │   └── rating.ts           # 評価の読み取り（表記ゆれの別名表）
 │   │   ├── salmon/
 │   │   │   ├── bosses.ts           # オオモノシャケ・潮位の定義（Python も読む。import を書かない）
@@ -242,9 +242,11 @@
 │   │   │   ├── dto.ts              # /api/twitch・/api/tiktok の応答の型
 │   │   │   └── followersService.ts # Twitch / TikTok のフォロワー数の受け取り
 │   │   ├── fortune/
-│   │   │   └── dto.ts              # /api/salmon-fortune の応答の型
+│   │   │   ├── dto.ts              # /api/salmon-fortune の応答の型
+│   │   │   └── fortuneService.ts   # シャケみくじの抽選・順番待ち・連投の制限・設定
 │   │   ├── joinQueue/
-│   │   │   └── dto.ts              # /api/join-queue の応答の型
+│   │   │   ├── dto.ts              # /api/join-queue の応答の型
+│   │   │   └── joinQueueService.ts # 視聴者参加の受付の列（メモリだけ）・枠ごとの集計・部屋の推定キケン度・お知らせ
 │   │   ├── salmon/
 │   │   │   ├── celebrationService.ts # 記録したバイトのお祝い（テロップ・コメント）
 │   │   │   ├── dto.ts              # /api/salmon・/api/weapon-card などの応答の型
@@ -254,7 +256,8 @@
 │   │   │   ├── reviewService.ts    # 配信の最後に出す振り返りの集計
 │   │   │   └── weaponCardService.ts # ブキ埋めカード（記録と手動分を合わせる）
 │   │   ├── screenStamp/
-│   │   │   └── dto.ts              # /api/screen-stamp の応答の型
+│   │   │   ├── dto.ts              # /api/screen-stamp の応答の型
+│   │   │   └── screenStampService.ts # 画面スタンプの判定・間隔の制限・配信ごとの集計・設定
 │   │   ├── shared/
 │   │   │   └── ports.ts            # 共通のポート（メモリの状態・設定の保存先）
 │   │   ├── speech/
@@ -301,10 +304,7 @@
 │   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
 │   ├── localStorage.ts           # ローカルストレージのラッパー
 │   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
-│   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
-│   ├── salmonFortune.ts          # シャケみくじの抽選・順番待ち・連投の制限・設定（サーバー専用）
-│   ├── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
-│   └── screenStamp.ts            # 画面スタンプの状態・間隔の制限・配信ごとの集計（サーバー専用）
+│   └── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
 ├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
 ├── docs/
 │   ├── architecture.md           # 層のルール・設計の決めごと・移行の状況
