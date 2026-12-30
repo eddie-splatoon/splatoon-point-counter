@@ -192,6 +192,7 @@
 │   │   ├── clip/
 │   │   │   └── clip.ts             # クリップの依頼の型・結果の検証
 │   │   ├── followers/
+│   │   │   ├── followers.ts        # 連携スクリプトから受け取るフォロワー数の型・検証
 │   │   │   └── progress.ts         # フォロワーゲージに出す値（目標の決め方）
 │   │   ├── fortune/
 │   │   │   ├── fortune.ts          # シャケみくじの型・確率・時間の定数・読み上げの文・設定の検証
@@ -218,11 +219,20 @@
 │   │   ├── speech/
 │   │   │   └── voice.ts            # 読み上げの型・設定の検証・クレジットの表記
 │   │   ├── stream/
+│   │   │   ├── caption.ts          # 字幕の型・行数と長さの上限
 │   │   │   ├── scoreDisplay.ts     # スコア表示の型・評価の表記・入力検証
 │   │   │   └── settings.ts         # オーバーレイの設定（フォント・メッセージ・バーンダウン）の型・既定値・入力検証
 │   │   └── telop/
 │   │       └── telop.ts            # 実況テロップの型・定数・プリセットの検証
 │   ├── application/
+│   │   ├── break/
+│   │   │   └── breakService.ts     # 休憩の開始・終了・解除忘れの知らせ
+│   │   ├── clip/
+│   │   │   ├── clipService.ts      # クリップの依頼・結果・期限切れ
+│   │   │   └── ports.ts            # クリップの保存のポート
+│   │   ├── followers/
+│   │   │   ├── dto.ts              # /api/twitch・/api/tiktok の応答の型
+│   │   │   └── followersService.ts # Twitch / TikTok のフォロワー数の受け取り
 │   │   ├── fortune/
 │   │   │   └── dto.ts              # /api/salmon-fortune の応答の型
 │   │   ├── joinQueue/
@@ -232,21 +242,34 @@
 │   │   ├── screenStamp/
 │   │   │   └── dto.ts              # /api/screen-stamp の応答の型
 │   │   ├── shared/
-│   │   │   └── ports.ts            # 機能をまたぐポート（StateRef: メモリの状態の置き場所）
+│   │   │   └── ports.ts            # 共通のポート（メモリの状態・設定の保存先）
 │   │   ├── speech/
-│   │   │   └── dto.ts              # /api/speech の応答の型
+│   │   │   ├── dto.ts              # /api/speech の応答の型
+│   │   │   ├── ports.ts            # 合成音声のポート
+│   │   │   └── speechService.ts    # 読み上げキュー・設定・キューの 1 件の音声
+│   │   ├── stream/
+│   │   │   ├── captionService.ts   # 字幕の行の追加・消去
+│   │   │   └── dto.ts              # /api/caption の応答の型
 │   │   └── telop/
-│   │       └── dto.ts              # /api/telop の応答の型
+│   │       ├── dto.ts              # /api/telop の応答の型
+│   │       └── telopService.ts     # 実況テロップの表示・プリセット・チャットの書き込み待ち
 │   ├── infrastructure/
 │   │   ├── http/
 │   │   │   └── readLimitedBytes.ts # 外部の API の応答を、上限のバイト数まで読む
 │   │   ├── memory/
 │   │   │   └── globalState.ts      # globalThis に置くメモリの状態（ルートをまたいで共有する）
-│   │   └── sqlite/
-│   │       ├── appState.ts         # 1 つの値を JSON で丸ごと保存するキーバリュー（app_state）
-│   │       ├── connection.ts       # SQLite の接続（使うときに開く）
-│   │       ├── migrations.ts       # 後から足した列の追加
-│   │       └── schema.ts           # テーブルの定義
+│   │   ├── sqlite/
+│   │   │   ├── appState.ts         # 1 つの値を JSON で丸ごと保存するキーバリュー（app_state）とキーの一覧
+│   │   │   ├── clipRepository.ts   # クリップの依頼の保存（twitch_clips）
+│   │   │   ├── connection.ts       # SQLite の接続（使うときに開く）
+│   │   │   ├── migrations.ts       # 後から足した列の追加
+│   │   │   └── schema.ts           # テーブルの定義
+│   │   └── voicevox/
+│   │       └── voicevoxClient.ts   # VOICEVOX との通信
+│   ├── composition/
+│   │   ├── container.ts            # ユースケースの組み立て（ルートはここの service を呼ぶ）
+│   │   ├── state.ts                # メモリの状態の一覧
+│   │   └── testing.ts              # テスト用のリセット（空の DB・メモリ）
 │   └── presentation/
 │       └── http/
 │           └── readJson.ts         # ルートの JSON の受け取り（415 / 400）
@@ -257,16 +280,12 @@
 │   ├── salmon.ts                 # サーモンラン記録のデータアクセス・入力検証（サーバー専用）
 │   ├── salmonScheduleFetch.ts    # サーモンランのスケジュールの取得・キャッシュ（サーバー専用）
 │   ├── scoreDisplay.ts           # スコア表示の保存と、リザルトの取り込みからの自動更新（サーバー専用）
-│   ├── telop.ts                  # 実況テロップの状態・チャットの書き込み待ち（サーバー専用。ルート間で共有）
 │   ├── salmonCelebration.ts      # 取り込んだバイトの本日の最高記録などの判定とお祝いの文（サーバー専用）
-│   ├── speech.ts                 # 読み上げキュー・設定・VOICEVOX との通信（サーバー専用）
 │   ├── weaponCard.ts             # ブキ埋めカードの状態（サーバー専用）
 │   ├── salmonReview.ts           # サーモンランの振り返りの集計（サーバー専用）
-│   ├── clips.ts                  # クリップの依頼の保存（サーバー専用）
 │   ├── salmonImports.ts          # リザルトの取り込みの依頼の保存・記録・入力検証（サーバー専用）
 │   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
 │   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
-│   ├── break.ts                  # 休憩の状態（サーバー専用。メモリだけ）
 │   ├── salmonFortune.ts          # シャケみくじの抽選・順番待ち・連投の制限・設定（サーバー専用）
 │   ├── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
 │   └── screenStamp.ts            # 画面スタンプの状態・間隔の制限・配信ごとの集計（サーバー専用）

@@ -40,6 +40,9 @@ app/                        Next.js のルートだけ。page は presentation �
 
 - **ポートは外部とのやり取りだけに作る**（DB・メモリの状態・外部の API）。時計と乱数はポートにせず、引数で渡す（`now = Date.now()` / `random = Math.random`）
 - DI ライブラリは使わず、関数（`createXxxService(deps)`）で組み立てる
+- よく使うポートは 2 つ（`src/application/shared/ports.ts`）: `StateRef<T>`（メモリの状態）と `SettingsStore<T>`（`app_state` に丸ごと保存する設定。未保存・壊れているときの値は、組み立てるときに渡す domain の `parseStored…` が決める）
+- 組み立ては `src/composition/container.ts`、メモリの状態の一覧は `src/composition/state.ts`。ルートは container の `xxxService` を呼ぶ。サービスどうしは引数で受け取る（例: テロップは `speech: Pick<SpeechService, 'enqueue'>`）
+- テストは container の実物を使い、各テストの前に `src/composition/testing.ts` の `resetForTest()` で空の DB とメモリに戻す
 - メモリの状態は `src/infrastructure/memory/globalState.ts` で `globalThis` に置く。Next.js ではルートごとにモジュールが別に読み込まれるので、モジュールの変数では共有できない
 - JSON を受け取るルートは `src/presentation/http/readJson.ts` で本文を読む（`Content-Type` が JSON でなければ 415、壊れていれば 400。本文を使わないルートは `rejectNonJson` で確かめる）
 - DB は使うときに開く（`src/infrastructure/sqlite/connection.ts` の `getDb`。`next build` がルートを読み込んだときに DB を作らないように）
@@ -53,7 +56,7 @@ app/                        Next.js のルートだけ。page は presentation �
 | 1 | 機能の説明を `docs/features/` に分ける | 済 |
 | 2 | 土台: エイリアス・ESLint のルール・DB の接続・JSON の受け取り | 済 |
 | 3 | 純粋な型・ルールを `domain/` へ | 済 |
-| 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | — |
+| 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | 済 |
 | 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | — |
 | 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | — |
 | 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | — |
