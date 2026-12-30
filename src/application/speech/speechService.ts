@@ -83,8 +83,8 @@ export function createSpeechService({queue: ref, settings, synthesizer}: {
         return audio;
     }
 
-    /** キューの 1 件の音声。任意の文を読ませないよう、キューにある id だけを受け付ける。合成できなければ例外を投げる */
-    async function audioOf(id: number): Promise<ArrayBuffer | 'notFound' | 'disabled'> {
+    /** キューの 1 件の音声。任意の文を読ませないよう、キューにある id だけを受け付ける。合成できなければ Promise が失敗する */
+    function audioOf(id: number): Promise<ArrayBuffer> | 'notFound' | 'disabled' {
         const item = list().find((i) => i.id === id);
         if (!item) return 'notFound';
         const voice = settings.load();
