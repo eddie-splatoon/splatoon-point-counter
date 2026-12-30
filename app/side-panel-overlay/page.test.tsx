@@ -2,9 +2,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getInitialStreamData } from '@/application/stream/testing';
 import { getDefaultSidePanelSettings, SidePanelSettings } from '@/domain/sidePanel/settings';
 
-import { getInitialStreamData } from '../api/stream-data/route';
 
 import SidePanelOverlayPage from './page';
 

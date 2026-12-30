@@ -4,9 +4,9 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {WeaponCard as WeaponCardData} from '@/application/salmon/dto';
+import {StreamData} from '@/application/stream/dto';
 
 import WeaponCard from '../../components/WeaponCard';
-import {StreamData} from '../api/stream-data/route';
 
 const POLLING_INTERVAL = 2000; // 2秒
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};

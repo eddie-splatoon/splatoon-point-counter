@@ -3,9 +3,10 @@
 import axios from 'axios';
 import React, { useState, useEffect, useCallback } from 'react';
 
+import { StreamData } from '@/application/stream/dto';
+
 import BurndownChart from '../../components/BurndownChart';
 import FireworksEffect from '../../components/FireworksEffect';
-import { StreamData } from '../api/stream-data/route';
 import '../../components/FireworksEffect.css';
 
 const POLLING_INTERVAL = 2000; // 2秒

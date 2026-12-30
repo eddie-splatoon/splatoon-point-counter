@@ -1,6 +1,9 @@
+import {AchievementValues, PreviousBest} from '@/domain/salmon/celebration';
+import {SalmonImportRequest} from '@/domain/salmon/importRequest';
 import {BossCount, NewSalmonJob, SalmonGrade, SalmonJob, SalmonJobKind, SalmonSession, SalmonTotals} from '@/domain/salmon/job';
 import {SalmonJobDetails} from '@/domain/salmon/jobDetails';
 import {SalmonScheduleData} from '@/domain/salmon/schedule';
+import {TeamScore} from '@/domain/stream/importedScore';
 
 import {SalmonReviewJob, SalmonSessionWithTotals} from './dto';
 
@@ -35,6 +38,34 @@ export interface SalmonJobRepository {
     bossCountsOfSession(sessionId: number): BossCount[];
     /** createdAt 以降に記録したバイトの支給ブキ（古い順） */
     listSuppliedWeapons(createdAt: number): {at: number; weapons: string[]}[];
+    /** 取り込んだバイトの日時（イカリング3の表示。新しい順） */
+    listPlayedAt(limit: number): string[];
+    /** その日時のバイトを取り込んだか */
+    isRecorded(playedAt: string): boolean;
+    /** バイトの値と、同じセッションのそれより前のバイトの最大（お祝いの判定に使う） */
+    findWithPreviousBest(jobId: number): {job: AchievementValues; previous: PreviousBest} | null;
+    /** 取り込んだバイトのうち、この種類で、チームの金イクラを読めたもの */
+    listTeamScores(kind: SalmonJobKind): TeamScore[];
+}
+
+/** リザルトの取り込みの依頼 */
+export interface SalmonImportRepository {
+    find(id: number): SalmonImportRequest | null;
+    /** 処理待ち・取り込み中の依頼（古いもの） */
+    findActive(): SalmonImportRequest | null;
+    add(requestedAt: number): SalmonImportRequest;
+    /** 処理待ちの依頼（古い順） */
+    listPending(): SalmonImportRequest[];
+    /** 新しい順 */
+    list(limit: number): SalmonImportRequest[];
+    /** before より前の処理待ちの依頼を失敗にする */
+    failPendingBefore(before: number, completedAt: number, error: string): void;
+    /** before より前に始めて、取り込み中のままの依頼を失敗にする */
+    failProcessingBefore(before: number, completedAt: number, error: string): void;
+    /** 処理待ちの依頼を取り込み中にする。処理待ちでなければ false */
+    start(id: number, startedAt: number): boolean;
+    fail(id: number, result: {error: string; captures: string[]}, completedAt: number): void;
+    succeed(id: number, result: {jobId: number; playedAt: string; recordedCount: number; captures: string[]}, completedAt: number): void;
 }
 
 /** 振り返りの集計に使うバイト */

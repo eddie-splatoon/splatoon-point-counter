@@ -4,8 +4,8 @@ import { toBlob } from 'html-to-image';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SalmonSessionReview } from '@/application/salmon/dto';
+import { getInitialStreamData } from '@/application/stream/testing';
 
-import { getInitialStreamData } from '../app/api/stream-data/route';
 import { downloadBlob } from '../lib/weaponCardImage';
 
 import SalmonReviewDownload, { salmonReviewImageFileName } from './SalmonReviewDownload';

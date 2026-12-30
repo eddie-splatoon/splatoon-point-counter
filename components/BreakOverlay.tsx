@@ -4,9 +4,9 @@ import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {StreamData} from '@/application/stream/dto';
 import {BreakState, formatBreakElapsed, localBreakStart} from '@/domain/break/break';
 
-import {StreamData} from '../app/api/stream-data/route';
 
 const POLLING_INTERVAL = 1000;
 const FONT_POLLING_INTERVAL = 2000;

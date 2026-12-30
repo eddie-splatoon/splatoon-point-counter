@@ -2,10 +2,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { salmonRecordService } from '@/composition/container';
+import { salmonRecordService, telopService } from '@/composition/container';
 import { resetForTest } from '@/composition/testing';
 
-import * as celebration from '../../../../lib/salmonCelebration';
 import { GET as getScoreDisplay } from '../../score-display/route';
 import { GET as getTelop } from '../../telop/route';
 
@@ -106,7 +105,7 @@ describe('Salmon import API', () => {
 
     it('still records the job when celebrating fails', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.spyOn(celebration, 'detectAchievements').mockImplementation(() => { throw new Error('boom'); });
+      vi.spyOn(telopService, 'showCelebration').mockImplementation(() => { throw new Error('boom'); });
       const response = await importJobs([{ job, playedAt: '2026/11/10 21:05', details: allBosses }]);
 
       expect(response.status).toBe(200);

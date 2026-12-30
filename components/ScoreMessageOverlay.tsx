@@ -3,7 +3,7 @@
 import axios from 'axios';
 import React, {useState, useEffect} from 'react';
 
-import {StreamData} from '../app/api/stream-data/route';
+import {StreamData} from '@/application/stream/dto';
 
 import BubbleEffect from './BubbleEffect';
 import HeartEffect from './HeartEffect';

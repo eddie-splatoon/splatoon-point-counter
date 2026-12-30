@@ -6,13 +6,13 @@ import {RatedPerson, StreamerRating, estimateRoomHazard, recommendHazards, round
 import {formatCancelReply, formatFullReply, formatJoinReply} from '@/domain/joinQueue/messages';
 import {JOIN_QUEUE_MAX_ENTRIES, JOIN_STATS_DAYS, JoinQueueWindowStats} from '@/domain/joinQueue/queue';
 import {JOIN_TIER_NAMES, JoinRating, parseJoinRating} from '@/domain/joinQueue/rating';
+import {parsePlayedAt} from '@/domain/salmon/playedAt';
 import {pickCurrentSchedule} from '@/domain/salmon/schedule';
 import {sanitizeDisplayName} from '@/domain/shared/text';
 import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {parsePlayedAt} from './scoreDisplay';
 
 interface JoinQueueEntry {
     userId: string;

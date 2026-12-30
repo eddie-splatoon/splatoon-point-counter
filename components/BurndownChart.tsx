@@ -3,7 +3,7 @@
 import { format } from 'date-fns';
 import React, {useState, useEffect} from 'react';
 
-import {BurndownData} from '../app/api/stream-data/route';
+import {BurndownData} from '@/domain/stream/settings';
 
 interface BurndownChartProps {
     data: BurndownData;

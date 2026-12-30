@@ -5,6 +5,7 @@ import {AnimatePresence, motion} from 'motion/react';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {SalmonSummary, WeaponCard as WeaponCardData} from '@/application/salmon/dto';
+import {StreamData} from '@/application/stream/dto';
 import {SalmonScheduleData, pickCurrentSchedule} from '@/domain/salmon/schedule';
 import {
     VERTICAL_PANEL_HEIGHT,
@@ -16,7 +17,6 @@ import {
 } from '@/domain/sidePanel/layout';
 import {FULL_HEIGHT_SLOTS, SidePanelSettings, SidePanelSlot} from '@/domain/sidePanel/settings';
 
-import {StreamData} from '../app/api/stream-data/route';
 
 import BossRanking from './BossRanking';
 import BurndownChart from './BurndownChart';

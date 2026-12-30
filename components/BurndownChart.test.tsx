@@ -2,7 +2,7 @@ import { render, screen, act } from '@testing-library/react';
 import { format } from 'date-fns';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { BurndownData } from '../app/api/stream-data/route';
+import { BurndownData } from '@/domain/stream/settings';
 
 import BurndownChart from './BurndownChart';
 

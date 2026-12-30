@@ -6,8 +6,8 @@ import {toBlob} from 'html-to-image';
 import React, {useEffect, useRef, useState} from 'react';
 
 import {SalmonSessionReview} from '@/application/salmon/dto';
+import {StreamData} from '@/application/stream/dto';
 
-import {StreamData} from '../app/api/stream-data/route';
 import {downloadBlob} from '../lib/weaponCardImage';
 
 import SalmonReview, {REVIEW_SIZES, SalmonReviewLayout} from './SalmonReview';

@@ -6,9 +6,9 @@ import {motion} from 'motion/react';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {JoinQueuePublicView} from '@/application/joinQueue/dto';
+import {StreamData} from '@/application/stream/dto';
 import {JOIN_CHANNEL_NAME, JOIN_HOST_NAME} from '@/domain/joinQueue/guide';
 
-import {StreamData} from '../api/stream-data/route';
 
 const POLLING_INTERVAL = 1000;
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};

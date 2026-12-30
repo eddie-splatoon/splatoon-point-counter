@@ -4,9 +4,9 @@ import axios from 'axios';
 import {motion} from 'motion/react';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
+import {StreamData} from '@/application/stream/dto';
 import {findFortune, FORTUNE_DISPLAY_MS, FORTUNE_SHAKE_MS, FortuneDraw, FortuneId} from '@/domain/fortune/fortune';
 
-import {StreamData} from '../app/api/stream-data/route';
 
 import SparkleEffect from './SparkleEffect';
 import {FortuneDrawHandler, useFortuneDraws} from './useFortuneDraws';

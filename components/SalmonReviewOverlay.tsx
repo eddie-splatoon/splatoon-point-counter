@@ -4,8 +4,7 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {SalmonSessionReview} from '@/application/salmon/dto';
-
-import {StreamData} from '../app/api/stream-data/route';
+import {StreamData} from '@/application/stream/dto';
 
 import SalmonReview, {SalmonReviewLayout} from './SalmonReview';
 

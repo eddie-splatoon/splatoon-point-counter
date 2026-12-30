@@ -1,72 +1,12 @@
 import {NextResponse} from 'next/server';
 
-import {DEFAULT_SCORE_DISPLAY} from '@/domain/stream/scoreDisplay';
-import {DEFAULT_STREAM_SETTINGS, StreamSettings, parseStreamSettingsUpdate} from '@/domain/stream/settings';
-import {setAppState} from '@/infrastructure/sqlite/appState';
+import {streamService} from '@/composition/container';
+import {parseEvent} from '@/domain/stream/effect';
+import {parseStreamSettingsUpdate} from '@/domain/stream/settings';
 import {readJson} from '@/presentation/http/readJson';
 
-import {getScoreDisplay, updateScoreDisplay} from '../../../lib/scoreDisplay';
-import {
-    getStreamSettings,
-    hasStoredStreamSettings,
-    updateStreamSettings,
-    STREAM_SETTINGS_STATE_KEY,
-} from '../../../lib/streamSettings';
-
-export type {BurndownData, MessagePreset} from '@/domain/stream/settings';
-
-export interface StreamData extends StreamSettings {
-    // スコア表示は lib/scoreDisplay.ts で SQLite に別に保存している（リザルトの取り込みで自動で書き換えるため）。GET で合わせて返す
-    scoreLabel: string;
-    scoreValue: string;
-    // エフェクト。出したときだけのものなのでメモリだけに持つ
-    lastEvent: {
-        name: string;
-        timestamp: number;
-    } | null;
-    revision: number; // For forcing re-renders in clients
-    // 設定が SQLite に保存済みか（コントロールパネルが、以前の localStorage の設定を 1 回だけ移すときに使う）
-    settingsStored: boolean;
-}
-
-// オーバーレイが表示できるエフェクト（lastEvent.name）。SHOOTING_STAR（流れ星）は TikTok のギフトで出す
-export const EFFECT_NAMES = ['LOVE', 'STAR', 'SPARKLE', 'BUBBLE', 'SHOOTING_STAR'] as const;
-// PATCH {event} で出せるもの。FIREWORKS はバーンダウンのオーバーレイが目標の達成で出す
-const EVENT_NAMES = [...EFFECT_NAMES, 'FIREWORKS'] as const;
-
-export const getInitialStreamData = (): StreamData => ({
-    ...DEFAULT_STREAM_SETTINGS,
-    scoreLabel: DEFAULT_SCORE_DISPLAY.scoreLabel,
-    scoreValue: DEFAULT_SCORE_DISPLAY.scoreValue,
-    lastEvent: null,
-    revision: 0,
-    settingsStored: false,
-});
-
-let lastEvent: StreamData['lastEvent'] = null;
-let revision = 0;
-
-/**
- * **FOR TESTING PURPOSES ONLY**
- * Overwrites the current stream data (settings in SQLite, the score display and the in-memory event).
- * @param data The data to set.
- */
-export function __TEST_ONLY_setStreamData(data: StreamData) {
-    const {scoreLabel, scoreValue, lastEvent: event, revision: rev, settingsStored, ...settings} = data;
-    if (settingsStored) updateStreamSettings(settings);
-    else setAppState(STREAM_SETTINGS_STATE_KEY, null);
-    updateScoreDisplay({scoreLabel, scoreValue});
-    lastEvent = event;
-    revision = rev;
-}
-
-const currentStreamData = (): StreamData => {
-    const {scoreLabel, scoreValue} = getScoreDisplay();
-    return {...getStreamSettings(), scoreLabel, scoreValue, lastEvent, revision, settingsStored: hasStoredStreamSettings()};
-};
-
 export async function GET() {
-    return NextResponse.json(currentStreamData());
+    return NextResponse.json(streamService.getData());
 }
 
 /**
@@ -76,13 +16,9 @@ export async function GET() {
 export async function POST(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    const {body} = json;
-    const result = parseStreamSettingsUpdate(body);
+    const result = parseStreamSettingsUpdate(json.body);
     if (!result.ok) return NextResponse.json({message: result.message}, {status: 400});
-
-    updateStreamSettings(result.update);
-    revision += 1;
-    return NextResponse.json(currentStreamData());
+    return NextResponse.json(streamService.updateSettings(result.update));
 }
 
 /**
@@ -92,13 +28,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    const {body} = json;
-    const event = (body as {event?: unknown} | null)?.event;
-    if (!EVENT_NAMES.some((name) => name === event)) {
-        return NextResponse.json({message: `event must be one of ${EVENT_NAMES.join(', ')}.`}, {status: 400});
-    }
-
-    lastEvent = {name: event as string, timestamp: Date.now()};
-    revision += 1;
-    return NextResponse.json(currentStreamData());
+    const parsed = parseEvent(json.body);
+    if (typeof parsed === 'string') return NextResponse.json({message: parsed}, {status: 400});
+    return NextResponse.json(streamService.showEffect(parsed.event));
 }

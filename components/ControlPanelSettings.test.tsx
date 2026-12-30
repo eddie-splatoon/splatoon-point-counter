@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getInitialStreamData } from '../app/api/stream-data/route';
+import { getInitialStreamData } from '@/application/stream/testing';
+
 import { tokens } from '../app/control-panel/theme';
 import { OVERLAY_PAGES } from '../lib/overlayPages';
 
