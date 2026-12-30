@@ -87,7 +87,7 @@ TikTok で配信するシーンには、Twitch 用のゲージの代わりに、
 
 Twitch でフォローされると、「フォローありがとうございます！🥳」を虹色の帯で8秒ほど出し、花火とキラキラを重ねて読み上げます（Twitch 連携のスクリプトが起動しているとき。フォローした人の名前は出しません）。レイドの後などフォローが続いたときは、15 秒に 1 回にまとめます。
 
-OBS のブラウザソースには `http://localhost:3000/telop-overlay`（幅 1920・高さ 1080）を指定します。表示位置は配信画面のレイアウトに合わせた px の決め打ち（`components/TelopOverlay.tsx` の `TELOP_RIGHT` / `TELOP_BOTTOM`）なので、レイアウトを変えたら合わせて直します。
+OBS のブラウザソースには `http://localhost:3000/telop-overlay`（幅 1920・高さ 1080）を指定します。表示位置は配信画面のレイアウトに合わせた px の決め打ち（`src/presentation/telop/TelopOverlay.tsx` の `TELOP_RIGHT` / `TELOP_BOTTOM`）なので、レイアウトを変えたら合わせて直します。
 
 縦型配信（1080x1920）では `http://localhost:3000/telop-overlay/vertical`（幅 1080・高さ 1920）を使います。中身は同じ（フォローのお礼の演出も出ます）で、画面上部のサイドパネルと重ならないよう画面の下のほうの中央に、少し大きな文字で出します（長い文は折り返します）。
 

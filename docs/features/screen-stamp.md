@@ -27,7 +27,7 @@
   - `offline` が届かなくても（スクリプトが止まっていたなど）、`SCREEN_STAMP_WINDOW_GAP_MS`（6 時間）スタンプが出なければ、最後に出した時刻（`lastShownAt`）で閉じる
   - 28 日（`SCREEN_STAMP_STATS_DAYS`）を過ぎたものは捨てる。振り返りの画面の `ScreenStampHistoryCard` に出す
 - `GET` はオーバーレイ用（`{current, serverTime}`）。`?view=settings` で設定、`?view=stats` で集計を返す。POST / PUT は `Content-Type: application/json` 必須
-- オーバーレイの本体は `components/ScreenStampOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
+- オーバーレイの本体は `src/presentation/screenStamp/ScreenStampOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
   - 0.5 秒ごとにポーリングし、開いた時点で出ていたものは出さない
   - 経過時間はサーバーの時計どうしで測る
   - 文字はオレンジ #FF7A1A の地に紺 #121A34 の縁で、小さく弾ませる。画像が読み込めなければ文字で出す
