@@ -85,12 +85,14 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        files: ["src/domain/**/*.ts", "src/application/**/*.ts"],
-        ignores: ["**/*.test.ts"],
+        files: ["src/{domain,application}/**/*.{ts,tsx}"],
+        ignores: ["**/*.test.{ts,tsx}"],
         rules: {
+            // node: を付けない書き方（"fs" など）も止める
+            "import/no-nodejs-modules": "error",
             "no-restricted-imports": [
                 "error",
-                {patterns: [{group: ["node:*", "next", "next/*", "react", "react-dom", "axios"], message: "domain と application は、実行環境やフレームワークに依存させない（docs/architecture.md）"}]},
+                {patterns: [{group: ["next", "next/*", "react", "react-dom", "axios"], message: "domain と application は、実行環境やフレームワークに依存させない（docs/architecture.md）"}]},
             ],
         },
     },
