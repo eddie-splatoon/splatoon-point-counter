@@ -103,7 +103,7 @@ const eslintConfig = defineConfig([
         rules: {
             "no-restricted-syntax": [
                 "error",
-                {selector: "ImportDeclaration", message: "Python のスクリプトが Node で直接読むファイルには import を書かない（docs/architecture.md）"},
+                {selector: ":matches(ImportDeclaration, ImportExpression, ExportAllDeclaration, ExportNamedDeclaration[source])", message: "Python のスクリプトが Node で直接読むファイルには import を書かない（docs/architecture.md）"},
             ],
         },
     },

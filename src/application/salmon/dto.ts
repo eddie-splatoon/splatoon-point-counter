@@ -15,6 +15,8 @@ export interface WeaponCard {
     obtained: ObtainedWeapon[]; // 埋まった順
 }
 
+// ---- 記録と集計（/api/salmon・/api/salmon/sessions） ----
+
 export interface BossRanking {
     lastJob: BossCount[]; // 前回のバイト（詳細を取り込んでいなければ空）
     session: BossCount[]; // セッションの合計
@@ -80,6 +82,8 @@ export interface SalmonSessionReview {
     challenges: {done: number; total: number} | null; // 本日のお題（今のセッションのときだけ）
     clips: number; // このセッション中に作ったクリップ
 }
+
+// ---- リザルトの取り込み（/api/salmon/import） ----
 
 /** 取り込みスクリプトが遡るときに使う、記録済みのバイトの日時と今のセッションの開始時刻 */
 export interface SalmonRecordedJobs {

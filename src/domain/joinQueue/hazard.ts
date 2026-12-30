@@ -88,8 +88,6 @@ export function recommendHazards(room: RoomHazard): {practice: number; normal: n
 export const isStaleRating = (ratedAt: number | null, shiftStart: number | null): boolean =>
     ratedAt !== null && shiftStart !== null && ratedAt < shiftStart;
 
-// ---- API の型 ----
-
 /** 配信画面に出す推定キケン度（10% ごとに丸めた値と人数だけ。誰の評価かは出さない） */
 export interface JoinQueuePublicHazard {
     value: number;
