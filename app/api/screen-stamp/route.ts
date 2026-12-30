@@ -1,16 +1,8 @@
 import {NextResponse} from 'next/server';
 
+import {screenStampService} from '@/composition/container';
 import {parseScreenStampSettings, SCREEN_STAMP_CHAT_MAX_LENGTH, SCREEN_STAMP_MAX_CHAT_EMOTES} from '@/domain/screenStamp/screenStamp';
 import {readJson} from '@/presentation/http/readJson';
-
-import {
-    endScreenStampWindow,
-    getScreenStampData,
-    getScreenStampStats,
-    loadScreenStampSettings,
-    receiveChat,
-    saveScreenStampSettings,
-} from '../../../lib/screenStamp';
 
 /**
  * いま出ている画面スタンプ（オーバーレイが 0.5 秒ごとに問い合わせる）。
@@ -18,9 +10,9 @@ import {
  */
 export async function GET(request: Request) {
     const view = new URL(request.url).searchParams.get('view');
-    if (view === 'settings') return NextResponse.json(loadScreenStampSettings());
-    if (view === 'stats') return NextResponse.json({windows: getScreenStampStats()});
-    return NextResponse.json(getScreenStampData());
+    if (view === 'settings') return NextResponse.json(screenStampService.getSettings());
+    if (view === 'stats') return NextResponse.json({windows: screenStampService.getStats()});
+    return NextResponse.json(screenStampService.getData());
 }
 
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((v) => typeof v === 'string');
@@ -34,7 +26,7 @@ export async function POST(request: Request) {
     if (json instanceof NextResponse) return json;
     const {action, userId, text, emotes = []} = (json.body ?? {}) as Record<string, unknown>;
     if (action === 'offline') {
-        endScreenStampWindow();
+        screenStampService.endWindow();
         return NextResponse.json({result: 'closed'});
     }
     if (action !== 'chat') return NextResponse.json({message: "action must be 'chat' or 'offline'."}, {status: 400});
@@ -45,7 +37,7 @@ export async function POST(request: Request) {
     if (!isStringArray(emotes) || emotes.length > SCREEN_STAMP_MAX_CHAT_EMOTES) {
         return NextResponse.json({message: `emotes must be an array of up to ${SCREEN_STAMP_MAX_CHAT_EMOTES} strings.`}, {status: 400});
     }
-    const {result, stampId} = receiveChat(userId, text, emotes);
+    const {result, stampId} = screenStampService.receiveChat(userId, text, emotes);
     return NextResponse.json({result, stampId});
 }
 
@@ -55,6 +47,6 @@ export async function PUT(request: Request) {
     if (json instanceof NextResponse) return json;
     const settings = parseScreenStampSettings((json.body as Record<string, unknown> | null)?.settings);
     if (!settings) return NextResponse.json({message: 'Invalid settings.'}, {status: 400});
-    saveScreenStampSettings(settings);
+    screenStampService.saveSettings(settings);
     return NextResponse.json(settings);
 }

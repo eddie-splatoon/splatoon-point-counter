@@ -6,8 +6,6 @@ import { salmonSchedule } from '@/composition/container';
 import { resetForTest } from '@/composition/testing';
 import { DEFAULT_FORTUNE_SETTINGS, isFortuneId } from '@/domain/fortune/fortune';
 
-import { __TEST_ONLY_resetSalmonFortune } from '../../../lib/salmonFortune';
-
 import { GET, POST, PUT } from './route';
 
 const URL_BASE = 'http://localhost/api/salmon-fortune';
@@ -18,7 +16,6 @@ const post = async (body: unknown) => (await POST(request('POST', body))).json()
 
 beforeEach(() => {
   resetForTest();
-  __TEST_ONLY_resetSalmonFortune();
   // 外部のスケジュール API につながない
   vi.spyOn(salmonSchedule, 'peek').mockReturnValue(null);
 });

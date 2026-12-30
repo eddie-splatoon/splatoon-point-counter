@@ -22,10 +22,7 @@ export function getDb(): DatabaseSync {
     return db;
 }
 
-/**
- * **FOR TESTING PURPOSES ONLY**
- * Replaces the shared database (e.g. with a fresh in-memory one).
- */
-export function __TEST_ONLY_setDb(database: DatabaseSync) {
+/** テスト用。共有の接続を差し替える */
+export function replaceDb(database: DatabaseSync): void {
     db = database;
 }

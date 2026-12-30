@@ -7,14 +7,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { getAppState, setAppState } from './appState';
-import { __TEST_ONLY_setDb, openDb } from './connection';
+import { openDb, replaceDb } from './connection';
 
 describe('app_state', () => {
   let dir: string;
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'overlay-db-'));
-    __TEST_ONLY_setDb(openDb(':memory:'));
+    replaceDb(openDb(':memory:'));
   });
 
   afterEach(async () => {
@@ -34,11 +34,11 @@ describe('app_state', () => {
   it('keeps values after reopening the database file', () => {
     const path = join(dir, 'data', 'overlay.db');
     const first = openDb(path);
-    __TEST_ONLY_setDb(first);
+    replaceDb(first);
     setAppState('key', { saved: true });
     first.close();
 
-    __TEST_ONLY_setDb(openDb(path));
+    replaceDb(openDb(path));
     expect(getAppState('key')).toEqual({ saved: true });
   });
 });

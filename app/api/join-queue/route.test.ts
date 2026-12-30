@@ -5,8 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { telopService } from '@/composition/container';
 import { resetForTest } from '@/composition/testing';
 
-import { __TEST_ONLY_resetJoinQueue } from '../../../lib/joinQueue';
-
 import { GET, POST } from './route';
 
 const url = (query = '') => `http://localhost/api/join-queue${query}`;
@@ -21,7 +19,6 @@ const post = (body: unknown, contentType = 'application/json') =>
 const joinBody = { action: 'join', userId: '999', userName: 'ViewerA', messageId: 'm1', args: 'でんせつ820' };
 
 beforeEach(() => {
-  __TEST_ONLY_resetJoinQueue();
   resetForTest();
   // スケジュールは取れない（シフトの区切りはわからない）
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));

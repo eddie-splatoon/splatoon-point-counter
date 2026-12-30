@@ -133,3 +133,7 @@ export function parseFortuneSettings(value: unknown): FortuneSettings | null {
     if (typeof soundVolume !== 'number' || !Number.isFinite(soundVolume) || soundVolume < 0 || soundVolume > 1) return null;
     return {enabled, soundVolume};
 }
+
+/** 保存値を読む（未保存・壊れていれば既定値） */
+export const parseStoredFortuneSettings = (value: unknown): FortuneSettings =>
+    parseFortuneSettings(value) ?? DEFAULT_FORTUNE_SETTINGS;

@@ -58,6 +58,7 @@ export const SCREEN_STAMP_MAX_CHAT_EMOTES = 20;
 export const SCREEN_STAMP_WINDOW_GAP_MS = 6 * 60 * 60_000;
 /** 集計を残す日数 */
 export const SCREEN_STAMP_STATS_DAYS = 28;
+const DAY_MS = 24 * 60 * 60_000;
 
 export const DEFAULT_SCREEN_STAMP_SETTINGS: ScreenStampSettings = {
     enabled: true,
@@ -153,6 +154,31 @@ export function parseScreenStampSettings(value: unknown): ScreenStampSettings | 
 /** 保存値を読む（壊れていれば既定値） */
 export const parseStoredScreenStampSettings = (value: unknown): ScreenStampSettings =>
     parseScreenStampSettings(value) ?? DEFAULT_SCREEN_STAMP_SETTINGS;
+
+/** 保存値の 1 枠を読む（形の違うものは null） */
+function parseWindow(value: unknown): ScreenStampWindowStats | null {
+    if (typeof value !== 'object' || value === null) return null;
+    const {startedAt, endedAt, lastShownAt, stamps} = value as Record<string, unknown>;
+    if (typeof startedAt !== 'number' || (endedAt !== null && typeof endedAt !== 'number') || !Array.isArray(stamps)) return null;
+    if (!stamps.every((s) => typeof s === 'object' && s !== null
+        && typeof s.id === 'string' && typeof s.label === 'string' && typeof s.shown === 'number' && typeof s.users === 'number')) return null;
+    // lastShownAt は後から足した項目なので、無ければ始めた時刻
+    return {startedAt, endedAt, lastShownAt: typeof lastShownAt === 'number' ? lastShownAt : startedAt, stamps};
+}
+
+/** 保存済みの集計を読む（形の違うものは捨てる） */
+export const parseStoredScreenStampStats = (stored: unknown): ScreenStampWindowStats[] =>
+    Array.isArray(stored) ? stored.map(parseWindow).filter((w) => w !== null) : [];
+
+/**
+ * いまの集計。開いたままの枠は、SCREEN_STAMP_WINDOW_GAP_MS スタンプが出ていなければ最後に出した時刻で閉じる。
+ * 期間（SCREEN_STAMP_STATS_DAYS 日）を過ぎたものは捨てる
+ */
+export function currentScreenStampStats(stats: ScreenStampWindowStats[], now: number): ScreenStampWindowStats[] {
+    return stats
+        .map((w) => (w.endedAt === null && now - w.lastShownAt >= SCREEN_STAMP_WINDOW_GAP_MS ? {...w, endedAt: w.lastShownAt} : w))
+        .filter((w) => (w.endedAt ?? now) >= now - SCREEN_STAMP_STATS_DAYS * DAY_MS);
+}
 
 /** 言葉の入力欄（読点・カンマ・改行区切り）を言葉の一覧にする */
 export const splitStampWords = (text: string): string[] =>
