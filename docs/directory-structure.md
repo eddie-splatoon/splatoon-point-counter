@@ -223,7 +223,11 @@
 │   ├── screenStampTypes.ts       # 画面スタンプの型・定数・言葉の正規化と照合・設定の検証（クライアントからも使う）
 │   └── screenStamp.ts            # 画面スタンプの状態・間隔の制限・配信ごとの集計（サーバー専用）
 ├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
-├── docs/design/control-panel/      # コントロールパネル刷新の設計書（Claude Design の成果物。README が実装の指示）
+├── docs/
+│   ├── architecture.md           # 層のルール・設計の決めごと・移行の状況
+│   ├── directory-structure.md    # このファイル
+│   ├── features/                 # 機能ごとの仕様・設計の理由・注意点（CLAUDE.md の索引からたどる）
+│   └── design/control-panel/     # コントロールパネル刷新の設計書（Claude Design の成果物。README が実装の指示）
 ├── public/                        # 静的アセット
 │   ├── favicon.svg               # アプリのアイコン（金イクラ。コントロールパネル・ランチャーのヘッダー）
 │   ├── join-guide/               # 合流のしかたの画面キャプチャ（step1〜3.png。ほかのプレイヤーの名前は塗りつぶし済み）
