@@ -3,14 +3,13 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {TwitchData} from '@/application/followers/dto';
 import {FollowerProgress, getFollowerProgress, getTikTokFollowerProgress} from '@/domain/followers/progress';
 import {SidePanelSettings} from '@/domain/sidePanel/settings';
 
 import {StreamData} from '../app/api/stream-data/route';
 
 import InkTankGauge, {InkTankVariant} from './InkTankGauge';
-
-import type {TwitchData} from '../app/api/twitch/route';
 
 const POLLING_INTERVAL = 2000; // 2秒
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};

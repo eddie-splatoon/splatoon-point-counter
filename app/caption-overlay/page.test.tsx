@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { CaptionData } from '../api/caption/route';
+import { CaptionData } from '@/application/stream/dto';
 
 import CaptionOverlayPage from './page';
 

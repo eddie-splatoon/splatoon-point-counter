@@ -97,3 +97,9 @@ export function parseTelopSettings(body: unknown): TelopSettings | string {
     }
     return {presets: parsed};
 }
+
+/** 保存値から設定を作る。未保存（null）、または不正なら既定のプリセット */
+export function parseStoredTelopSettings(stored: unknown): TelopSettings {
+    const saved = parseTelopSettings(stored);
+    return typeof saved === 'string' ? getDefaultTelopSettings() : saved;
+}

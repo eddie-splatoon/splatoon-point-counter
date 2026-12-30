@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { speechService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 import { DEFAULT_FORTUNE_SETTINGS, FORTUNE_DISPLAY_MS, FORTUNE_LEAD_MS, FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS } from '@/domain/fortune/fortune';
 import { getDefaultVoiceSettings } from '@/domain/speech/voice';
 import { setAppState } from '@/infrastructure/sqlite/appState';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import {
   __TEST_ONLY_resetSalmonFortune,
@@ -18,8 +19,6 @@ import {
   saveFortuneSettings,
 } from './salmonFortune';
 import { peekSalmonSchedule } from './salmonScheduleFetch';
-import { __TEST_ONLY_resetSpeechQueue, listReadySpeech, listSpeech, VOICE_STATE_KEY } from './speech';
-
 
 // 外部のスケジュール API につながない
 vi.mock('./salmonScheduleFetch', () => ({ peekSalmonSchedule: vi.fn(() => null) }));
@@ -27,10 +26,9 @@ vi.mock('./salmonScheduleFetch', () => ({ peekSalmonSchedule: vi.fn(() => null) 
 const T = 1_700_000_000_000;
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
   vi.spyOn(Date, 'now').mockReturnValue(T);
   __TEST_ONLY_resetSalmonFortune();
-  __TEST_ONLY_resetSpeechQueue();
 });
 
 afterEach(() => {
@@ -88,13 +86,13 @@ describe('drawFortune', () => {
   });
 
   it('holds the speech until the draw starts', () => {
-    setAppState(VOICE_STATE_KEY, { ...getDefaultVoiceSettings(), enabled: true, speakerId: 3, speakerName: 'ずんだもん' });
+    speechService.saveSettings({ ...getDefaultVoiceSettings(), enabled: true, speakerId: 3, speakerName: 'ずんだもん' });
     drawFortune({ userId: '1', userName: 'エディ' }, T, () => 0);
     drawFortune({ userId: '2', userName: 'ほかの人' }, T, () => 0);
-    expect(listReadySpeech(T)).toEqual([]);
-    expect(listReadySpeech(T + FORTUNE_LEAD_MS).map((s) => s.text))
+    expect(speechService.listReady(T)).toEqual([]);
+    expect(speechService.listReady(T + FORTUNE_LEAD_MS).map((s) => s.text))
       .toEqual(['エディさんの今日の運勢は、だいきちです。満潮ウェーブで金イクラがザクザク。自己ベスト更新の予感がします']);
-    expect(listReadySpeech(T + FORTUNE_LEAD_MS + FORTUNE_DISPLAY_MS)).toHaveLength(2);
+    expect(speechService.listReady(T + FORTUNE_LEAD_MS + FORTUNE_DISPLAY_MS)).toHaveLength(2);
   });
 
   it('does nothing when disabled', () => {
@@ -106,10 +104,10 @@ describe('drawFortune', () => {
 
 describe('taking back draws', () => {
   const names = () => getFortuneData(T).draws.map((d) => d.userName);
-  const spoken = () => listSpeech(T).map((s) => s.text.split('さん')[0]);
+  const spoken = () => speechService.list(T).map((s) => s.text.split('さん')[0]);
 
   beforeEach(() => {
-    setAppState(VOICE_STATE_KEY, { ...getDefaultVoiceSettings(), enabled: true, speakerId: 3, speakerName: 'ずんだもん' });
+    speechService.saveSettings({ ...getDefaultVoiceSettings(), enabled: true, speakerId: 3, speakerName: 'ずんだもん' });
     ['一人目', '二人目', '三人目'].forEach((userName, i) => drawFortune({ userId: `${i + 1}`, userName, messageId: `m${i + 1}` }, T));
   });
 

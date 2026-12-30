@@ -1,11 +1,11 @@
 import {NextResponse} from 'next/server';
 
+import {telopService} from '@/composition/container';
 import {readJson} from '@/presentation/http/readJson';
 
 import {detectAchievements, formatCelebration} from '../../../../lib/salmonCelebration';
 import {getRecordedJobs, listImports, listPendingImports, parseImportResult, requestImport, updateImport} from '../../../../lib/salmonImports';
 import {updateScoreDisplayFromImport} from '../../../../lib/scoreDisplay';
-import {showCelebrationTelop} from '../../../../lib/telop';
 
 /**
  * 取り込みの依頼の一覧（新しい順）。取り込みスクリプトは次を使う
@@ -56,7 +56,7 @@ function celebrate(jobId: number | null): boolean {
     try {
         const celebration = formatCelebration(detectAchievements(jobId));
         if (celebration === null) return false;
-        showCelebrationTelop(celebration);
+        telopService.showCelebration(celebration);
         return true;
     } catch (error) {
         console.error('Failed to celebrate the imported job:', error);

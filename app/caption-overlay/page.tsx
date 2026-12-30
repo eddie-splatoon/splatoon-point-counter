@@ -4,7 +4,7 @@ import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useState, useEffect, useCallback} from 'react';
 
-import {CaptionData} from '../api/caption/route';
+import {CaptionData} from '@/application/stream/dto';
 
 const POLLING_INTERVAL = 1000; // 1秒
 const CAPTION_DISPLAY_DURATION = 8000; // 字幕の表示時間 (8秒)

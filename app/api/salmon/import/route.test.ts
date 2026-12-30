@@ -2,11 +2,10 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+import { resetForTest } from '@/composition/testing';
 
 import { getSummary } from '../../../../lib/salmon';
 import * as celebration from '../../../../lib/salmonCelebration';
-import { __TEST_ONLY_resetTelop } from '../../../../lib/telop';
 import { GET as getScoreDisplay } from '../../score-display/route';
 import { GET as getTelop } from '../../telop/route';
 
@@ -30,8 +29,7 @@ const importJobs = async (jobs: unknown[]) => {
 };
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-  __TEST_ONLY_resetTelop();
+  resetForTest();
 });
 
 afterEach(() => {

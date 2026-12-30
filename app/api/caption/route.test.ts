@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import {
-  GET, POST, DELETE, MAX_CAPTION_LINES, MAX_CAPTION_LENGTH, getInitialCaptionData, __TEST_ONLY_setCaptionData,
-} from './route';
+import { createCaptionData } from '@/application/stream/captionService';
+import { resetForTest } from '@/composition/testing';
+import { MAX_CAPTION_LENGTH, MAX_CAPTION_LINES } from '@/domain/stream/caption';
+
+import { DELETE, GET, POST } from './route';
 
 const postText = (body: unknown, contentType = 'application/json') =>
   POST(new NextRequest('http://localhost/api/caption', {
@@ -12,9 +14,7 @@ const postText = (body: unknown, contentType = 'application/json') =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   }));
 
-beforeEach(() => {
-  __TEST_ONLY_setCaptionData(getInitialCaptionData());
-});
+beforeEach(resetForTest);
 
 describe('Caption API', () => {
   describe('GET', () => {
@@ -61,7 +61,7 @@ describe('Caption API', () => {
     ])('returns 400 for %s', async (_, payload) => {
       const response = await postText(payload);
       expect(response.status).toBe(400);
-      expect(await (await GET()).json()).toEqual(getInitialCaptionData());
+      expect(await (await GET()).json()).toEqual(createCaptionData());
     });
 
     it('returns 400 for invalid JSON', async () => {
@@ -84,7 +84,7 @@ describe('Caption API', () => {
       async (contentType) => {
         const response = await postText({ text: '割り込み' }, contentType);
         expect(response.status).toBe(415);
-        expect(await (await GET()).json()).toEqual(getInitialCaptionData());
+        expect(await (await GET()).json()).toEqual(createCaptionData());
       },
     );
   });

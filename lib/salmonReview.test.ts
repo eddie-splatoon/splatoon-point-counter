@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { clipService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 import { SalmonJobDetails } from '@/domain/salmon/job';
 import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 import { setAppState } from '@/infrastructure/sqlite/appState';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
-import { completeClip, requestClip } from './clips';
 import { addJob, parseJobDetails, startSession } from './salmon';
 import { getSessionReview } from './salmonReview';
 import { setManualWeapon } from './weaponCard';
@@ -34,7 +34,7 @@ const details = (overrides: Record<string, unknown> = {}): SalmonJobDetails => {
 };
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
 });
 
 describe('getSessionReview', () => {
@@ -131,12 +131,12 @@ describe('getSessionReview', () => {
     const past = startSession('', 1000);
     addJob(job, 1100);
     setManualWeapon('hokusai', true, 1500);
-    completeClip(requestClip('voice', 1200).id, created, 1300);
+    clipService.complete(clipService.request('voice', 1200).id, created, 1300);
     startSession('', 5000);
     addJob({ ...job, weapons: ['pablo', 'sshooter'] }, 5100);
-    completeClip(requestClip('voice', 5200).id, created, 5300);
+    clipService.complete(clipService.request('voice', 5200).id, created, 5300);
     // 失敗したクリップは数えない
-    completeClip(requestClip('voice', 5400).id, { status: 'failed', error: 'x' }, 5500);
+    clipService.complete(clipService.request('voice', 5400).id, { status: 'failed', error: 'x' }, 5500);
 
     expect(getSessionReview()).toMatchObject({ newWeapons: ['pablo'], clips: 1 });
     expect(getSessionReview(past.id)).toMatchObject({ newWeapons: ['sshooter', 'hokusai'], clips: 1 });

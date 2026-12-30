@@ -2,9 +2,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { __TEST_ONLY_resetBreak } from '../../../lib/break';
+import { resetForTest } from '@/composition/testing';
 
 import { GET, POST } from './route';
 
@@ -15,10 +13,7 @@ const send = (body: unknown, contentType = 'application/json') =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   }));
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-  __TEST_ONLY_resetBreak();
-});
+beforeEach(resetForTest);
 
 describe('Break API', () => {
   it('starts and ends a break', async () => {
