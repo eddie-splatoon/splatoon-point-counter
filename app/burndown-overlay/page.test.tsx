@@ -6,7 +6,6 @@ import { BurndownData, getInitialStreamData, StreamData } from '../api/stream-da
 
 import BurndownOverlayPage from './page';
 
-
 // Mock child components
 vi.mock('../../components/BurndownChart', () => ({
   default: ({ data }: { data: BurndownData }) => (

@@ -13,7 +13,6 @@ import {
     STREAM_SETTINGS_STATE_KEY,
 } from '../../../lib/streamSettings';
 
-
 export type {BurndownData, MessagePreset} from '@/domain/stream/settings';
 
 export interface StreamData extends StreamSettings {

@@ -7,7 +7,6 @@ import SalmonRunPanel from './SalmonRunPanel';
 import type { SalmonSessionWithTotals, SalmonSummary } from '@/application/salmon/dto';
 import type { SalmonJob } from '@/domain/salmon/job';
 
-
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);
 

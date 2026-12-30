@@ -6,7 +6,6 @@ import { getDefaultSidePanelSettings, SidePanelSettings } from '@/domain/sidePan
 
 import ChallengeChecklistCard from './ChallengeChecklistCard';
 
-
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);
 

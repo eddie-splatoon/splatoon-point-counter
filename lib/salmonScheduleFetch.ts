@@ -3,7 +3,6 @@
 import {SalmonScheduleData, parseScheduleResults} from '@/domain/salmon/schedule';
 import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
 
-
 // 非公式 API（https://spla3.yuu26.com/）。利用規約に従い、連絡先入りの User-Agent を付け、短時間に大量アクセスしない
 const SCHEDULE_URL = 'https://spla3.yuu26.com/api/coop-grouping/schedule';
 const TEAM_CONTEST_URL = 'https://spla3.yuu26.com/api/coop-grouping-team-contest/schedule';

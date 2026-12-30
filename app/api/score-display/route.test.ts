@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SCORE_DISPLAY } from '@/domain/stream/scoreDisplay';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
-
 import { GET, PATCH } from './route';
 
 const patch = (body: unknown, contentType = 'application/json') =>

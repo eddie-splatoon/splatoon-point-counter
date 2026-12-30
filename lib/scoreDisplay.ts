@@ -16,7 +16,6 @@ import {getDb} from '@/infrastructure/sqlite/connection';
 
 import {getSalmonSchedule} from './salmonScheduleFetch';
 
-
 export const SCORE_DISPLAY_STATE_KEY = 'scoreDisplay';
 
 export function getScoreDisplay(): ScoreDisplaySettings {
