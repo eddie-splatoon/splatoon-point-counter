@@ -1,7 +1,7 @@
-import {JoinHistoryCard} from '@/presentation/joinQueue/JoinQueuePanel';
+import JoinHistoryCard from '@/presentation/joinQueue/JoinHistoryCard';
 import SalmonPastSessionsCard from '@/presentation/salmon/SalmonPastSessionsCard';
 import WeaponCardPanel from '@/presentation/salmon/WeaponCardPanel';
-import {ScreenStampHistoryCard} from '@/presentation/screenStamp/ScreenStampSettingsPanel';
+import ScreenStampHistoryCard from '@/presentation/screenStamp/ScreenStampHistoryCard';
 
 /**
  * 振り返りの画面（/control-panel/review。設計書 5 章）。配信の後に使うカードを、今の見た目のまま縦に並べる:

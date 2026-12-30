@@ -2,7 +2,7 @@
 
 import {Box} from '@mui/material';
 
-import {JoinStreamerRatingCard} from '@/presentation/joinQueue/JoinQueuePanel';
+import JoinStreamerRatingCard from '@/presentation/joinQueue/JoinStreamerRatingCard';
 import StreamStartCard from '@/presentation/salmon/StreamStartCard';
 import ChallengeEditorCard from '@/presentation/sidePanel/ChallengeEditorCard';
 import SidePanelSettingsPanel from '@/presentation/sidePanel/SidePanelSettingsPanel';
