@@ -1,9 +1,5 @@
 // シャケみくじの抽選・順番待ち・設定（サーバー専用。node:sqlite に依存する）。
 // 設定だけを SQLite の app_state に保存し、引いた人の名前・user_id はメモリだけに持つ。
-import {globalState} from '@/infrastructure/memory/globalState';
-import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
-
-import {FORTUNE_MESSAGES} from './salmonFortuneMessages';
 import {
     DEFAULT_FORTUNE_SETTINGS,
     fillFortuneMessage,
@@ -21,8 +17,13 @@ import {
     fortuneWeaponNames,
     parseFortuneSettings,
     pickFortune,
-} from './salmonFortuneTypes';
-import {pickCurrentSchedule} from './salmonSchedule';
+} from '@/domain/fortune/fortune';
+import {FORTUNE_MESSAGES} from '@/domain/fortune/messages';
+import {pickCurrentSchedule} from '@/domain/salmon/schedule';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+
+
 import {peekSalmonSchedule} from './salmonScheduleFetch';
 import {enqueueSpeech, removeSpeech} from './speech';
 

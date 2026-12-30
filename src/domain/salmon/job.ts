@@ -1,8 +1,8 @@
 // サーモンラン記録の型と定数。クライアント（コントロールパネル・オーバーレイ）からも使うため、
 // DB（node:sqlite）に依存する lib/salmon.ts とは分けている
 
-import {WaterLevel} from './salmonBosses';
-import {SalmonScheduleKind} from './salmonSchedule';
+import {WaterLevel} from './bosses';
+import {SalmonScheduleKind} from './schedule';
 
 // サーモンラン1回あたりの WAVE 数（クリア時の到達 WAVE）。バイトチームコンテストだけは TEAM_CONTEST_MAX_WAVE
 export const MAX_WAVE = 3;
@@ -42,7 +42,7 @@ export interface SalmonJob {
     cleared: boolean;
     waveReached: number;
     stage: string;
-    weapons: string[]; // 支給されたブキの key（lib/salmonWeapons.ts）。WAVE ごとに変わるので最大 MAX_JOB_WEAPONS 個
+    weapons: string[]; // 支給されたブキの key（domain/salmon/weapons.ts）。WAVE ごとに変わるので最大 MAX_JOB_WEAPONS 個
     jobKind: SalmonJobKind | null; // 以前の記録・種類を読めなかったバイトは null
 }
 
@@ -57,7 +57,7 @@ export interface SalmonTotals {
 
 /** オオモノ 1 種類の数（自分の討伐数で順位を付ける） */
 export interface BossCount {
-    boss: string; // lib/salmonBosses.ts の key
+    boss: string; // domain/salmon/bosses.ts の key
     selfKills: number;
     teamKills: number;
     appearances: number;
@@ -111,8 +111,8 @@ export interface SalmonPlayerDetail {
     powerEggs: number | null;
     rescues: number | null;
     rescued: number | null;
-    weapons: string[]; // lib/salmonWeapons.ts の key
-    special: string | null; // lib/salmonWeapons.ts の SALMON_SPECIALS の key
+    weapons: string[]; // domain/salmon/weapons.ts の key
+    special: string | null; // domain/salmon/weapons.ts の SALMON_SPECIALS の key
 }
 
 export interface SalmonJobDetails {

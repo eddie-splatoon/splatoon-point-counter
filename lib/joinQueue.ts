@@ -1,8 +1,4 @@
 // 視聴者参加型の受付の列（サーバー専用）。列はメモリだけに持ち、受付終了で消す（ディスクに書かない）。
-import {globalState} from '@/infrastructure/memory/globalState';
-import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
-import {getDb} from '@/infrastructure/sqlite/connection';
-
 import {
     JOIN_DEFAULT_PASSWORD,
     JOIN_GUIDE_DURATION_MS,
@@ -26,8 +22,13 @@ import {
     recommendHazards,
     roundHazard,
     sanitizeDisplayName,
-} from './joinQueueTypes';
-import {pickCurrentSchedule} from './salmonSchedule';
+} from '@/domain/joinQueue/rating';
+import {pickCurrentSchedule} from '@/domain/salmon/schedule';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
+
 import {peekSalmonSchedule} from './salmonScheduleFetch';
 import {parsePlayedAt} from './scoreDisplay';
 

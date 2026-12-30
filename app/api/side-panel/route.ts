@@ -1,9 +1,9 @@
 import {NextResponse} from 'next/server';
 
+import {SIDE_PANEL_STATE_KEY as STATE_KEY, getDefaultSidePanelSettings, parseSidePanelSettings} from '@/domain/sidePanel/settings';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {readJson} from '@/presentation/http/readJson';
 
-import {SIDE_PANEL_STATE_KEY as STATE_KEY, getDefaultSidePanelSettings, parseSidePanelSettings} from '../../../lib/sidePanelTypes';
 
 /** 保存済みの設定。未保存、または保存後にスロットが無くなるなどして不正なら既定値 */
 export async function GET() {

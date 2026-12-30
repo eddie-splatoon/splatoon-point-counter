@@ -6,7 +6,6 @@ import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import {Alert, Box, Button, IconButton, TextField, Typography} from '@mui/material';
 import React, {useState} from 'react';
 
-import {tokens} from '../app/control-panel/theme';
 import {
     Challenge,
     MAX_CHALLENGES,
@@ -14,7 +13,9 @@ import {
     MAX_CHALLENGE_LINES,
     SidePanelSettings,
     normalizeChallengeText,
-} from '../lib/sidePanelTypes';
+} from '@/domain/sidePanel/settings';
+
+import {tokens} from '../app/control-panel/theme';
 
 import LiveCard, {LiveCardNote} from './LiveCard';
 import {SidePanelSettingsState} from './useSidePanelSettings';

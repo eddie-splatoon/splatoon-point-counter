@@ -2,11 +2,11 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getDefaultVoiceSettings } from '@/domain/speech/voice';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech } from '../../../lib/speech';
-import { getDefaultVoiceSettings } from '../../../lib/voiceTypes';
 
 import { GET as getAudio } from './audio/route';
 import { GET, POST } from './route';

@@ -2,8 +2,9 @@ import { act, render } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SpeechData } from '@/domain/speech/voice';
+
 import { useFortuneSound } from '../../components/useFortuneSound';
-import { SpeechData } from '../../lib/voiceTypes';
 
 import VoiceOverlayPage from './page';
 

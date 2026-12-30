@@ -3,7 +3,7 @@
 import {motion} from 'motion/react';
 import React, {useState} from 'react';
 
-import {SALMON_WEAPONS, WeaponCard as WeaponCardData} from '../lib/salmonWeapons';
+import {SALMON_WEAPONS, WeaponCard as WeaponCardData} from '@/domain/salmon/weapons';
 
 import FireworksEffect from './FireworksEffect';
 import WeaponIcon from './WeaponIcon';

@@ -10,7 +10,7 @@ import {
   normalizeTelopText,
   parseTelopSettings,
   telopDisplayDuration,
-} from './telopTypes';
+} from './telop';
 
 describe('normalizeTelopText', () => {
   it('joins lines and collapses spaces into one line', () => {

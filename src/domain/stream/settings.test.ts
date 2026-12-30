@@ -5,7 +5,7 @@ import {
   isValidStreamSetting,
   parseStoredStreamSettings,
   parseStreamSettingsUpdate,
-} from './streamSettingsTypes';
+} from './settings';
 
 describe('parseStreamSettingsUpdate', () => {
   it('accepts a partial update', () => {

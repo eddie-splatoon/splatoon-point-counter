@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { VoiceSettings, getDefaultVoiceSettings } from '../lib/voiceTypes';
+import { VoiceSettings, getDefaultVoiceSettings } from '@/domain/speech/voice';
 
 import VoiceCreditOverlay from './VoiceCreditOverlay';
 

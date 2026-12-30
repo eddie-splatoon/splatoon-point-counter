@@ -5,7 +5,7 @@ import {Alert, Box, Button, FormControlLabel, Paper, Switch, TextField, Typograp
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {MAX_SCORE_LABEL_LENGTH, MAX_SCORE_VALUE_LENGTH, ScoreDisplay, ScoreDisplaySettings} from '../lib/scoreDisplayTypes';
+import {MAX_SCORE_LABEL_LENGTH, MAX_SCORE_VALUE_LENGTH, ScoreDisplay, ScoreDisplaySettings} from '@/domain/stream/scoreDisplay';
 
 import SectionTitle from './SectionTitle';
 

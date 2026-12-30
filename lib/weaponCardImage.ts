@@ -1,6 +1,6 @@
 // ブキ埋めカードの SNS 投稿用の画像（PNG）。ブラウザの Canvas で描くので、クライアントからだけ使う
 
-import {SALMON_WEAPONS, SalmonWeapon, WeaponCard, weaponImageUrl} from './salmonWeapons';
+import {SALMON_WEAPONS, SalmonWeapon, WeaponCard, weaponImageUrl} from '@/domain/salmon/weapons';
 
 const INK_COLOR = '#FF40A0';
 const COMPLETE_COLOR = '#32E675';

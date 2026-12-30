@@ -1,13 +1,13 @@
 // 配信の最後に出す振り返り（/api/salmon/review）の集計。サーバー専用（node:sqlite に依存する）。
 // 味方の名前（salmon_job_players.name）は読まない
 
+import {salmonBossOrder} from '@/domain/salmon/bosses';
+import {BossCount, MAX_WAVE, SalmonGrade, SalmonSession, SalmonSessionReview, TEAM_CONTEST_MAX_WAVE} from '@/domain/salmon/job';
+import {SIDE_PANEL_STATE_KEY, parseSidePanelSettings} from '@/domain/sidePanel/settings';
 import {getAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
 import {getCurrentSession, getSession, getSummary} from './salmon';
-import {salmonBossOrder} from './salmonBosses';
-import {BossCount, MAX_WAVE, SalmonGrade, SalmonSession, SalmonSessionReview, TEAM_CONTEST_MAX_WAVE} from './salmonTypes';
-import {SIDE_PANEL_STATE_KEY, parseSidePanelSettings} from './sidePanelTypes';
 import {getWeaponCard} from './weaponCard';
 
 // 支給ブキの回数を何位まで返すか

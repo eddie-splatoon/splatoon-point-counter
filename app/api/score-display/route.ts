@@ -1,9 +1,9 @@
 import {NextResponse} from 'next/server';
 
+import {parseScoreDisplayUpdate} from '@/domain/stream/scoreDisplay';
 import {readJson} from '@/presentation/http/readJson';
 
 import {getScoreDisplay, updateScoreDisplay} from '../../../lib/scoreDisplay';
-import {parseScoreDisplayUpdate} from '../../../lib/scoreDisplayTypes';
 
 /** スコア表示（ラベル・値）と、リザルトの取り込みで自動更新するかの設定 */
 export async function GET() {

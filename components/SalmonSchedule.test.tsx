@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import SalmonSchedule from './SalmonSchedule';
 
-import type { SalmonScheduleEntry } from '../lib/salmonSchedule';
+import type { SalmonScheduleEntry } from '@/domain/salmon/schedule';
 
 const now = Date.parse('2026-10-28T12:00:00+09:00');
 const schedule: SalmonScheduleEntry = {

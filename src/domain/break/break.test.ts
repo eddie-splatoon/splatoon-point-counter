@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatBreakElapsed, isBreakAction, localBreakStart } from './breakTypes';
+import { formatBreakElapsed, isBreakAction, localBreakStart } from './break';
 
 describe('formatBreakElapsed', () => {
   it.each([

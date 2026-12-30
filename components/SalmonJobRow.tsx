@@ -3,8 +3,8 @@ import RemoveCircleIcon from '@mui/icons-material/RemoveCircle';
 import {Box, IconButton, Typography} from '@mui/material';
 import React from 'react';
 
-import {SalmonJob} from '../lib/salmonTypes';
-import {findSalmonWeapon} from '../lib/salmonWeapons';
+import {SalmonJob} from '@/domain/salmon/job';
+import {findSalmonWeapon} from '@/domain/salmon/weapons';
 
 import WeaponIcon from './WeaponIcon';
 

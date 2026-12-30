@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { SALMON_BOSSES } from './salmonBosses';
-import { FORTUNE_MESSAGES } from './salmonFortuneMessages';
+import { SALMON_BOSSES } from '@/domain/salmon/bosses';
+import { SalmonScheduleEntry } from '@/domain/salmon/schedule';
+import { SALMON_WEAPONS } from '@/domain/salmon/weapons';
+import { MAX_SPEECH_LENGTH, normalizeSpeechText } from '@/domain/speech/voice';
+
 import {
   fillFortuneMessage,
   FORTUNE_MESSAGE_MAX_LENGTH,
@@ -12,10 +15,8 @@ import {
   fortuneWeaponNames,
   parseFortuneSettings,
   pickFortune,
-} from './salmonFortuneTypes';
-import { SalmonScheduleEntry } from './salmonSchedule';
-import { SALMON_WEAPONS } from './salmonWeapons';
-import { MAX_SPEECH_LENGTH, normalizeSpeechText } from './voiceTypes';
+} from './fortune';
+import { FORTUNE_MESSAGES } from './messages';
 
 const length = (text: string) => Array.from(text).length;
 const longest = (names: string[]) => names.reduce((a, b) => (length(b) > length(a) ? b : a));

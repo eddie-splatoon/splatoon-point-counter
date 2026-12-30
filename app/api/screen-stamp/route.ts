@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 
+import {parseScreenStampSettings, SCREEN_STAMP_CHAT_MAX_LENGTH, SCREEN_STAMP_MAX_CHAT_EMOTES} from '@/domain/screenStamp/screenStamp';
 import {readJson} from '@/presentation/http/readJson';
 
 import {
@@ -10,7 +11,6 @@ import {
     receiveChat,
     saveScreenStampSettings,
 } from '../../../lib/screenStamp';
-import {parseScreenStampSettings, SCREEN_STAMP_CHAT_MAX_LENGTH, SCREEN_STAMP_MAX_CHAT_EMOTES} from '../../../lib/screenStampTypes';
 
 /**
  * いま出ている画面スタンプ（オーバーレイが 0.5 秒ごとに問い合わせる）。

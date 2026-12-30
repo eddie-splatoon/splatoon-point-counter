@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SALMON_BOSSES, bossImageUrl, findSalmonBoss, isSalmonBossKey, isWaterLevel, salmonBossOrder } from './salmonBosses';
+import { SALMON_BOSSES, bossImageUrl, findSalmonBoss, isSalmonBossKey, isWaterLevel, salmonBossOrder } from './bosses';
 
 describe('SALMON_BOSSES', () => {
   it('has unique keys, names and images', () => {

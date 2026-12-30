@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BreakState } from '../lib/breakTypes';
+import { BreakState } from '@/domain/break/break';
 
 import BreakOverlay from './BreakOverlay';
 

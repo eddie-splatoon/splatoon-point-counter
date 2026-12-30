@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MAX_SPEECH_QUEUE, SPEECH_TTL_MS, getDefaultVoiceSettings } from '@/domain/speech/voice';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { MAX_WAV_BYTES, VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech, fetchSpeakers, findSpeech, listReadySpeech, listSpeech, loadVoiceSettings, synthesize, synthesizeSpeech } from './speech';
-import { MAX_SPEECH_QUEUE, SPEECH_TTL_MS, getDefaultVoiceSettings } from './voiceTypes';
 
 const enabled = { ...getDefaultVoiceSettings(), enabled: true, speakerId: 3, speakerName: 'ずんだもん' };
 const NOW = 1_700_000_000_000;

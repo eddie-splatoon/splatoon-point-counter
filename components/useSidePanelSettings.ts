@@ -3,7 +3,7 @@
 import axios from 'axios';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
-import {SidePanelSettings} from '../lib/sidePanelTypes';
+import {SidePanelSettings} from '@/domain/sidePanel/settings';
 
 import {useSaveStatus} from './controlPanelContext';
 

@@ -1,9 +1,9 @@
 import {NextResponse} from 'next/server';
 
+import {MAX_TITLE_LENGTH} from '@/domain/salmon/job';
 import {readJson} from '@/presentation/http/readJson';
 
 import {listSessions, startSession} from '../../../../lib/salmon';
-import {MAX_TITLE_LENGTH} from '../../../../lib/salmonTypes';
 
 /** 過去のセッション一覧（新しい順）と各セッションの合計 */
 export async function GET() {

@@ -132,7 +132,7 @@ WAVE_PATTERN = re.compile(r"WAVE(\d)")
 MAX_WAVE = 3
 TEAM_CONTEST_MAX_WAVE = 5  # バイトチームコンテストは WAVE 5 まで（オカシラは出ない）
 
-# 詳細画面のいちばん上のタイトル（バイトの種類）。値は lib/salmonTypes.ts の SalmonJobKind
+# 詳細画面のいちばん上のタイトル（バイトの種類）。値は src/domain/salmon/job.ts の SalmonJobKind
 JOB_KIND_TITLES = {"いつものバイト": "regular", "ビッグラン": "bigRun", "バイトチームコンテスト": "teamContest"}
 JOB_KIND_TITLE_Y = (0.11, 0.16)
 JOB_KIND_MATCH_CUTOFF = 0.6
@@ -484,7 +484,7 @@ WEAPON_REF_SHIFTS = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
 
 
 def load_weapon_list(kind: str = "weapons") -> list[dict]:
-    """lib/salmonWeapons.ts のブキ（kind="specials" ならスペシャル）の key と画像の URL（Node 24 の型除去で読む）"""
+    """src/domain/salmon/weapons.ts のブキ（kind="specials" ならスペシャル）の key と画像の URL（Node 24 の型除去で読む）"""
     script = (
         "const m = await import(process.argv[1]);"
         "const list = process.argv[2] === 'specials'"
@@ -493,7 +493,7 @@ def load_weapon_list(kind: str = "weapons") -> list[dict]:
         "console.log(JSON.stringify(list));"
     )
     result = subprocess.run(
-        ["node", "--no-warnings", "--input-type=module", "-e", script, str(REPO_ROOT / "lib" / "salmonWeapons.ts"), kind],
+        ["node", "--no-warnings", "--input-type=module", "-e", script, str(REPO_ROOT / "src" / "domain" / "salmon" / "weapons.ts"), kind],
         capture_output=True, text=True, check=True,
     )
     return json.loads(result.stdout)
@@ -1057,7 +1057,7 @@ def read_header(image, boxes: list[Box], ocr_fn=ocr) -> dict:
 
 # EX-WAVE の「X」を「K」などと読むことがある（EK-WAVE）ので、「-WAVE」の前は英字 2 文字までなら EX-WAVE とみなす
 WAVE_HEADER_PATTERN = re.compile(r"^([A-Z]{1,2}-WAVE|EXWAVE|WAVE(\d))$")
-# EX-WAVE は WAVE 6 として送る（バイトチームコンテストの WAVE 4・5 と重ならないように。lib/salmonBosses.ts の EX_WAVE）
+# EX-WAVE は WAVE 6 として送る（バイトチームコンテストの WAVE 4・5 と重ならないように。src/domain/salmon/bosses.ts の EX_WAVE）
 EX_WAVE = 6
 # WAVE の見出しの高さの範囲（バイトチームコンテストは WAVE 4・5 が 2 段目に並ぶ）
 WAVE_HEADER_Y = (0.3, 0.7)
@@ -1351,13 +1351,13 @@ MAX_GLYPH_DISTANCE = 0.2
 
 @cache
 def load_boss_names() -> dict[str, str]:
-    """lib/salmonBosses.ts のオオモノの画面の名前 → key（Node 24 の型除去で読む）"""
+    """src/domain/salmon/bosses.ts のオオモノの画面の名前 → key（Node 24 の型除去で読む）"""
     script = (
         "const m = await import(process.argv[1]);"
         "console.log(JSON.stringify(Object.fromEntries(m.SALMON_BOSSES.map((b) => [b.name, b.key]))));"
     )
     result = subprocess.run(
-        ["node", "--no-warnings", "--input-type=module", "-e", script, str(REPO_ROOT / "lib" / "salmonBosses.ts")],
+        ["node", "--no-warnings", "--input-type=module", "-e", script, str(REPO_ROOT / "src" / "domain" / "salmon" / "bosses.ts")],
         capture_output=True, text=True, check=True,
     )
     return json.loads(result.stdout)

@@ -20,7 +20,7 @@ import {
   recommendHazards,
   roundHazard,
   sanitizeDisplayName,
-} from './joinQueueTypes';
+} from './rating';
 
 const rating = (args: string) => parseJoinRating(args).rating;
 const readAs = (args: string) => formatJoinRating(rating(args));

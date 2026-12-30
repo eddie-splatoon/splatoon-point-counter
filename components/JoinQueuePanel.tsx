@@ -30,7 +30,6 @@ import {
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {tokens} from '../app/control-panel/theme';
 import {
     JOIN_ARGS_MAX_LENGTH,
     JOIN_HOW_TO,
@@ -42,7 +41,9 @@ import {
     formatJoinRating,
     isStaleRating,
     roundHazard,
-} from '../lib/joinQueueTypes';
+} from '@/domain/joinQueue/rating';
+
+import {tokens} from '../app/control-panel/theme';
 
 import {CompactRest, useInCompactLive} from './compactLayout';
 import LiveCard from './LiveCard';

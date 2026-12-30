@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatRemaining, parseScheduleResults, pickCurrentSchedule, type SalmonScheduleEntry } from './salmonSchedule';
+import { formatRemaining, parseScheduleResults, pickCurrentSchedule, type SalmonScheduleEntry } from './schedule';
 
 const weapons = [1, 2, 3, 4].map((i) => ({ name: `ブキ${i}`, image: `https://example.com/w${i}.png` }));
 const result = (overrides: Record<string, unknown> = {}) => ({

@@ -2,7 +2,7 @@
 
 import {useLayoutEffect} from 'react';
 
-import {TELOP_SHORTCUT_KEYS, TelopPreset} from '../lib/telopTypes';
+import {TELOP_SHORTCUT_KEYS, TelopPreset} from '@/domain/telop/telop';
 
 // 入力欄で数字を打っているときや、プルダウン（MUI の Select はフォーカスが div[role=combobox] やメニューの項目に乗る）を
 // キーボードで操作しているときは、ショートカットとして扱わない

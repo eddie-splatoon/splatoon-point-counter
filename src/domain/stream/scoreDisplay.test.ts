@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SCORE_DISPLAY, MAX_SCORE_VALUE_LENGTH, formatGrade, parseScoreDisplayUpdate, parseStoredScoreDisplay } from './scoreDisplayTypes';
+import { DEFAULT_SCORE_DISPLAY, MAX_SCORE_VALUE_LENGTH, formatGrade, parseScoreDisplayUpdate, parseStoredScoreDisplay } from './scoreDisplay';
 
 describe('formatGrade', () => {
   it('shows only the points for the top grade', () => {

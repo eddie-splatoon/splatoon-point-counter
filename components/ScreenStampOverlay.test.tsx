@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ScreenStampData } from '../lib/screenStampTypes';
+import { ScreenStampData } from '@/domain/screenStamp/screenStamp';
 
 import ScreenStampOverlay from './ScreenStampOverlay';
 

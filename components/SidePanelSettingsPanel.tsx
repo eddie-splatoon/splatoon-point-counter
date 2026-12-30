@@ -16,7 +16,7 @@ import {
     SidePanelSettings,
     SidePanelSlot,
     exceedsSlotArea,
-} from '../lib/sidePanelTypes';
+} from '@/domain/sidePanel/settings';
 
 import ChoiceChip from './ChoiceChip';
 import LiveCard from './LiveCard';

@@ -3,7 +3,7 @@
 
 import React, {useState} from 'react';
 
-import {SalmonWeapon, weaponImageUrl} from '../lib/salmonWeapons';
+import {SalmonWeapon, weaponImageUrl} from '@/domain/salmon/weapons';
 
 interface WeaponIconProps {
     weapon: SalmonWeapon;

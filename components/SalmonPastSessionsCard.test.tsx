@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SalmonPastSessionsCard from './SalmonPastSessionsCard';
 
-import type { SalmonJob, SalmonSessionWithTotals, SalmonSummary } from '../lib/salmonTypes';
+import type { SalmonJob, SalmonSessionWithTotals, SalmonSummary } from '@/domain/salmon/job';
 
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);

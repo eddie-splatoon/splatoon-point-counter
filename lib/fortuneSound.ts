@@ -1,5 +1,5 @@
 // シャケみくじの効果音。音声ファイルは使わず、Web Audio API で合成する（クライアント専用）
-import {FORTUNE_SHAKE_MS, FortuneId} from './salmonFortuneTypes';
+import {FORTUNE_SHAKE_MS, FortuneId} from '@/domain/fortune/fortune';
 
 interface Note {
     /** 音の高さ（Hz） */

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SalmonRunPanel from './SalmonRunPanel';
 
-import type { SalmonJob, SalmonSessionWithTotals, SalmonSummary } from '../lib/salmonTypes';
+import type { SalmonJob, SalmonSessionWithTotals, SalmonSummary } from '@/domain/salmon/job';
 
 
 vi.mock('axios');

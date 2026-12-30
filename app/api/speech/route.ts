@@ -1,9 +1,9 @@
 import {NextResponse} from 'next/server';
 
+import {SpeechData} from '@/domain/speech/voice';
 import {readJson} from '@/presentation/http/readJson';
 
 import {enqueueSpeech, listReadySpeech} from '../../../lib/speech';
-import {SpeechData} from '../../../lib/voiceTypes';
 
 /** 読み上げキュー。音声専用オーバーレイ（/voice-overlay）が問い合わせ、まだ再生していないものを順に再生する */
 export async function GET() {

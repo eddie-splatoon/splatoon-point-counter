@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { DEFAULT_SCREEN_STAMP_SETTINGS } from '@/domain/screenStamp/screenStamp';
 import { getAppState, setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
@@ -13,7 +14,6 @@ import {
   saveScreenStampSettings,
   SCREEN_STAMP_STATS_STATE_KEY,
 } from './screenStamp';
-import { DEFAULT_SCREEN_STAMP_SETTINGS } from './screenStampTypes';
 
 const T = 1_700_000_000_000;
 const DAY = 24 * 60 * 60_000;

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_SCREEN_STAMP_SETTINGS } from '../lib/screenStampTypes';
+import { DEFAULT_SCREEN_STAMP_SETTINGS } from '@/domain/screenStamp/screenStamp';
 
 import ScreenStampSettingsPanel, { ScreenStampHistoryCard } from './ScreenStampSettingsPanel';
 

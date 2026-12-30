@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FOLLOW_TELOP_DISPLAY_DURATION, RECORD_TELOP_DISPLAY_DURATION, TELOP_DISPLAY_DURATION, TelopData, TelopEffect } from '../lib/telopTypes';
+import { FOLLOW_TELOP_DISPLAY_DURATION, RECORD_TELOP_DISPLAY_DURATION, TELOP_DISPLAY_DURATION, TelopData, TelopEffect } from '@/domain/telop/telop';
 
 import TelopOverlay from './TelopOverlay';
 

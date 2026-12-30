@@ -35,7 +35,7 @@ import {
     ScreenStampSettings,
     ScreenStampWindowStats,
     splitStampWords,
-} from '../lib/screenStampTypes';
+} from '@/domain/screenStamp/screenStamp';
 
 import {useSaveStatus} from './controlPanelContext';
 import SectionTitle from './SectionTitle';

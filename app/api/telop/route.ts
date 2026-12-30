@@ -1,5 +1,12 @@
 import {NextResponse} from 'next/server';
 
+import {
+    MAX_TELOP_LENGTH,
+    TELOP_CHAT_STATUSES,
+    TelopChatStatus,
+    normalizeTelopText,
+    parseTelopSettings,
+} from '@/domain/telop/telop';
 import {setAppState} from '@/infrastructure/sqlite/appState';
 import {readJson} from '@/presentation/http/readJson';
 
@@ -14,13 +21,6 @@ import {
     showFollowTelop,
     showTelop,
 } from '../../../lib/telop';
-import {
-    MAX_TELOP_LENGTH,
-    TELOP_CHAT_STATUSES,
-    TelopChatStatus,
-    normalizeTelopText,
-    parseTelopSettings,
-} from '../../../lib/telopTypes';
 
 /** `?view=chat` なら Twitch のチャットへの書き込み待ち（Twitch 連携スクリプト用）、それ以外はテロップの状態 */
 export async function GET(request?: Request) {

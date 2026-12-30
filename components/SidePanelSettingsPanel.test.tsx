@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getDefaultSidePanelSettings } from '../lib/sidePanelTypes';
+import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 
 import SidePanelSettingsPanel from './SidePanelSettingsPanel';
 import { useSidePanelSettings } from './useSidePanelSettings';

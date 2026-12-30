@@ -26,7 +26,7 @@ import {
     VoiceSettings,
     VoiceSpeaker,
     voiceCredit,
-} from '../lib/voiceTypes';
+} from '@/domain/speech/voice';
 
 import SectionTitle from './SectionTitle';
 

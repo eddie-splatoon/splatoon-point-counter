@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SALMON_SPECIALS, SALMON_WEAPONS, SALMON_WEAPON_CATEGORIES, SALMON_WEAPON_COUNT, findSalmonSpecial, findSalmonWeapon, isSalmonSpecialKey, isSalmonWeaponKey,
   specialImageUrl, weaponImageUrl,
-} from './salmonWeapons';
+} from './weapons';
 
 describe('SALMON_WEAPONS', () => {
   it('has 71 weapons: 63 regular and 8 Grizzco weapons', () => {

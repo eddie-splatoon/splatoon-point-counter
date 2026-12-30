@@ -1,6 +1,5 @@
-import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {EX_WAVE, SALMON_BOSSES, isSalmonBossKey, isWaterLevel, salmonBossOrder} from './salmonBosses';
+import {EX_WAVE, SALMON_BOSSES, isSalmonBossKey, isWaterLevel, salmonBossOrder} from '@/domain/salmon/bosses';
 import {
     BossCount,
     BossRanking,
@@ -25,8 +24,9 @@ import {
     TEAM_CONTEST_MAX_WAVE,
     isSalmonJobKind,
     maxWaveFor,
-} from './salmonTypes';
-import {MAX_JOB_WEAPONS, isSalmonSpecialKey, isSalmonWeaponKey} from './salmonWeapons';
+} from '@/domain/salmon/job';
+import {MAX_JOB_WEAPONS, isSalmonSpecialKey, isSalmonWeaponKey} from '@/domain/salmon/weapons';
+import {getDb} from '@/infrastructure/sqlite/connection';
 
 const MAX_BOSS_ROWS = SALMON_BOSSES.length;
 

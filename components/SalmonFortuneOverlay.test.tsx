@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FORTUNE_DISPLAY_MS, FORTUNE_SHAKE_MS, FortuneData, FortuneId } from '../lib/salmonFortuneTypes';
+import { FORTUNE_DISPLAY_MS, FORTUNE_SHAKE_MS, FortuneData, FortuneId } from '@/domain/fortune/fortune';
 
 import SalmonFortuneOverlay from './SalmonFortuneOverlay';
 

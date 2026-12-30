@@ -3,8 +3,9 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {JOIN_HOW_TO, JoinQueuePublicView, formatRoomHazard} from '@/domain/joinQueue/rating';
+
 import {StreamData} from '../app/api/stream-data/route';
-import {JOIN_HOW_TO, JoinQueuePublicView, formatRoomHazard} from '../lib/joinQueueTypes';
 
 const POLLING_INTERVAL = 1000;
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};

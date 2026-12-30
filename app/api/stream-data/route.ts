@@ -1,19 +1,20 @@
 import {NextResponse} from 'next/server';
 
+import {DEFAULT_SCORE_DISPLAY} from '@/domain/stream/scoreDisplay';
+import {DEFAULT_STREAM_SETTINGS, StreamSettings, parseStreamSettingsUpdate} from '@/domain/stream/settings';
 import {setAppState} from '@/infrastructure/sqlite/appState';
 import {readJson} from '@/presentation/http/readJson';
 
 import {getScoreDisplay, updateScoreDisplay} from '../../../lib/scoreDisplay';
-import {DEFAULT_SCORE_DISPLAY} from '../../../lib/scoreDisplayTypes';
 import {
     getStreamSettings,
     hasStoredStreamSettings,
     updateStreamSettings,
     STREAM_SETTINGS_STATE_KEY,
 } from '../../../lib/streamSettings';
-import {DEFAULT_STREAM_SETTINGS, StreamSettings, parseStreamSettingsUpdate} from '../../../lib/streamSettingsTypes';
 
-export type {BurndownData, MessagePreset} from '../../../lib/streamSettingsTypes';
+
+export type {BurndownData, MessagePreset} from '@/domain/stream/settings';
 
 export interface StreamData extends StreamSettings {
     // スコア表示は lib/scoreDisplay.ts で SQLite に別に保存している（リザルトの取り込みで自動で書き換えるため）。GET で合わせて返す

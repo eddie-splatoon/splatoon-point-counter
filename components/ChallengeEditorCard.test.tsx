@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_CHALLENGES, MAX_CHALLENGE_LINES, getDefaultSidePanelSettings } from '../lib/sidePanelTypes';
+import { MAX_CHALLENGES, MAX_CHALLENGE_LINES, getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 
 import ChallengeEditorCard, { reorderChallenges } from './ChallengeEditorCard';
 import { useSidePanelSettings } from './useSidePanelSettings';
 
-import type { Challenge } from '../lib/sidePanelTypes';
+import type { Challenge } from '@/domain/sidePanel/settings';
 
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);

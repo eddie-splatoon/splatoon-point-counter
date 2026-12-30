@@ -6,8 +6,9 @@ import {keyframes} from '@mui/material/styles';
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
+import {BREAK_LONG_MS, BreakState, formatBreakElapsed, localBreakStart} from '@/domain/break/break';
+
 import {tokens} from '../app/control-panel/theme';
-import {BREAK_LONG_MS, BreakState, formatBreakElapsed, localBreakStart} from '../lib/breakTypes';
 
 // 声で解除されたときにすぐ戻るよう、オーバーレイと同じ間隔で問い合わせる
 const POLLING_INTERVAL = 1000;

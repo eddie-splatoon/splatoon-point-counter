@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 
+import {FORTUNE_MESSAGE_ID_MAX_LENGTH, FORTUNE_USER_ID_MAX_LENGTH, FORTUNE_USER_NAME_MAX_LENGTH, isFortuneId, parseFortuneSettings} from '@/domain/fortune/fortune';
 import {readJson} from '@/presentation/http/readJson';
 
 import {
@@ -11,7 +12,6 @@ import {
     removeFortuneByUser,
     saveFortuneSettings,
 } from '../../../lib/salmonFortune';
-import {FORTUNE_MESSAGE_ID_MAX_LENGTH, FORTUNE_USER_ID_MAX_LENGTH, FORTUNE_USER_NAME_MAX_LENGTH, isFortuneId, parseFortuneSettings} from '../../../lib/salmonFortuneTypes';
 
 /** いま出ているシャケみくじと順番待ち（オーバーレイと音声専用オーバーレイが 0.5 秒ごとに問い合わせる）。`?view=settings` は設定 */
 export async function GET(request: Request) {

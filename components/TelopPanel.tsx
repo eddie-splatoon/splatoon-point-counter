@@ -12,14 +12,15 @@ import {Alert, Box, Button, Checkbox, FormControlLabel, IconButton, TextField, T
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {monoFontFamily, tokens} from '../app/control-panel/theme';
 import {
     MAX_TELOP_LENGTH,
     MAX_TELOP_PRESETS,
     TelopData,
     TelopPreset,
     normalizeTelopText,
-} from '../lib/telopTypes';
+} from '@/domain/telop/telop';
+
+import {monoFontFamily, tokens} from '../app/control-panel/theme';
 
 import LiveCard, {LiveCardNote} from './LiveCard';
 

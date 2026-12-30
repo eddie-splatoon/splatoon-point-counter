@@ -1,5 +1,5 @@
 // 画面スタンプ（チャットの「ナイス」などを配信画面に大きく出す）の型・定数・判定・設定の検証（クライアントからも使う）
-import {normalizeJoinText} from './joinQueueTypes';
+import {normalizeJoinText} from '@/domain/joinQueue/rating';
 
 /**
  * スタンプ 1 つ。label は画面に出す文字、words はチャットでこれだけ書かれたら出す言葉。

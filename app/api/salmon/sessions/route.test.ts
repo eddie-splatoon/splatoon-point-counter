@@ -2,10 +2,10 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { MAX_TITLE_LENGTH } from '@/domain/salmon/job';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { addJob, getCurrentSession } from '../../../../lib/salmon';
-import { MAX_TITLE_LENGTH } from '../../../../lib/salmonTypes';
 
 import { GET, POST } from './route';
 

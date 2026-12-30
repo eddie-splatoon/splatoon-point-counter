@@ -3,7 +3,7 @@
 import axios from 'axios';
 import {useEffect, useRef} from 'react';
 
-import {FortuneData, FortuneDraw} from '../lib/salmonFortuneTypes';
+import {FortuneData, FortuneDraw} from '@/domain/fortune/fortune';
 
 const POLLING_INTERVAL = 500;
 // 始まるまでこれより長いものは、まだ渡さない（順番待ちの間に取り消されることがあるため）。問い合わせに 1〜2 回失敗しても間に合う長さにする

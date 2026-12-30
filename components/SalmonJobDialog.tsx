@@ -27,8 +27,8 @@ import {
     SalmonJobKind,
     SalmonSummary,
     maxWaveFor,
-} from '../lib/salmonTypes';
-import {MAX_JOB_WEAPONS, findSalmonWeapon} from '../lib/salmonWeapons';
+} from '@/domain/salmon/job';
+import {MAX_JOB_WEAPONS, findSalmonWeapon} from '@/domain/salmon/weapons';
 
 import LiveDialog from './LiveDialog';
 import WeaponIcon from './WeaponIcon';

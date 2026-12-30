@@ -3,8 +3,9 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {VoiceSettings, voiceCredit} from '@/domain/speech/voice';
+
 import {StreamData} from '../app/api/stream-data/route';
-import {VoiceSettings, voiceCredit} from '../lib/voiceTypes';
 
 // 話者・フォントは配信中にほとんど変えないので、ゆっくり問い合わせる
 const POLLING_INTERVAL = 5000;

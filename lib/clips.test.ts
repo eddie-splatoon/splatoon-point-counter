@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { CLIP_EXPIRED_ERROR, CLIP_REQUEST_TTL_MS, parseClipResult } from '@/domain/clip/clip';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { completeClip, deleteClip, listClips, listPendingClips, requestClip } from './clips';
-import { CLIP_EXPIRED_ERROR, CLIP_REQUEST_TTL_MS, parseClipResult } from './clipTypes';
 
 const created = { status: 'created', clipId: 'FunnyClip-abc_123', editUrl: 'https://clips.twitch.tv/FunnyClip-abc_123/edit' } as const;
 

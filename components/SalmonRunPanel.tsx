@@ -8,10 +8,11 @@ import {Alert, Box, Button, ButtonBase, Chip, IconButton, Typography} from '@mui
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {SalmonImportRequest} from '@/domain/salmon/importRequest';
+import {SalmonJob, SalmonJobKind, SalmonSummary} from '@/domain/salmon/job';
+import {SalmonScheduleData, pickCurrentSchedule} from '@/domain/salmon/schedule';
+
 import {tokens} from '../app/control-panel/theme';
-import {SalmonImportRequest} from '../lib/salmonImportTypes';
-import {SalmonScheduleData, pickCurrentSchedule} from '../lib/salmonSchedule';
-import {SalmonJob, SalmonJobKind, SalmonSummary} from '../lib/salmonTypes';
 
 import {CompactRest, useInCompactLive} from './compactLayout';
 import LiveCard from './LiveCard';

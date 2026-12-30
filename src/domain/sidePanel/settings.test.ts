@@ -16,7 +16,7 @@ import {
   verticalSlotArea,
   verticalSlotScale,
   type SidePanelSettings,
-} from './sidePanelTypes';
+} from './settings';
 
 const challenges = [{ id: 1, text: 'キケン度MAXでクリア', done: false }, { id: 2, text: '新ブキで3クリア', done: true }];
 const valid = { fixedSlots: ['schedule'], rotationSlots: ['salmon', 'burndown'], rotateSeconds: 30, followerGoal: 20, tiktokFollowerGoal: 200, challenges };

@@ -1,9 +1,9 @@
 import {NextResponse} from 'next/server';
 
+import {isBreakAction} from '@/domain/break/break';
 import {readJson} from '@/presentation/http/readJson';
 
 import {endBreak, getBreakState, heardVoice, startBreak} from '../../../lib/break';
-import {isBreakAction} from '../../../lib/breakTypes';
 
 /** 休憩の状態（オーバーレイ・コントロールパネルがポーリングする） */
 export async function GET() {

@@ -1,9 +1,10 @@
 // シャケみくじの型・確率・時間の定数・文の組み立て・設定の検証（クライアントからも使う）
-import {sanitizeDisplayName} from './joinQueueTypes';
-import {SALMON_BOSSES} from './salmonBosses';
-import {FORTUNE_MESSAGES} from './salmonFortuneMessages';
-import {SalmonScheduleEntry} from './salmonSchedule';
-import {SALMON_WEAPONS} from './salmonWeapons';
+import {sanitizeDisplayName} from '@/domain/joinQueue/rating';
+import {SALMON_BOSSES} from '@/domain/salmon/bosses';
+import {SalmonScheduleEntry} from '@/domain/salmon/schedule';
+import {SALMON_WEAPONS} from '@/domain/salmon/weapons';
+
+import {FORTUNE_MESSAGES} from './messages';
 
 export type FortuneId = keyof typeof FORTUNE_MESSAGES;
 

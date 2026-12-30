@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getDefaultSidePanelSettings, SidePanelSettings } from '../../lib/sidePanelTypes';
+import { getDefaultSidePanelSettings, SidePanelSettings } from '@/domain/sidePanel/settings';
+
 import { getInitialStreamData } from '../api/stream-data/route';
 
 import FollowerGaugeOverlayPage from './page';

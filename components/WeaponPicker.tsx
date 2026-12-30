@@ -3,7 +3,7 @@
 import {Box, ButtonBase, Typography} from '@mui/material';
 import React from 'react';
 
-import {SALMON_WEAPONS, SALMON_WEAPON_CATEGORIES} from '../lib/salmonWeapons';
+import {SALMON_WEAPONS, SALMON_WEAPON_CATEGORIES} from '@/domain/salmon/weapons';
 
 import WeaponIcon from './WeaponIcon';
 

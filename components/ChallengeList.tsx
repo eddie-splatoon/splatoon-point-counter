@@ -3,7 +3,7 @@
 import {motion} from 'motion/react';
 import React, {useState} from 'react';
 
-import {Challenge} from '../lib/sidePanelTypes';
+import {Challenge} from '@/domain/sidePanel/settings';
 
 interface ChallengeListProps {
     challenges: Challenge[];

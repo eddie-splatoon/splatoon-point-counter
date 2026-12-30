@@ -8,7 +8,7 @@ import {
   parseScreenStampSettings,
   parseStoredScreenStampSettings,
   splitStampWords,
-} from './screenStampTypes';
+} from './screenStamp';
 
 const stamps = DEFAULT_SCREEN_STAMP_SETTINGS.stamps;
 const match = (text: string, emotes: string[] = []) => matchScreenStamp(text, stamps, emotes)?.id ?? null;

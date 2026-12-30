@@ -1,10 +1,10 @@
 import {NextResponse} from 'next/server';
 
+import {parseVoiceSettings} from '@/domain/speech/voice';
 import {setAppState} from '@/infrastructure/sqlite/appState';
 import {readJson} from '@/presentation/http/readJson';
 
 import {VOICE_STATE_KEY, loadVoiceSettings} from '../../../lib/speech';
-import {parseVoiceSettings} from '../../../lib/voiceTypes';
 
 /** 読み上げの設定（有効/無効・話者・速度・音量）。未保存、または不正なら既定値（読み上げ無効） */
 export async function GET() {
