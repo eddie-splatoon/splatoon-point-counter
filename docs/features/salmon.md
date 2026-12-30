@@ -1,5 +1,7 @@
 # サーモンランの記録・スケジュール
 
+バイトの種類（`jobKind`。ビッグラン・バイトチームコンテスト）と WAVE の上限・EX-WAVE の番号・バイトの詳細の保存・オオモノ討伐の集計（`bossRanking`）は、[salmon-import.md](salmon-import.md) に書いている（手入力の記録・表示にも関わる）。
+
 ## `/app/api/salmon/` と `lib/db.ts` / `lib/salmon.ts`
 
 サーモンランの成績（金イクラ納品数・オオモノ処理数・デス数・クリア/失敗と到達WAVE・ステージ・支給ブキ）を記録する機能。

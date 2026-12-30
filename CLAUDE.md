@@ -8,7 +8,7 @@
 
 ## 機能の索引
 
-機能ごとの仕様・設計の理由・注意点は `docs/features/` にあります。**機能を変えるときは、先に該当するファイルを読み、変えたら同じ PR で直してください**（このファイルには書き足さず、機能のファイルに書く）。
+機能ごとの仕様・設計の理由・注意点は `docs/features/` にあります。**機能を変えるときは、先に該当するファイルを読み、変えたら同じ PR で直してください**（機能の説明はこのファイルではなく、機能のファイルに書く）。新しい機能は `docs/features/` にファイルを作り、下の表に 1 行足します。
 
 | 機能 | 画面（縦型配信用は `/vertical` を付ける） | API・スクリプト | 説明 |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | 配信画面の設定・スコア・メッセージ・バーンダウン・エフェクト | `/obs-overlay`、`/burndown-overlay`（縦型なし）、`/effect-overlay`（縦型配信用だけ） | `/api/stream-data`、`/api/score-display` | [stream.md](docs/features/stream.md) |
 | 字幕・文字起こし | `/caption-overlay`（縦型なし） | `/api/caption`、`tools/caption-stt/` | [caption.md](docs/features/caption.md) |
 | 実況テロップ | `/telop-overlay` | `/api/telop` | [telop.md](docs/features/telop.md) |
-| 読み上げ（VOICEVOX） | `/voice-overlay`（音声だけ）、`/voice-credit-overlay` | `/api/speech`、`/api/voice` | [speech.md](docs/features/speech.md) |
+| 読み上げ（VOICEVOX） | `/voice-overlay`（音声だけ。縦型なし）、`/voice-credit-overlay` | `/api/speech`、`/api/voice` | [speech.md](docs/features/speech.md) |
 | 休憩中 | `/break-overlay` | `/api/break` | [break.md](docs/features/break.md) |
 | Twitch のクリップ | — | `/api/clip` | [clip.md](docs/features/clip.md) |
 | Twitch・TikTok 連携 | — | `/api/twitch`、`/api/tiktok`、`tools/twitch-eventsub/`、`tools/tiktok-live/` | [twitch-tiktok.md](docs/features/twitch-tiktok.md) |
@@ -73,6 +73,14 @@
 3. **テストファイルの配置**: 対象ファイルと同じディレクトリに `[name].test.{ts,tsx}` として配置
 4. **過剰な設計を避ける**: 要求された変更のみを実装。不要なリファクタリングや追加機能は避ける
 5. **後方互換性のハック禁止**: 未使用のコードは完全に削除
+
+### 安全のためのルール
+
+どの機能にも共通で守る（理由と詳細は `docs/features/`）。
+
+- **API は localhost 前提で認証が無い**。LAN などに公開しない。`POST` / `PUT` / `PATCH` は `Content-Type: application/json` を必須にする（他サイトからの単純リクエストで操作させないため）
+- **視聴者の名前・コメントの本文・ID をログに出さない**。サーモンランの味方の名前は API・配信画面・ログに出さず、画面キャプチャをリポジトリに置くときは塗りつぶす（公開リポジトリのため）
+- **イカリング3 の API を直接呼ばない**（以前、非公式の API の利用で BAN されたため）
 
 ### テストの作成
 
@@ -216,7 +224,8 @@ docker-compose down
 2. `lib/overlayPages.ts` の `OVERLAY_PAGES` に追加（映像の大きさ `size` を入れるとランチャーにプレビューが出て、設定の「OBS のブラウザソース」に大きさが出る）
 3. 必要に応じて `StreamData` インターフェースを拡張
 4. テストファイルを作成
-5. データの取得・再生に失敗したときのログは `console.warn` にする（`console.error` は開発モード（`pnpm dev`）で Next.js の「Issue」のバッジになり、OBS の配信画面に映るため。サーバーの再起動中や VOICEVOX が止まっているときなど、配信中に起こりうる失敗で出る）
+5. `docs/features/` に説明を書いて、このファイルの「機能の索引」に足す。`docs/directory-structure.md` も直す
+6. データの取得・再生に失敗したときのログは `console.warn` にする（`console.error` は開発モード（`pnpm dev`）で Next.js の「Issue」のバッジになり、OBS の配信画面に映るため。サーバーの再起動中や VOICEVOX が止まっているときなど、配信中に起こりうる失敗で出る）
 
 ## トラブルシューティング
 

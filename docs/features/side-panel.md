@@ -1,5 +1,7 @@
 # サイドパネル・フォロワーゲージ・本日のお題
 
+スロットの中身の説明は、オオモノ討伐TOP3（`bossRanking`）が [salmon-import.md](salmon-import.md)、ブキ埋めカード（`weaponCard`）が [weapon-card.md](weapon-card.md)、スケジュール（`schedule`）が [salmon.md](salmon.md) にある。
+
 - **サイドパネルオーバーレイ** (`/side-panel-overlay`) - 配信画面右側（250x440）。コントロールパネルで選んだスロットを表示。縦型配信用の横長レイアウト（990x440）は `/side-panel-overlay/vertical`。Twitch のフォロワーゲージは別のオーバーレイ `/follower-gauge-overlay`（250x144。サイドパネルの上に置く）、縦型配信用は `/follower-gauge-overlay/vertical`（260x440）。TikTok の画面にはこの 2 つではなく、TikTok のフォロワー数で動く `/follower-gauge-overlay/tiktok`（縦型配信用。260x440）を置く
 
 ## `/app/side-panel-overlay/page.tsx` と `/app/api/side-panel/route.ts`

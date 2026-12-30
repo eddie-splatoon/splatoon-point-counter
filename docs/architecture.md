@@ -20,10 +20,12 @@ app/                        Next.js のルートだけ。page は presentation �
 
 ## 依存のルール
 
-| 層 | 役割 | import してよいもの |
+同じ層の中は、どの層でも import してよい。
+
+| 層 | 役割 | ほかの層で import してよいもの |
 |---|---|---|
-| domain | 純粋な型・定数・ルール・入力の検証 | domain |
-| application | 処理の流れと、外部とのやり取りの interface（ポート）・画面に渡す型（`dto.ts`） | domain, application |
+| domain | 純粋な型・定数・ルール・入力の検証 | なし |
+| application | 処理の流れと、外部とのやり取りの interface（ポート）・画面に渡す型（`dto.ts`） | domain |
 | infrastructure | ポートの実装（SQLite・メモリ・VOICEVOX・スケジュール API） | domain, application（ポート） |
 | presentation | 画面の部品・API の呼び出し・ルートの共通処理 | domain, application の `dto.ts` だけ |
 | composition | 組み立て | domain, application, infrastructure |
