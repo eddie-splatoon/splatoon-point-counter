@@ -49,7 +49,7 @@ app/                        Next.js のルートだけ。page は presentation �
 - JSON を受け取るルートは `src/presentation/http/readJson.ts` で本文を読む（`Content-Type` が JSON でなければ 415、壊れていれば 400。本文を使わないルートは `rejectNonJson` で確かめる）
 - DB は使うときに開く（`src/infrastructure/sqlite/connection.ts` の `getDb`。`next build` がルートを読み込んだときに DB を作らないように）
 - 古いパスからの re-export は残さない
-- `page.tsx` には部品を置くだけにして、本体は `src/presentation/<機能>/` に置く（オーバーレイは `XxxOverlay.tsx`、コントロールパネルの画面は `controlPanel/XxxPage.tsx`）。複数の機能で使う部品とフックは `src/presentation/shared/`
+- `page.tsx` には部品を置くだけにして、本体は `src/presentation/<機能>/` に置く（オーバーレイは `XxxOverlay.tsx`、コントロールパネルの画面は `controlPanel/XxxPage.tsx`）。複数の機能で使うものは、コントロールパネルのカードの共通部品（`LiveCard`・`SectionTitle` など）を `controlPanel/`、エフェクトを `stream/effects/`、そのほかのフックと定義を `shared/` に置く
 - `tools/salmon-result/salmon_result.py` は、ブキとオオモノの定義の TypeScript を Node の型除去で直接読む。この 2 ファイル（`src/domain/salmon/weapons.ts` と `src/domain/salmon/bosses.ts`）には import を書かない（ESLint で禁止している）
 
 ## 移行の状況
