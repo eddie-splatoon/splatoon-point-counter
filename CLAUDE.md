@@ -51,7 +51,7 @@
 
 ## アーキテクチャとディレクトリ構造
 
-オニオンアーキテクチャ（依存は内側の層にだけ向く）へ移している途中です（Issue #170）。**層のルールと移行の状況は [docs/architecture.md](docs/architecture.md)、ファイルごとの説明は [docs/directory-structure.md](docs/directory-structure.md)** にあります。
+オニオンアーキテクチャ（依存は内側の層にだけ向く）で分けています。**層のルールと設計の決めごとは [docs/architecture.md](docs/architecture.md)、ファイルごとの説明は [docs/directory-structure.md](docs/directory-structure.md)** にあります。
 
 ```
 /
@@ -161,8 +161,10 @@ pnpm run lint --fix
 #### 4. `react-hooks/set-state-in-effect`
 
 - **原因**: `useEffect` 内で直接 `setState` を呼び出している
-- **対応**: アニメーション起動など正当な理由がある場合はコメント付きで無効化
-- **該当箇所**: `ScoreDisplay.tsx`, `BurndownChart.tsx`, `FireworksEffect.tsx`, `BurndownOverlay.tsx`, `ControlPanelSettings.tsx`
+- **対応**:
+  - API の定期的な読み込みは `src/presentation/api/` の `usePolling`・`usePolledApi` を使う（使う側で無効化しなくてよい）
+  - アニメーション起動など正当な理由がある場合はコメント付きで無効化
+- **該当箇所**: `ScoreDisplay.tsx`, `BurndownChart.tsx`, `FireworksEffect.tsx`, `ControlPanelSettings.tsx`, 表示したときに設定を読み込むカード（`TelopPanel.tsx` など）
 
 #### 5. `react-hooks/purity`
 
@@ -225,7 +227,7 @@ docker-compose down
 
 新しい画面やオーバーレイを追加する場合：
 
-1. 本体を `src/presentation/<機能>/` に作り、`/app` の新しい `page.tsx` からはそれを置くだけにする
+1. 本体を `src/presentation/<機能>/` に作り、`/app` の新しい `page.tsx` からはそれを置くだけにする。API の読み込みは `src/presentation/api/`（`usePolledApi`・`useStreamFont` など）を使う
 2. `src/presentation/shared/overlayPages.ts` の `OVERLAY_PAGES` に追加（映像の大きさ `size` を入れるとランチャーにプレビューが出て、設定の「OBS のブラウザソース」に大きさが出る）
 3. 必要に応じて `StreamData` インターフェースを拡張
 4. テストファイルを作成

@@ -2,9 +2,7 @@
 
 オニオンアーキテクチャで、依存が内側の層にだけ向くようにする。機能が増えても、コードの置き場所と影響の範囲がわかるようにするため。
 
-> **移行中（Issue #170）**: 9 つの PR に分けて進めている。`lib/`・`components/` のコードはすべて `src/` の各層へ移し終えた。残りは画面の共通化と大きい部品の分割（下の「移行の状況」）。
-
-## 目標の構成
+## 構成
 
 ```
 src/
@@ -12,7 +10,7 @@ src/
 ├── application/<機能>/     ユースケース（createXxxService(deps)）・ports.ts・dto.ts
 ├── infrastructure/         ポートの実装: sqlite/ memory/ voicevox/ splaSchedule/ http/
 ├── composition/            container.ts（組み立て）・testing.ts（テスト用のリセット）
-└── presentation/           http/（ルートの共通処理） api/（axios と usePolling） theme/ <機能>/（部品）
+└── presentation/           http/（ルートの共通処理） api/（API の読み込み） theme/ shared/ <機能>/（部品）
 app/                        Next.js のルートだけ。page は presentation を、route は container を呼ぶだけにする
 ```
 
@@ -50,18 +48,10 @@ app/                        Next.js のルートだけ。page は presentation �
 - DB は使うときに開く（`src/infrastructure/sqlite/connection.ts` の `getDb`。`next build` がルートを読み込んだときに DB を作らないように）
 - 古いパスからの re-export は残さない
 - `page.tsx` には部品を置くだけにして、本体は `src/presentation/<機能>/` に置く（オーバーレイは `XxxOverlay.tsx`、コントロールパネルの画面は `controlPanel/XxxPage.tsx`）。複数の機能で使うものは、コントロールパネルのカードの共通部品（`LiveCard`・`SectionTitle` など）を `controlPanel/`、エフェクトを `stream/effects/`、そのほかのフックと定義を `shared/` に置く
+- 画面が API を読むときは `src/presentation/api/` を使う
+  - `getApi(path)`: 1 回読む。パスと応答の型の対応は `client.ts` の `ApiResponses` にあり、読む API を足したらここに足す
+  - `usePolledApi([...paths], 間隔)`: 定期的に読んでそのまま表示するもの。いくつかの API をまとめて反映し、取れなかったものは直前の値のままにする
+  - `usePolling(関数, 間隔)`: 定期的に読んで、自分で処理するもの（`pollApi` で読む。失敗したときの扱いも関数の中で決める）
+  - `useStreamFont()`: オーバーレイの文字に使う、共通設定のフォント
+  - 書き込み（POST・PATCH・PUT・DELETE）は、その部品から axios で送る
 - `tools/salmon-result/salmon_result.py` は、ブキとオオモノの定義の TypeScript を Node の型除去で直接読む。この 2 ファイル（`src/domain/salmon/weapons.ts` と `src/domain/salmon/bosses.ts`）には import を書かない（ESLint で禁止している）
-
-## 移行の状況
-
-| PR | 内容 | 状況 |
-|---|---|---|
-| 1 | 機能の説明を `docs/features/` に分ける | 済 |
-| 2 | 土台: エイリアス・ESLint のルール・DB の接続・JSON の受け取り | 済 |
-| 3 | 純粋な型・ルールを `domain/` へ | 済 |
-| 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | 済 |
-| 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | 済 |
-| 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | 済 |
-| 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | 済 |
-| 8 | `components/` を `presentation/<機能>/` へ移す | 済 |
-| 9 | API の呼び出しとポーリングの共通化、大きい部品の分割 | — |
