@@ -114,6 +114,23 @@ def test_find_self_row_and_history_row():
     assert s.find_first_history_row(DETAIL_BOXES) is None
 
 
+@pytest.mark.parametrize(
+    ("fixture", "played_at"),
+    [
+        ("played-at-sunset.png", "2027/01/03 00:09"),
+        ("played-at-sunset-2.png", "2026/11/22 21:02"),
+        ("played-at-sunset-3.png", "2026/11/23 06:58"),
+    ],
+)
+def test_read_played_at_on_a_bright_stage(fixture, played_at):
+    """夕焼けのステージは背景が明るく、全体の OCR や白黒化では日時が読めない（日時のまわり以外は塗りつぶしている）"""
+    with Image.open(FIXTURES / fixture) as image:
+        image = image.convert("RGB")
+        boxes = s.ocr(image, s.FULL_OCR_SCALE)
+        assert s.parse_played_at(boxes) is None
+        assert s.read_played_at(image, boxes) == played_at
+
+
 def test_capture_name():
     assert s.capture_name(datetime(2026, 11, 10, 21, 5, 3), "detail") == "20261110-210503-detail.png"
 
@@ -215,7 +232,7 @@ def test_process_request_does_not_scroll_to_the_bosses_of_a_disconnected_job(mon
     monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
     monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
     monkeypatch.setattr(s, "open_latest_job", lambda window: None)
-    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: False)
+    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: None)
     monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
     monkeypatch.setattr(
         s, "read_result", lambda image, refs, special_refs, log: ({"bossKills": 0}, "2026/11/23 09:23", {"waves": [], "bosses": []}),
@@ -578,6 +595,12 @@ def test_should_stop_backfill():
     session_started_at = datetime(2026, 11, 10, 20, 0).timestamp() * 1000
     recorded = {"2026/11/10 20:30"}
     assert not s.should_stop_backfill("2026/11/10 20:45", recorded, session_started_at)
+    # 1 つ前を読めなかったバイトに着くまでは、記録済みのバイトも越えて遡る
+    assert not s.should_stop_backfill("2026/11/10 20:30", recorded, session_started_at, {"2026/11/10 20:30"})
+    assert not s.should_stop_backfill("2026/11/10 20:30", recorded, session_started_at, {"2026/11/10 20:10"})
+    assert s.should_stop_backfill("2026/11/10 20:30", recorded, session_started_at, {"2026/11/10 20:45"})
+    # 前のセッションで読めなかった分は追わない
+    assert s.should_stop_backfill("2026/11/10 20:30", recorded, session_started_at, {"2026/11/10 19:00"})
     # 記録済みのバイトまで来たらやめる
     assert s.should_stop_backfill("2026/11/10 20:30", recorded, session_started_at)
     # 今のセッションより前（前の配信）のバイトは記録しない
@@ -954,7 +977,7 @@ def test_process_request_reads_the_bosses_of_new_jobs_only(monkeypatch, tmp_path
     monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
     monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
     monkeypatch.setattr(s, "open_latest_job", lambda window: None)
-    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: True)
+    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: None)
     monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
     monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: next(screens))
     read_for = []
@@ -987,7 +1010,7 @@ def test_process_request_keeps_the_details_when_reading_the_bosses_fails(monkeyp
     monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
     monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
     monkeypatch.setattr(s, "open_latest_job", lambda window: None)
-    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: False)
+    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: None)
     monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
     monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: ({"bossKills": 26}, "2026/11/10 10:51", {"waves": []}))
 
@@ -1008,7 +1031,7 @@ def test_process_request_tells_when_the_bosses_were_not_read(monkeypatch, tmp_pa
     monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
     monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
     monkeypatch.setattr(s, "open_latest_job", lambda window: None)
-    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: False)
+    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: None)
     monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
     monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: ({"bossKills": 26}, "2026/11/10 10:51", {"waves": []}))
     monkeypatch.setattr(s, "read_bosses", lambda *args: ([], 26))
@@ -1023,7 +1046,7 @@ def test_process_request_leaves_the_telop_to_the_celebration(monkeypatch, tmp_pa
     monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
     monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
     monkeypatch.setattr(s, "open_latest_job", lambda window: None)
-    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: False)
+    monkeypatch.setattr(s, "open_previous_job", lambda window, played_at: None)
     monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
     monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: ({"bossKills": 26}, "2026/11/10 10:51", None))
     api = FakeApi(set(), celebrated=celebrated)
@@ -1160,3 +1183,111 @@ def test_find_button_reads_the_paused_mirroring_screen(fixture, label):
     button = s.find_button(boxes, *s.RECONNECT_BUTTONS)
     assert button is not None and s.normalize(button.text) == label
     assert 0.55 < button.cy < 0.65
+
+
+def fake_history(monkeypatch, history, unreadable=()):
+    """イカリング3の履歴（新しい順の日時）。unreadable のバイトには「前のバイト」で移れたことを確かめられない"""
+    position = {"at": 0}
+
+    def open_latest(window):
+        position["at"] = 0
+
+    def open_previous(window, played_at):
+        assert history[position["at"]] == played_at
+        position["at"] += 1
+        if history[position["at"]] in unreadable:
+            raise s.ImportError_("移れたことを確かめられませんでした")
+
+    monkeypatch.setattr(s, "find_mirroring_window", lambda: FakeWindow())
+    monkeypatch.setattr(s, "ensure_connected", lambda window, log: None)
+    monkeypatch.setattr(s, "open_latest_job", open_latest)
+    monkeypatch.setattr(s, "open_previous_job", open_previous)
+    monkeypatch.setattr(s, "capture", lambda window, path: blank_detail_image())
+    monkeypatch.setattr(s, "read_result", lambda image, refs, special_refs, log: ({"bossKills": 1}, history[position["at"]], None))
+
+
+def sent_jobs(api):
+    return [j["playedAt"] for j in api.updates[-1]["jobs"]]
+
+
+J1, J2, J3, J4, J5 = (f"2026/11/10 10:{minute}" for minute in (10, 18, 25, 32, 41))
+
+
+def test_process_request_rereads_a_missed_job_on_the_next_import(monkeypatch, tmp_path):
+    """前のバイトを読めなければ知らせて、次の取り込みで、記録済みのバイトを越えて 1 回だけ読み直す"""
+    unconfirmed = set()
+    fake_history(monkeypatch, [J3, J2, J1], unreadable={J2})
+    api = FakeApi({J1})
+    s.process_request(1, api, {}, tmp_path, log=lambda m: None, unconfirmed=unconfirmed)
+    assert sent_jobs(api) == [J3]
+    assert api.telops == [s.TELOP_SUCCEEDED + s.TELOP_BACKFILL_RETRY]
+    assert unconfirmed == {J3}
+
+    # 次は読めた。記録済みの J3 は送らず、抜けていた J2 と新しい J4 を古い順に送る
+    fake_history(monkeypatch, [J4, J3, J2, J1])
+    api = FakeApi({J1, J3})
+    s.process_request(2, api, {}, tmp_path, log=lambda m: None, unconfirmed=unconfirmed)
+    assert sent_jobs(api) == [J2, J4]
+    assert api.telops == [s.TELOP_SUCCEEDED]
+    assert unconfirmed == set()
+
+
+def test_process_request_gives_up_a_missed_job_after_the_second_try(monkeypatch, tmp_path):
+    unconfirmed = {J3}
+    fake_history(monkeypatch, [J4, J3, J2, J1], unreadable={J2})
+    api = FakeApi({J1, J3})
+    logs = []
+    s.process_request(1, api, {}, tmp_path, log=logs.append, unconfirmed=unconfirmed)
+    assert sent_jobs(api) == [J4]
+    assert api.telops == [s.TELOP_SUCCEEDED + s.TELOP_BACKFILL_FAILED]
+    assert any("手で入力してください" in m for m in logs)
+    assert unconfirmed == set()
+
+    # あきらめた分は追わず、記録済みのバイトで止まる
+    fake_history(monkeypatch, [J5, J4, J3, J2, J1], unreadable={J2})
+    api = FakeApi({J1, J3, J4})
+    s.process_request(2, api, {}, tmp_path, log=lambda m: None, unconfirmed=unconfirmed)
+    assert sent_jobs(api) == [J5]
+    assert api.telops == [s.TELOP_SUCCEEDED]
+
+
+def test_process_request_remembers_the_missed_job_until_the_import_is_recorded(monkeypatch, tmp_path):
+    """結果を記録できなかったら、読み直せたバイトも記録されていないので、次の取り込みでもう一度読み直す"""
+    unconfirmed = {J3}
+    fake_history(monkeypatch, [J4, J3, J2, J1])
+    api = FakeApi({J1, J3})
+    monkeypatch.setattr(api, "update", lambda body: (500 if body["status"] == "succeeded" else 200, {}))
+    s.process_request(1, api, {}, tmp_path, log=lambda m: None, unconfirmed=unconfirmed)
+    assert unconfirmed == {J3}
+
+
+def test_backfill_telops_fit_in_the_limit():
+    """テロップは 30 文字まで（lib/telopTypes.ts の MAX_TELOP_LENGTH）"""
+    for note in (s.TELOP_BOSSES_MISSING, s.TELOP_BACKFILL_RETRY, s.TELOP_BACKFILL_FAILED):
+        assert len(s.TELOP_SUCCEEDED + note) <= 30
+
+
+@pytest.mark.parametrize(("dates", "moved"), [([J3, J2], True), ([J3, None, J2], True), ([J3], False), ([None], False)])
+def test_open_previous_job_raises_unless_the_date_changed(monkeypatch, dates, moved):
+    """日時が変わったことを確かめられなければ失敗にする。1 つ飛ばさないよう、ボタンは 1 回しか押さない"""
+    clock = {"now": 0.0}
+    monkeypatch.setattr(s, "time", type("T", (), {
+        "sleep": staticmethod(lambda seconds: clock.update(now=clock["now"] + seconds)), "monotonic": staticmethod(lambda: clock["now"]),
+    }))
+    taps = []
+    monkeypatch.setattr(s, "tap", lambda window, x, y: taps.append((x, y)))
+    monkeypatch.setattr(s, "wait_for_screen", lambda window, *keywords, timeout=0: (None, [*DETAIL_BOXES, Box("前のバイト", 0.3, 0.868, 0.15, 0.015)]))
+    readings = iter(dates)
+    monkeypatch.setattr(s, "read_played_at", lambda image, boxes: next(readings, dates[-1]))
+    if moved:
+        s.open_previous_job(FakeWindow(), J3)
+    else:
+        with pytest.raises(s.ImportError_):
+            s.open_previous_job(FakeWindow(), J3)
+    assert len(taps) == 1
+
+
+def test_open_previous_job_needs_the_button(monkeypatch):
+    monkeypatch.setattr(s, "wait_for_screen", lambda window, *keywords, timeout=0: (None, []))
+    with pytest.raises(s.ImportError_):
+        s.open_previous_job(FakeWindow(), J3)
