@@ -11,7 +11,6 @@ import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
-
 import {peekSalmonSchedule} from './salmonScheduleFetch';
 import {parsePlayedAt} from './scoreDisplay';
 

@@ -2,12 +2,12 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CHAT_PICKUP_TTL_MS, CHAT_RESULT_TTL_MS, createTelopState } from '@/application/telop/telopService';
+import { speechService, telopService } from '@/composition/container';
+import { memory } from '@/composition/state';
+import { resetForTest } from '@/composition/testing';
 import { FOLLOW_SPEECH_TEXT, FOLLOW_TELOP_COOLDOWN_MS, FOLLOW_TELOP_TEXT, getDefaultTelopSettings } from '@/domain/telop/telop';
-import { setAppState } from '@/infrastructure/sqlite/appState';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, listSpeech } from '../../../lib/speech';
-import { CHAT_PICKUP_TTL_MS, CHAT_RESULT_TTL_MS, __TEST_ONLY_resetTelop, showCelebrationTelop } from '../../../lib/telop';
+import { APP_STATE_KEYS, setAppState } from '@/infrastructure/sqlite/appState';
 
 import { GET, PATCH, POST, PUT } from './route';
 
@@ -21,9 +21,8 @@ const request = (method: 'POST' | 'PUT' | 'PATCH', body: unknown, contentType = 
 const NOW = 1_700_000_000_000;
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-  __TEST_ONLY_resetTelop();
-  __TEST_ONLY_resetSpeechQueue();
+  resetForTest();
+  memory.telop.set({ ...createTelopState(), nextChatId: 1 });
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 
@@ -88,39 +87,39 @@ describe('Telop API', () => {
   });
 
   it('falls back to the default presets when the saved ones are invalid', async () => {
-    setAppState('telop', { presets: 'broken' });
+    setAppState(APP_STATE_KEYS.telop, { presets: 'broken' });
     expect((await (await GET()).json()).presets).toEqual(getDefaultTelopSettings().presets);
   });
 
   describe('reading aloud', () => {
     beforeEach(() => {
-      setAppState(VOICE_STATE_KEY, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
+      setAppState(APP_STATE_KEYS.voice, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
     });
 
     it('queues presets that are read aloud', async () => {
       await POST(request('POST', { presetId: 1 })); // ナイス! (speak: true)
       await POST(request('POST', { presetId: 2 })); // カタパッド残った… (speak: false)
 
-      expect(listSpeech().map((item) => item.text)).toEqual(['ナイス!']);
+      expect(speechService.list().map((item) => item.text)).toEqual(['ナイス!']);
     });
 
     it('does not queue a preset when speak is false', async () => {
       const response = await POST(request('POST', { presetId: 1, speak: false })); // ナイス! (speak: true)
 
       expect((await response.json()).current.text).toBe('ナイス!');
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('rejects a non-boolean speak for a preset', async () => {
       expect((await POST(request('POST', { presetId: 1, speak: 'no' }))).status).toBe(400);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('queues free text only when speak is true', async () => {
       await POST(request('POST', { text: '読まない' }));
       await POST(request('POST', { text: '読む', speak: true }));
 
-      expect(listSpeech().map((item) => item.text)).toEqual(['読む']);
+      expect(speechService.list().map((item) => item.text)).toEqual(['読む']);
     });
 
     it('rejects a non-boolean speak', async () => {
@@ -128,17 +127,17 @@ describe('Telop API', () => {
     });
 
     it('shows the telop without queuing while speech is disabled', async () => {
-      setAppState(VOICE_STATE_KEY, { enabled: false, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
+      setAppState(APP_STATE_KEYS.voice, { enabled: false, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
       const response = await POST(request('POST', { presetId: 1 }));
 
       expect(response.status).toBe(200);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
   });
 
   describe('thanking for a follow', () => {
     beforeEach(() => {
-      setAppState(VOICE_STATE_KEY, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
+      setAppState(APP_STATE_KEYS.voice, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
     });
 
     it('shows the follow telop with its effect and reads it aloud without the emoji', async () => {
@@ -146,7 +145,7 @@ describe('Telop API', () => {
 
       expect(response.status).toBe(200);
       expect((await response.json()).current).toEqual({ id: 1, text: FOLLOW_TELOP_TEXT, followFont: true, effect: 'follow', timestamp: NOW });
-      expect(listSpeech().map((item) => item.text)).toEqual([FOLLOW_SPEECH_TEXT]);
+      expect(speechService.list().map((item) => item.text)).toEqual([FOLLOW_SPEECH_TEXT]);
     });
 
     it('shows follows in a row only once within the cooldown', async () => {
@@ -156,11 +155,11 @@ describe('Telop API', () => {
 
       expect(response.status).toBe(200);
       expect((await response.json()).revision).toBe(1);
-      expect(listSpeech()).toHaveLength(1);
+      expect(speechService.list()).toHaveLength(1);
 
       vi.mocked(Date.now).mockReturnValue(NOW + FOLLOW_TELOP_COOLDOWN_MS);
       expect((await (await POST(request('POST', { event: 'follow' }))).json()).revision).toBe(2);
-      expect(listSpeech()).toHaveLength(2);
+      expect(speechService.list()).toHaveLength(2);
     });
 
     it('does not post the follow telop to Twitch chat', async () => {
@@ -181,24 +180,24 @@ describe('Telop API', () => {
     const celebration = { telop: '🎉 本日の最高記録を更新！\n金イクラ 38個', message: '本日の最高納品数を更新しました！38個' };
 
     beforeEach(() => {
-      setAppState(VOICE_STATE_KEY, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
+      setAppState(APP_STATE_KEYS.voice, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
     });
 
     it('shows the telop with its effect and posts the message to chat instead of reading it aloud', async () => {
-      showCelebrationTelop(celebration);
+      telopService.showCelebration(celebration);
 
       expect((await (await GET()).json()).current).toEqual({ id: 1, text: celebration.telop, followFont: true, effect: 'record', timestamp: NOW });
       expect((await (await GET(new NextRequest('http://localhost/api/telop?view=chat'))).json()).chatPosts)
         .toEqual([{ id: 1, text: celebration.message, speak: true, picked: false, createdAt: NOW }]);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('reads the message aloud when the Twitch script does not pick it up', async () => {
-      showCelebrationTelop(celebration);
+      telopService.showCelebration(celebration);
       vi.mocked(Date.now).mockReturnValue(NOW + CHAT_PICKUP_TTL_MS);
       await GET();
 
-      expect(listSpeech().map((item) => item.text)).toEqual([celebration.message]);
+      expect(speechService.list().map((item) => item.text)).toEqual([celebration.message]);
     });
   });
 
@@ -207,7 +206,7 @@ describe('Telop API', () => {
     const setPresets = (presets: unknown[]) => PUT(request('PUT', { presets }));
 
     beforeEach(async () => {
-      setAppState(VOICE_STATE_KEY, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
+      setAppState(APP_STATE_KEYS.voice, { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1, volumeScale: 1 });
       await setPresets([
         { id: 1, text: 'ナイス!!', speak: true, followFont: true, display: true, chat: true },
         { id: 2, text: 'おしい', speak: false, followFont: true, display: true, chat: true },
@@ -223,7 +222,7 @@ describe('Telop API', () => {
       expect(data.current).toMatchObject({ id: 1, text: 'ナイス!!' });
       expect(data.revision).toBe(1);
       expect((await chatGet()).map((p: { text: string }) => p.text)).toEqual(['ナイス!!', 'おつかれ']);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('reads a comment-only preset aloud when it cannot be written', async () => {
@@ -232,7 +231,7 @@ describe('Telop API', () => {
       await PATCH(request('PATCH', { chatId: 1, status: 'failed' }));
 
       expect((await (await GET()).json()).current).toBeNull();
-      expect(listSpeech().map((item) => item.text)).toEqual(['おつかれ']);
+      expect(speechService.list().map((item) => item.text)).toEqual(['おつかれ']);
     });
 
     it('queues a chat post instead of reading the telop aloud', async () => {
@@ -240,14 +239,14 @@ describe('Telop API', () => {
 
       expect(data.current.text).toBe('ナイス!!');
       expect(await chatGet()).toEqual([{ id: 1, text: 'ナイス!!', speak: true, picked: false, createdAt: NOW }]);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('does not queue presets without chat', async () => {
       await POST(request('POST', { presetId: 3 }));
 
       expect(await chatGet()).toEqual([]);
-      expect(listSpeech().map((item) => item.text)).toEqual(['ドンマイ']);
+      expect(speechService.list().map((item) => item.text)).toEqual(['ドンマイ']);
     });
 
     it('does not expose chat posts in the normal response', async () => {
@@ -261,7 +260,7 @@ describe('Telop API', () => {
       expect((await PATCH(request('PATCH', { chatId: 1, status: 'sent' }))).status).toBe(200);
 
       expect(await chatGet()).toEqual([]);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('reads a failed post aloud only when the preset reads aloud', async () => {
@@ -273,7 +272,7 @@ describe('Telop API', () => {
       }
 
       expect(await chatGet()).toEqual([]);
-      expect(listSpeech().map((item) => item.text)).toEqual(['ナイス!!']);
+      expect(speechService.list().map((item) => item.text)).toEqual(['ナイス!!']);
     });
 
     it('does not read the post aloud when the telop was shown with speak: false', async () => {
@@ -281,7 +280,7 @@ describe('Telop API', () => {
       await PATCH(request('PATCH', { chatId: 1, status: 'picked' }));
       await PATCH(request('PATCH', { chatId: 1, status: 'failed' }));
 
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('reads aloud a post that was not picked up in time', async () => {
@@ -289,7 +288,7 @@ describe('Telop API', () => {
       vi.spyOn(Date, 'now').mockReturnValue(NOW + CHAT_PICKUP_TTL_MS);
 
       expect(await chatGet()).toEqual([]);
-      expect(listSpeech().map((item) => item.text)).toEqual(['ナイス!!']);
+      expect(speechService.list().map((item) => item.text)).toEqual(['ナイス!!']);
       expect((await PATCH(request('PATCH', { chatId: 1, status: 'picked' }))).status).toBe(404);
     });
 
@@ -301,7 +300,7 @@ describe('Telop API', () => {
 
       vi.spyOn(Date, 'now').mockReturnValue(NOW + CHAT_RESULT_TTL_MS);
       expect(await chatGet()).toEqual([]);
-      expect(listSpeech()).toEqual([]);
+      expect(speechService.list()).toEqual([]);
     });
 
     it('accepts a result only for a picked post', async () => {

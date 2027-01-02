@@ -15,7 +15,6 @@ import {
   updateScoreDisplayFromImport,
 } from './scoreDisplay';
 
-
 // 2026/6/20 9:00〜6/22 9:00（日本時間）のビッグラン
 const BIG_RUN: SalmonScheduleEntry = {
   kind: 'bigRun', startTime: Date.parse('2026-06-20T00:00:00Z'), endTime: Date.parse('2026-06-22T00:00:00Z'),

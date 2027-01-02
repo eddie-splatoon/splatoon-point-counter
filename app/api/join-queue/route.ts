@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 
+import {telopService} from '@/composition/container';
 import {JOIN_ANNOUNCEMENT_KINDS, JoinAnnouncementKind, formatJoinAnnouncement} from '@/domain/joinQueue/messages';
 import {JOIN_ARGS_MAX_LENGTH} from '@/domain/joinQueue/rating';
 import {readJson} from '@/presentation/http/readJson';
@@ -20,7 +21,6 @@ import {
     setStreamerRating,
     showJoinGuide,
 } from '../../../lib/joinQueue';
-import {queueChatPost} from '../../../lib/telop';
 
 /**
  * 受付の列。既定は配信画面用（番号・表示名だけ）、`?view=panel` は配信者の手元用（評価・注記つき）。
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
         case 'announce': {
             if (!(JOIN_ANNOUNCEMENT_KINDS as readonly unknown[]).includes(body.kind)) return badRequest("kind must be 'merge' or 'private'.");
             const view = getPanelView(loadHazardContext());
-            queueChatPost(formatJoinAnnouncement(body.kind as JoinAnnouncementKind, view.recommended?.normal ?? null), true);
+            telopService.queueChatPost(formatJoinAnnouncement(body.kind as JoinAnnouncementKind, view.recommended?.normal ?? null), true);
             return NextResponse.json(view);
         }
         case 'guide':

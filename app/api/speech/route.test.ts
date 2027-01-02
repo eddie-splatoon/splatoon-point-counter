@@ -2,11 +2,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { speechService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 import { getDefaultVoiceSettings } from '@/domain/speech/voice';
-import { setAppState } from '@/infrastructure/sqlite/appState';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, enqueueSpeech } from '../../../lib/speech';
 
 import { GET as getAudio } from './audio/route';
 import { GET, POST } from './route';
@@ -24,8 +22,7 @@ const post = (body: unknown, contentType = 'application/json') =>
 const audio = (id: string) => getAudio(new NextRequest(`http://localhost/api/speech/audio?id=${id}`));
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-  __TEST_ONLY_resetSpeechQueue();
+  resetForTest();
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 
@@ -40,7 +37,7 @@ describe('Speech API', () => {
   });
 
   it('enqueues text when speech is enabled', async () => {
-    setAppState(VOICE_STATE_KEY, enabled);
+    speechService.saveSettings(enabled);
     const response = await post({ text: 'テスト' });
 
     expect(response.status).toBe(200);
@@ -49,8 +46,8 @@ describe('Speech API', () => {
   });
 
   it('does not return a scheduled item before its start time', async () => {
-    setAppState(VOICE_STATE_KEY, enabled);
-    enqueueSpeech('あとで', NOW + 1_000);
+    speechService.saveSettings(enabled);
+    speechService.enqueue('あとで', NOW + 1_000);
     expect((await (await GET()).json()).items).toEqual([]);
     vi.mocked(Date.now).mockReturnValue(NOW + 1_000);
     expect((await (await GET()).json()).items).toHaveLength(1);
@@ -72,7 +69,7 @@ describe('Speech API', () => {
 
 describe('Speech audio API', () => {
   it('returns the synthesized wav for a queued item', async () => {
-    setAppState(VOICE_STATE_KEY, enabled);
+    speechService.saveSettings(enabled);
     await post({ text: 'テスト' });
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/audio_query') ? Response.json({}) : new Response(new Uint8Array([1, 2]))));
 
@@ -88,15 +85,15 @@ describe('Speech audio API', () => {
   });
 
   it('returns 409 when speech was disabled after queuing', async () => {
-    setAppState(VOICE_STATE_KEY, enabled);
+    speechService.saveSettings(enabled);
     await post({ text: 'テスト' });
-    setAppState(VOICE_STATE_KEY, { ...enabled, enabled: false });
+    speechService.saveSettings({ ...enabled, enabled: false });
 
     expect((await audio(String(NOW))).status).toBe(409);
   });
 
   it('returns 502 when VOICEVOX fails', async () => {
-    setAppState(VOICE_STATE_KEY, enabled);
+    speechService.saveSettings(enabled);
     await post({ text: 'テスト' });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));

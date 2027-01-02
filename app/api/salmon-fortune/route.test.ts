@@ -2,11 +2,10 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetForTest } from '@/composition/testing';
 import { DEFAULT_FORTUNE_SETTINGS, isFortuneId } from '@/domain/fortune/fortune';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { __TEST_ONLY_resetSalmonFortune } from '../../../lib/salmonFortune';
-import { __TEST_ONLY_resetSpeechQueue } from '../../../lib/speech';
 
 import { GET, POST, PUT } from './route';
 
@@ -20,9 +19,8 @@ const get = async (query = '') => (await GET(new NextRequest(`${URL_BASE}${query
 const post = async (body: unknown) => (await POST(request('POST', body))).json();
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
   __TEST_ONLY_resetSalmonFortune();
-  __TEST_ONLY_resetSpeechQueue();
 });
 
 describe('Salmon fortune API', () => {

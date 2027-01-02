@@ -15,7 +15,6 @@ import {
 import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 
-
 export const SCREEN_STAMP_STATE_KEY = 'screenStamp';
 export const SCREEN_STAMP_STATS_STATE_KEY = 'screenStampStats';
 const DAY_MS = 24 * 60 * 60_000;

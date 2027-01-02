@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+import { resetForTest } from '@/composition/testing';
 
 import { DELETE, GET, PATCH, POST } from './route';
 
@@ -17,9 +17,7 @@ const send = (handler: typeof POST, method: string, body: unknown, contentType =
 
 const created = { status: 'created', clipId: 'FunnyClip', editUrl: 'https://clips.twitch.tv/FunnyClip/edit' };
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 describe('Clip API', () => {
   it('requests a clip and lists it', async () => {

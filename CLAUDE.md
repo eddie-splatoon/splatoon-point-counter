@@ -100,6 +100,7 @@ pnpm run test:coverage
 
 - **React Testing Library**: ユーザーの視点でコンポーネントをテスト
 - **@testing-library/jest-dom**: マッチャー拡張（`toBeInTheDocument` など）
+- **サーバー側のテストの準備**: `src/composition/testing.ts` の `resetForTest()`（空の DB とメモリの状態にする）を各テストの前に呼ぶ
 - **APIルートのテスト**: `getInitialStreamData` と `__TEST_ONLY_setStreamData` を活用
 - **設定ファイルのテスト**: YAMLファイルは `fs` + `js-yaml` でパース・検証
 

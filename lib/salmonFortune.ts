@@ -1,6 +1,7 @@
 // シャケみくじの抽選・順番待ち・設定（サーバー専用。node:sqlite に依存する）。
 // 設定だけを SQLite の app_state に保存し、引いた人の名前・user_id はメモリだけに持つ。
 import {FortuneData, FortuneDrawResult} from '@/application/fortune/dto';
+import {speechService} from '@/composition/container';
 import {
     DEFAULT_FORTUNE_SETTINGS,
     fillFortuneMessage,
@@ -22,9 +23,7 @@ import {pickCurrentSchedule} from '@/domain/salmon/schedule';
 import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 
-
 import {peekSalmonSchedule} from './salmonScheduleFetch';
-import {enqueueSpeech, removeSpeech} from './speech';
 
 export const FORTUNE_STATE_KEY = 'salmonFortune';
 // 設定の画面の「試しに引く」で出す名前
@@ -86,7 +85,7 @@ function removeDraws(matches: (draw: QueuedDraw) => boolean): boolean {
     const s = store();
     const removed = s.draws.filter(matches);
     s.draws = s.draws.filter((draw) => !removed.includes(draw));
-    for (const {speechId} of removed) if (speechId !== null) removeSpeech(speechId);
+    for (const {speechId} of removed) if (speechId !== null) speechService.remove(speechId);
     return removed.length > 0;
 }
 
@@ -126,7 +125,7 @@ function enqueueDraw(userName: string, viewer: QueuedDraw['viewer'], fortune: Fo
     const startAt = Math.max(now + FORTUNE_LEAD_MS, last ? last.startAt + FORTUNE_DISPLAY_MS : 0);
     const draw: FortuneDraw = {id: s.nextId++, userName: fortuneDisplayName(userName), fortune, message: pickMessage(fortune, now, random), startAt};
     // 順番待ちの結果が画面より先に読まれないよう、演出が始まる時刻まで待たせる
-    const speechId = enqueueSpeech(fortuneSpeechText(draw), startAt)?.id ?? null;
+    const speechId = speechService.enqueue(fortuneSpeechText(draw), startAt)?.id ?? null;
     s.draws = [...draws, {...draw, viewer, speechId}];
     return draw;
 }

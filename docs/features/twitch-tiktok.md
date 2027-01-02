@@ -14,13 +14,13 @@ Twitch のフォロワー数とフォロワー目標を受け取る機能と、�
 - フォロー通知のたびに `publishFollowTelop` で `POST /api/telop {event: 'follow'}` を送り、フォローのお礼のテロップ（演出・読み上げ付き）を出す（文言と、続いたフォローをまとめるのはアプリ側）
 - テロップの「コメント」（`/api/telop` の `chat`）を `createChatPostProcessor` でチャットに書き込む（スコープ `user:write:chat`）。書き込んだコメントは下の配信者のコメントとして読み上げられる
 - チャットは `chatToSpeech`（純粋関数）で読み上げる文を決め、`publishSpeech` で `/api/speech`（`TWITCH_SPEECH_API_URL`、既定は `TWITCH_API_URL` と同じホスト）へ送る。視聴者は起動中に初めてコメントしたときだけ「〇〇さん、いらっしゃい！」（**本文は読まない**。挨拶済みのユーザー ID はメモリの Set だけ。名前は表示名を文のようにして読ませる悪用を防ぐため `speakableName` で NFKC・制御文字の除去・同じ文字の連続の短縮・20 文字までに整え、空ならログイン名）、配信者自身は本文（NFKC で全角をそろえてから、`!` コマンド・URL を含むものを除く。コードポイント単位で 100 文字まで）。`TWITCH_SPEECH_IGNORE`（カンマ区切りのログイン名）のボットと、共有チャットでほかのチャンネルから届いたものは読まない。読み上げが無効（409）なら黙って捨てる。挨拶を送れなかったとき（無効・送信失敗）は `speakChatMessage` が挨拶済みから外し、次のコメントで挨拶し直す。**視聴者の名前やコメントはログに出さない**
-- API は `{followerTotal, goal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォロワー名は保持しない**。`POST` は `Content-Type: application/json` 必須。`getInitialTwitchData()` / `__TEST_ONLY_setTwitchData()` はテスト用
+- API は `{followerTotal, goal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォロワー名は保持しない**。状態は `src/application/followers/followersService.ts`、受け取る値の検証は `src/domain/followers/followers.ts`（TikTok も同じ）。`POST` は `Content-Type: application/json` 必須
 - スクリプトのテストは Vitest（CI 対象）
 
 ## `/app/api/tiktok/route.ts`
 
 TikTok のフォロワー数を受け取り、TikTok 用のフォロワーゲージ（`/follower-gauge-overlay/tiktok`）に渡す。
 
-- `{followerTotal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォローした人の名前・ID は受け取らない**。`POST {followerTotal, lastFollowAt}` は `Content-Type: application/json` 必須。`getInitialTikTokData()` / `__TEST_ONLY_setTikTokData()` はテスト用
+- `{followerTotal, lastFollowAt, updatedAt, revision}` をインメモリで保持（`followerTotal: null` はスクリプト未起動）。**フォローした人の名前・ID は受け取らない**。`POST {followerTotal, lastFollowAt}` は `Content-Type: application/json` 必須
 - 送るのは TikTok LIVE 連携スクリプト（`pnpm tiktok`）。つながったときは部屋の情報の数（`followersOnConnect`）、フォローでは届いた総数 `followCount`（`followersOnFollow`。1 回のフォローで 2 増えることもあるので足し算しない。総数が無いときだけ +1）を送る。60 秒ごとに手元の値を送り直す（アプリの再起動でゲージが消えたままにならないように。TikTok には問い合わせない）。フォローを外された分は、次のフォローのときか、つなぎ直したときに反映される
 - TikTok からは目標の値を受け取っていないので、目標はサイドパネルの設定の `tiktokFollowerGoal` で決める

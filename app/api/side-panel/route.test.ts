@@ -6,7 +6,6 @@ import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
-
 import { GET, POST } from './route';
 
 const post = (body: unknown, contentType = 'application/json') =>

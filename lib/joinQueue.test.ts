@@ -23,7 +23,6 @@ import {
 } from './joinQueue';
 import { addJob } from './salmon';
 
-
 const join = (userId: string, args = '', userName = `Viewer${userId}`) =>
   joinQueue({ userId, userName, messageId: `m-${userId}`, args }, 1000);
 

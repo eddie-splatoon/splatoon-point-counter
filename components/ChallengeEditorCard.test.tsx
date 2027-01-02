@@ -7,7 +7,6 @@ import { MAX_CHALLENGES, MAX_CHALLENGE_LINES, getDefaultSidePanelSettings, Chall
 import ChallengeEditorCard, { reorderChallenges } from './ChallengeEditorCard';
 import { useSidePanelSettings } from './useSidePanelSettings';
 
-
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);
 

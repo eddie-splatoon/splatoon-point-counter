@@ -19,6 +19,12 @@ export interface VoiceSettings {
     showCredit: boolean; // 配信画面（/voice-credit-overlay）にクレジットを出すか
 }
 
+/** 話者を選んだ設定（合成に使える） */
+export type SpeakableVoiceSettings = VoiceSettings & {speakerId: number};
+
+/** 読み上げられる設定か（有効で、話者を選んである） */
+export const canSpeak = (settings: VoiceSettings): settings is SpeakableVoiceSettings => settings.enabled && settings.speakerId !== null;
+
 export interface SpeechItem {
     id: number;
     text: string;
@@ -76,6 +82,13 @@ export function parseVoiceSettings(body: unknown): VoiceSettings | string {
     if (!isNumberBetween(volumeScale, MIN_VOLUME_SCALE, MAX_VOLUME_SCALE)) return `volumeScale must be between ${MIN_VOLUME_SCALE} and ${MAX_VOLUME_SCALE}.`;
     if (typeof showCredit !== 'boolean') return 'showCredit must be a boolean.';
     return {enabled, speakerId, speakerName: speakerName.trim(), speedScale, volumeScale, showCredit};
+}
+
+/** 保存値から設定を作る。未保存（null）、または不正なら既定値（読み上げ無効） */
+export function parseStoredVoiceSettings(stored: unknown): VoiceSettings {
+    // showCredit は後から足した項目なので、保存値に無ければ表示する（既定）とみなす
+    const saved = parseVoiceSettings(stored && typeof stored === 'object' ? {showCredit: true, ...stored} : stored);
+    return typeof saved === 'string' ? getDefaultVoiceSettings() : saved;
 }
 
 /** VOICEVOX の /speakers の応答から、名前とスタイルだけを取り出す。形が想定と違う要素は捨てる */

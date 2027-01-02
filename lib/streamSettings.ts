@@ -4,7 +4,6 @@
 import {StreamSettings, parseStoredStreamSettings} from '@/domain/stream/settings';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 
-
 export const STREAM_SETTINGS_STATE_KEY = 'streamSettings';
 
 export function getStreamSettings(): StreamSettings {

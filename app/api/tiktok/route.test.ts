@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import { GET, POST, getInitialTikTokData, __TEST_ONLY_setTikTokData } from './route';
+import { resetForTest } from '@/composition/testing';
+
+import { GET, POST } from './route';
 
 const post = (body: unknown, contentType = 'application/json') =>
   POST(new NextRequest('http://localhost/api/tiktok', {
@@ -12,9 +14,7 @@ const post = (body: unknown, contentType = 'application/json') =>
 
 const validBody = { followerTotal: 193, lastFollowAt: 1700000000000 };
 
-beforeEach(() => {
-  __TEST_ONLY_setTikTokData(getInitialTikTokData());
-});
+beforeEach(resetForTest);
 
 describe('TikTok API', () => {
   it('returns empty data before the script sends anything', async () => {

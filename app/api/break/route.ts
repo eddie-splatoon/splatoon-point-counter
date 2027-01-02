@@ -1,13 +1,12 @@
 import {NextResponse} from 'next/server';
 
+import {breakService} from '@/composition/container';
 import {isBreakAction} from '@/domain/break/break';
 import {readJson} from '@/presentation/http/readJson';
 
-import {endBreak, getBreakState, heardVoice, startBreak} from '../../../lib/break';
-
 /** 休憩の状態（オーバーレイ・コントロールパネルがポーリングする） */
 export async function GET() {
-    return NextResponse.json(getBreakState());
+    return NextResponse.json(breakService.getState());
 }
 
 /**
@@ -22,9 +21,9 @@ export async function POST(request: Request) {
     if (!isBreakAction(action)) {
         return NextResponse.json({message: "action must be 'start', 'end' or 'heard'."}, {status: 400});
     }
-    if (action === 'start') return NextResponse.json(startBreak());
-    if (action === 'end') return NextResponse.json(endBreak());
+    if (action === 'start') return NextResponse.json(breakService.start());
+    if (action === 'end') return NextResponse.json(breakService.end());
     if (typeof resume !== 'boolean') return NextResponse.json({message: 'resume must be a boolean.'}, {status: 400});
-    const {result, state} = heardVoice(resume);
+    const {result, state} = breakService.heardVoice(resume);
     return NextResponse.json({...state, result});
 }

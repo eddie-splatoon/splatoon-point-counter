@@ -2,11 +2,11 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+import { telopService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 
 import { __TEST_ONLY_resetJoinQueue } from '../../../lib/joinQueue';
 import { __TEST_ONLY_resetSalmonScheduleCache } from '../../../lib/salmonScheduleFetch';
-import { __TEST_ONLY_resetTelop, expireChatPosts } from '../../../lib/telop';
 
 import { GET, POST } from './route';
 
@@ -23,9 +23,8 @@ const joinBody = { action: 'join', userId: '999', userName: 'ViewerA', messageId
 
 beforeEach(() => {
   __TEST_ONLY_resetJoinQueue();
-  __TEST_ONLY_resetTelop();
   __TEST_ONLY_resetSalmonScheduleCache();
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
   // スケジュールは取れない（シフトの区切りはわからない）
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -115,7 +114,7 @@ describe('Join queue API', () => {
   it('queues an announcement to the chat, read aloud', async () => {
     await post({ action: 'streamer', rating: 'でんせつ820' });
     expect((await post({ action: 'announce', kind: 'private' })).status).toBe(200);
-    expect(expireChatPosts()).toEqual([expect.objectContaining({ text: expect.stringContaining('今日のおすすめは 325%、でんせつ 825 相当です'), speak: true })]);
+    expect(telopService.listChatPosts()).toEqual([expect.objectContaining({ text: expect.stringContaining('今日のおすすめは 325%、でんせつ 825 相当です'), speak: true })]);
     expect((await post({ action: 'announce', kind: 'other' })).status).toBe(400);
   });
 

@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import { GET, POST, getInitialTwitchData, __TEST_ONLY_setTwitchData } from './route';
+import { resetForTest } from '@/composition/testing';
+
+import { GET, POST } from './route';
 
 const post = (body: unknown, contentType = 'application/json') =>
   POST(new NextRequest('http://localhost/api/twitch', {
@@ -12,9 +14,7 @@ const post = (body: unknown, contentType = 'application/json') =>
 
 const validBody = { followerTotal: 10, goal: { current: 10, target: 20 }, lastFollowAt: 1700000000000 };
 
-beforeEach(() => {
-  __TEST_ONLY_setTwitchData(getInitialTwitchData());
-});
+beforeEach(resetForTest);
 
 describe('Twitch API', () => {
   describe('GET', () => {

@@ -2,10 +2,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetForTest } from '@/composition/testing';
 import { getDefaultVoiceSettings } from '@/domain/speech/voice';
 import { setAppState } from '@/infrastructure/sqlite/appState';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
 
 import { GET, POST } from './route';
 import { GET as getSpeakers } from './speakers/route';
@@ -19,9 +18,7 @@ const post = (body: unknown, contentType = 'application/json') =>
 
 const settings = { enabled: true, speakerId: 3, speakerName: 'ずんだもん', speedScale: 1.2, volumeScale: 0.8, showCredit: true };
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 afterEach(() => {
   vi.restoreAllMocks();

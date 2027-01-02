@@ -1,14 +1,12 @@
 import {NextResponse} from 'next/server';
 
+import {speechService} from '@/composition/container';
 import {parseVoiceSettings} from '@/domain/speech/voice';
-import {setAppState} from '@/infrastructure/sqlite/appState';
 import {readJson} from '@/presentation/http/readJson';
-
-import {VOICE_STATE_KEY, loadVoiceSettings} from '../../../lib/speech';
 
 /** 読み上げの設定（有効/無効・話者・速度・音量）。未保存、または不正なら既定値（読み上げ無効） */
 export async function GET() {
-    return NextResponse.json(loadVoiceSettings());
+    return NextResponse.json(speechService.loadSettings());
 }
 
 export async function POST(request: Request) {
@@ -19,6 +17,6 @@ export async function POST(request: Request) {
     const settings = parseVoiceSettings(body);
     if (typeof settings === 'string') return NextResponse.json({message: settings}, {status: 400});
 
-    setAppState(VOICE_STATE_KEY, settings);
+    speechService.saveSettings(settings);
     return NextResponse.json(settings);
 }

@@ -9,7 +9,6 @@ import WeaponCardPanel, { WeaponCardManual, useWeaponCard } from './WeaponCardPa
 // 配信中の画面の「埋める・外す」のダイアログの中身
 const Manual = () => <WeaponCardManual {...useWeaponCard()} />;
 
-
 import type { WeaponCard } from '@/application/salmon/dto';
 
 vi.mock('axios');

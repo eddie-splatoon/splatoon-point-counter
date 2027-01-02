@@ -6,7 +6,6 @@ import { MessagePreset, getInitialStreamData } from '../api/stream-data/route';
 
 import ObsOverlayPage from './page';
 
-
 // Mock child components
 vi.mock('../../components/ScoreDisplay', () => ({
   default: (props: { scoreLabel: string; scoreValue: string }) => (
