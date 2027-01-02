@@ -54,6 +54,8 @@ CELL_OCR_SCALE = 4
 HEADER_OCR_SCALES = (3, 4)  # 見出しの「Clear!!」は倍率によって読めたり読めなかったりする
 TELOP_SUCCEEDED = "リザルトを記録しました"
 TELOP_BOSSES_MISSING = "（オオモノの内訳は読めませんでした）"
+TELOP_BACKFILL_RETRY = "（前のバイトは次に読み直します）"
+TELOP_BACKFILL_FAILED = "（前のバイトを読めませんでした）"
 TELOP_FAILED = "リザルトを取り込めませんでした"
 
 
@@ -710,13 +712,31 @@ def vote_count(cell, ocr_fn=None) -> int | None:
 # 詳細画面の左上の日時の位置。ステージの画像の上に白い文字で出るので、明るいステージでは全体の OCR で読めない
 PLAYED_AT_REGION = (0.02, 0.155, 0.36, 0.185)
 PLAYED_AT_BINARIZE_THRESHOLDS = (210, 180)
+PLAYED_AT_FLATTEN_SCALES = (4, 6, 3)
+FLATTEN_BLUR = 4  # まわりの明るさを測る広さ（元の画像の画素）
+
+
+def flatten_white_text(image, scale: int):
+    """白い文字を、白地に黒い文字にする。まわりの明るさを引くので、夕焼けのステージなど、背景が文字と同じくらい明るくても読める。
+    色の付いた背景は RGB のどれかが暗いので、いちばん暗い値を明るさとして使う"""
+    import numpy as np
+    from PIL import Image, ImageFilter, ImageOps
+
+    darkest = Image.fromarray(np.asarray(image.convert("RGB")).min(axis=2))
+    darkest = darkest.resize((image.width * scale, image.height * scale), Image.LANCZOS)
+    surroundings = darkest.filter(ImageFilter.GaussianBlur(FLATTEN_BLUR * scale))
+    diff = np.asarray(darkest, dtype=np.float32) - np.asarray(surroundings, dtype=np.float32)
+    strongest = max(float(np.percentile(diff, 98)), 1.0)
+    flat = Image.fromarray(np.clip(255 - 255 * diff / strongest, 0, 255).astype(np.uint8))
+    return ImageOps.expand(flat, border=20, fill=255).convert("RGB")
 
 
 def read_played_at(image, boxes: list[Box], ocr_fn=None) -> str | None:
-    """バイトの日時。全体の OCR と、日時の部分を切り出していくつかの方法で読んだ結果の多数決"""
+    """バイトの日時。全体の OCR と、日時の部分を切り出していくつかの方法で読んだ結果の多数決（同数なら先のもの。読み違いの少ない順に並べる）"""
     ocr_fn = ocr_fn or ocr
     region = crop_relative(image, PLAYED_AT_REGION)
-    candidates = [parse_played_at(boxes)]
+    candidates = [parse_played_at(ocr_fn(flatten_white_text(region, scale), 1)) for scale in PLAYED_AT_FLATTEN_SCALES]
+    candidates.append(parse_played_at(boxes))
     candidates += [parse_played_at(ocr_fn(binarize_white_text(region, CELL_OCR_SCALE, t), 1)) for t in PLAYED_AT_BINARIZE_THRESHOLDS]
     candidates.append(parse_played_at(ocr_fn(region, CELL_OCR_SCALE)))
     values = [c for c in candidates if c is not None]
@@ -1718,12 +1738,13 @@ def open_latest_job(window: Window) -> None:
     raise ImportError_("最新のバイトを表示できませんでした")
 
 
-def open_previous_job(window: Window, played_at: str) -> bool:
-    """「前のバイト」で 1 つ前のバイトを表示する。日時が変わらなければ（いちばん古いバイトなど）False"""
+def open_previous_job(window: Window, played_at: str) -> None:
+    """「前のバイト」で 1 つ前のバイトを表示する。日時が変わったことを確かめられなければ ImportError_
+    （日時を読めないだけで、移れていることもある。押し直すと 1 つ飛ばすかもしれないので、押すのは 1 回だけ）"""
     _, boxes = wait_for_screen(window, "前のバイト", "前のパイト", timeout=3)
     previous = find_box(boxes, "前のバイト", "前のパイト")
     if previous is None:
-        return False
+        raise ImportError_("「前のバイト」のボタンが見つかりませんでした")
     tap(window, previous.cx, previous.cy)
     time.sleep(PAGE_LOAD_SECONDS)
     deadline = time.monotonic() + SCREEN_TIMEOUT_SECONDS
@@ -1731,9 +1752,9 @@ def open_previous_job(window: Window, played_at: str) -> bool:
         image, boxes = wait_for_screen(window, "オオモノ", timeout=3)
         current = read_played_at(image, boxes)
         if current is not None and current != played_at and find_self_row(boxes) is not None:
-            return True
+            return
         time.sleep(1)
-    return False
+    raise ImportError_(f"{played_at} の 1 つ前のバイトに移れたことを確かめられませんでした")
 
 
 def played_at_timestamp(played_at: str) -> float:
@@ -1741,12 +1762,17 @@ def played_at_timestamp(played_at: str) -> float:
     return datetime.strptime(played_at, "%Y/%m/%d %H:%M").timestamp() * 1000
 
 
-def should_stop_backfill(played_at: str, recorded: set[str], session_started_at: float | None) -> bool:
+def should_stop_backfill(
+    played_at: str, recorded: set[str], session_started_at: float | None, unconfirmed: set[str] | frozenset[str] = frozenset()
+) -> bool:
     """取りこぼしを遡るのをやめるか。記録済みのバイト、今のセッションより前のバイトまで来たらやめる
-    （セッションが無ければ遡らない。前の配信のバイトまで記録しないように）"""
-    if played_at in recorded or session_started_at is None:
+    （セッションが無ければ遡らない。前の配信のバイトまで記録しないように）。
+    unconfirmed は、1 つ前のバイトを読めなかったバイト。これに着くまでは、記録済みのバイトも越えて遡る"""
+    if session_started_at is None or played_at_timestamp(played_at) < session_started_at:
         return True
-    return played_at_timestamp(played_at) < session_started_at
+    if played_at not in recorded:
+        return False
+    return not any(u <= played_at and played_at_timestamp(u) >= session_started_at for u in unconfirmed)
 
 
 # ---- API との通信 ----
@@ -1792,7 +1818,11 @@ def capture_name(now: datetime, label: str) -> str:
     return f"{now.strftime('%Y%m%d-%H%M%S')}-{label}.png"
 
 
-def process_request(request_id: int, api: Api, refs: dict, capture_dir: Path, log=print, special_refs: dict | None = None) -> None:
+def process_request(
+    request_id: int, api: Api, refs: dict, capture_dir: Path, log=print, special_refs: dict | None = None, unconfirmed: set[str] | None = None,
+) -> None:
+    """依頼を 1 件処理する。unconfirmed には、1 つ前のバイトを読めなかったバイトの日時を、次の依頼に渡すために残す"""
+    unconfirmed = set() if unconfirmed is None else unconfirmed
     if api.update({"id": request_id, "status": "processing"})[0] != 200:
         log(f"依頼 {request_id} はもう処理できません（期限切れなど）")
         return
@@ -1851,28 +1881,47 @@ def process_request(request_id: int, api: Api, refs: dict, capture_dir: Path, lo
 
             add_bosses(job, played_at, details)
             jobs = [{"job": job, "playedAt": played_at, "details": details}]
-            # 取りこぼしを遡る。読めないバイトがあればそこでやめ、読めた分だけ記録する
-            while len(jobs) < MAX_BACKFILL_JOBS and open_previous_job(window, played_at):
+            # 取りこぼしを遡る。読めないバイトがあればそこでやめ、読めた分だけ記録する。止まった場所は unconfirmed に覚えて、
+            # 次の取り込みで 1 回だけ読み直す（記録済みのバイトで止まると、読めなかったバイトが抜けたままになるため）
+            visited = {played_at}
+            still_unconfirmed = set(unconfirmed)
+            backfill_note = ""
+            for _ in range(MAX_BACKFILL_JOBS - 1):
                 try:
+                    open_previous_job(window, played_at)
                     previous_job, previous_played_at, previous_details = read_current("detail")
                 except ImportError_ as error:
                     log(f"警告: 前のバイトを読み取れなかったので、遡るのをやめます: {error}")
+                    if played_at in still_unconfirmed:
+                        still_unconfirmed.discard(played_at)
+                        backfill_note = TELOP_BACKFILL_FAILED
+                        log(f"{played_at} の 1 つ前のバイトは、読み直しても読めませんでした。抜けていれば手で入力してください")
+                    else:
+                        still_unconfirmed.add(played_at)
+                        backfill_note = TELOP_BACKFILL_RETRY
                     break
-                if previous_played_at in {j["playedAt"] for j in jobs} or should_stop_backfill(
-                    previous_played_at, recorded, session_started_at
+                still_unconfirmed.discard(played_at)
+                if previous_played_at in visited or should_stop_backfill(
+                    previous_played_at, recorded, session_started_at, still_unconfirmed
                 ):
                     break
+                visited.add(previous_played_at)
+                played_at = previous_played_at
+                if previous_played_at in recorded:
+                    continue
                 log(f"取りこぼし: {previous_played_at} {previous_job}")
                 add_bosses(previous_job, previous_played_at, previous_details)
                 jobs.append({"job": previous_job, "playedAt": previous_played_at, "details": previous_details})
-                played_at = previous_played_at
 
             status, body = api.update({"id": request_id, "status": "succeeded", "jobs": jobs[::-1], "captures": captures})
             if status == 200:
                 log(f"依頼 {request_id}: {len(jobs)} 件記録しました")
+                unconfirmed.clear()
+                unconfirmed.update(still_unconfirmed)
                 # 本日の最高記録などが出たら、サーバーがお祝いのテロップを出している（上書きしないように知らせない）
                 if not body.get("celebrated"):
-                    api.telop(TELOP_SUCCEEDED + (TELOP_BOSSES_MISSING if bosses_missing else ""))
+                    # テロップは 30 文字までなので、添えるのは 1 つだけ
+                    api.telop(TELOP_SUCCEEDED + (backfill_note or (TELOP_BOSSES_MISSING if bosses_missing else "")))
                 return
             if status != 409:
                 raise ImportError_(f"結果を記録できませんでした（HTTP {status}）")
@@ -1905,6 +1954,7 @@ def run(api_base: str, capture_dir: Path, refs_dir: Path) -> None:
     special_refs = ensure_special_refs(refs_dir)
     print(f"[salmon-result] 参照画像: ブキ {len(refs)} 種・スペシャル {len(special_refs)} 種。{api.import_url} の依頼を待っています", flush=True)
     attempted: set[int] = set()
+    unconfirmed: set[str] = set()
     warned = False
     while True:
         try:
@@ -1914,6 +1964,7 @@ def run(api_base: str, capture_dir: Path, refs_dir: Path) -> None:
                 attempted.add(request["id"])  # 結果を送れなくても、同じ依頼を何度も操作しない
                 process_request(
                     request["id"], api, refs, capture_dir, log=lambda m: print(f"[salmon-result] {m}", flush=True), special_refs=special_refs,
+                    unconfirmed=unconfirmed,
                 )
             warned = False
         except Exception as error:
