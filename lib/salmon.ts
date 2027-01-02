@@ -1,9 +1,8 @@
-import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {EX_WAVE, SALMON_BOSSES, isSalmonBossKey, isWaterLevel, salmonBossOrder} from './salmonBosses';
+import {BossRanking, SalmonSessionWithTotals, SalmonSummary} from '@/application/salmon/dto';
+import {EX_WAVE, SALMON_BOSSES, isSalmonBossKey, isWaterLevel, salmonBossOrder} from '@/domain/salmon/bosses';
 import {
     BossCount,
-    BossRanking,
     MAX_COUNT,
     MAX_EVENT_LENGTH,
     MAX_GRADE_NAME_LENGTH,
@@ -18,15 +17,14 @@ import {
     SalmonJobDetails,
     SalmonPlayerDetail,
     SalmonSession,
-    SalmonSessionWithTotals,
-    SalmonSummary,
     SalmonTotals,
     SalmonWaveDetail,
     TEAM_CONTEST_MAX_WAVE,
     isSalmonJobKind,
     maxWaveFor,
-} from './salmonTypes';
-import {MAX_JOB_WEAPONS, isSalmonSpecialKey, isSalmonWeaponKey} from './salmonWeapons';
+} from '@/domain/salmon/job';
+import {MAX_JOB_WEAPONS, isSalmonSpecialKey, isSalmonWeaponKey} from '@/domain/salmon/weapons';
+import {getDb} from '@/infrastructure/sqlite/connection';
 
 const MAX_BOSS_ROWS = SALMON_BOSSES.length;
 

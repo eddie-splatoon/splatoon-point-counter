@@ -1,12 +1,8 @@
 // スコア表示（/obs-overlay の scoreLabel / scoreValue）の保存と、リザルトの取り込みからの自動更新。サーバー専用（node:sqlite に依存する）。
 // コントロールパネルの StreamData の保存（POST /api/stream-data）とは別に持ち、取り込みで入れた値をパネルの保存で上書きしない
 
-import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
-import {getDb} from '@/infrastructure/sqlite/connection';
-
-import {SalmonScheduleData, SalmonScheduleEntry} from './salmonSchedule';
-import {getSalmonSchedule} from './salmonScheduleFetch';
-import {SalmonJobDetails, SalmonJobKind} from './salmonTypes';
+import {SalmonJobDetails, SalmonJobKind} from '@/domain/salmon/job';
+import {SalmonScheduleData, SalmonScheduleEntry} from '@/domain/salmon/schedule';
 import {
     GRADE_SCORE_LABEL,
     HIGH_SCORE_LABEL,
@@ -14,7 +10,12 @@ import {
     ScoreDisplaySettings,
     formatGrade,
     parseStoredScoreDisplay,
-} from './scoreDisplayTypes';
+} from '@/domain/stream/scoreDisplay';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
+import {getSalmonSchedule} from './salmonScheduleFetch';
+
 
 export const SCORE_DISPLAY_STATE_KEY = 'scoreDisplay';
 

@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_FORTUNE_SETTINGS, FORTUNE_DISPLAY_MS, FORTUNE_LEAD_MS, FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS } from '@/domain/fortune/fortune';
+import { getDefaultVoiceSettings } from '@/domain/speech/voice';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
@@ -15,16 +17,9 @@ import {
   removeFortuneByUser,
   saveFortuneSettings,
 } from './salmonFortune';
-import {
-  DEFAULT_FORTUNE_SETTINGS,
-  FORTUNE_DISPLAY_MS,
-  FORTUNE_LEAD_MS,
-  FORTUNE_MAX_WAITING,
-  FORTUNE_USER_INTERVAL_MS,
-} from './salmonFortuneTypes';
 import { peekSalmonSchedule } from './salmonScheduleFetch';
 import { __TEST_ONLY_resetSpeechQueue, listReadySpeech, listSpeech, VOICE_STATE_KEY } from './speech';
-import { getDefaultVoiceSettings } from './voiceTypes';
+
 
 // 外部のスケジュール API につながない
 vi.mock('./salmonScheduleFetch', () => ({ peekSalmonSchedule: vi.fn(() => null) }));

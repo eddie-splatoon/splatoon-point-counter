@@ -2,11 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getDefaultSidePanelSettings } from '../lib/sidePanelTypes';
+import { getDefaultSidePanelSettings, SidePanelSettings } from '@/domain/sidePanel/settings';
 
 import ChallengeChecklistCard from './ChallengeChecklistCard';
 
-import type { SidePanelSettings } from '../lib/sidePanelTypes';
 
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);

@@ -3,8 +3,9 @@
 
 import React, {useState} from 'react';
 
-import {SalmonBoss, bossImageUrl, findSalmonBoss} from '../lib/salmonBosses';
-import {BossCount, BossRanking as BossRankingData} from '../lib/salmonTypes';
+import {BossRanking as BossRankingData} from '@/application/salmon/dto';
+import {SalmonBoss, bossImageUrl, findSalmonBoss} from '@/domain/salmon/bosses';
+import {BossCount} from '@/domain/salmon/job';
 
 interface BossRankingProps {
     ranking: BossRankingData;

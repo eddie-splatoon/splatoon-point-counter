@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import React, {useMemo, useState} from 'react';
 
-import {BurndownData, StreamSettings, TransitionEffect, isValidStreamSetting} from '../lib/streamSettingsTypes';
+import {BurndownData, StreamSettings, TransitionEffect, isValidStreamSetting} from '@/domain/stream/settings';
 
 import ChoiceChip from './ChoiceChip';
 import LiveCard from './LiveCard';

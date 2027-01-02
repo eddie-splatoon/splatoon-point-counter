@@ -12,7 +12,7 @@
   - 配信者自身も出せる。`TWITCH_SPEECH_IGNORE` のボット・共有チャットのほかのチャンネルは除く
   - TikTok LIVE 連携スクリプト（`tools/tiktok-live/`）も同じ関数で TikTok のコメントを送る（userId は `tiktok:` 付き。TikTok のスタンプは未確認なので `emotes` は空。TikTok の配信の終わりでは `offline` を送らない）
   - 配信の終了（`stream.offline`）では `{action: 'offline'}` を送る
-- 判定（`lib/screenStampTypes.ts` の `matchScreenStamp`）
+- 判定（`src/domain/screenStamp/screenStamp.ts` の `matchScreenStamp`）
   - 設定のフォロワースタンプの名前（`emotes`。例: `eddiesp2Nice`）がメッセージにあれば出す。絵を描き直すと ID も名前も変わるので、ID ではなく設定の名前で照合する
   - 無ければ、メッセージ全体が辞書の言葉（`label` と `words`）と完全に一致したときだけ出す（「ナイスじゃない」は出さない）
   - 正規化（`normalizeStampText`）: 参加受付と同じ `normalizeJoinText` のあと、先頭の「!」を 1 つと、末尾の「!」「ー」「ぅ」「〜」「~」と空白を除く

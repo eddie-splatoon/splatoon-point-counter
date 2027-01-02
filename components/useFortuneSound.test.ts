@@ -2,8 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FortuneData } from '@/application/fortune/dto';
+
 import { playFortuneSound } from '../lib/fortuneSound';
-import { FortuneData } from '../lib/salmonFortuneTypes';
 
 import { useFortuneSound } from './useFortuneSound';
 

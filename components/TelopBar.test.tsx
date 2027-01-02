@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TELOP_DISPLAY_DURATION, TelopPreset, getDefaultTelopSettings } from '../lib/telopTypes';
+import { TELOP_DISPLAY_DURATION, TelopPreset, getDefaultTelopSettings } from '@/domain/telop/telop';
 
 import { TelopPresetsProvider, useTelopPresets } from './controlPanelContext';
 import TelopBar from './TelopBar';

@@ -1,6 +1,6 @@
+import {CLIP_EXPIRED_ERROR, CLIP_REQUEST_TTL_MS, ClipRequest, ClipResult, ClipSource, ClipStatus} from '@/domain/clip/clip';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {CLIP_EXPIRED_ERROR, CLIP_REQUEST_TTL_MS, ClipRequest, ClipResult, ClipSource, ClipStatus} from './clipTypes';
 
 interface ClipRow {
     id: number;

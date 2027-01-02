@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { MAX_COUNT, MAX_STAGE_LENGTH, SalmonJobDetails } from '@/domain/salmon/job';
 import { __TEST_ONLY_setDb, getDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { addJob, deleteJob, getSummary, listSessions, parseId, parseJob, parseJobDetails, startSession, updateJob } from './salmon';
-import { MAX_COUNT, MAX_STAGE_LENGTH, SalmonJobDetails } from './salmonTypes';
 
 const job = { goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: 'アラマキ砦', weapons: ['sshooter', 'kuma_blaster'], jobKind: null };
 

@@ -2,12 +2,12 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FOLLOW_SPEECH_TEXT, FOLLOW_TELOP_COOLDOWN_MS, FOLLOW_TELOP_TEXT, getDefaultTelopSettings } from '@/domain/telop/telop';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, listSpeech } from '../../../lib/speech';
 import { CHAT_PICKUP_TTL_MS, CHAT_RESULT_TTL_MS, __TEST_ONLY_resetTelop, showCelebrationTelop } from '../../../lib/telop';
-import { FOLLOW_SPEECH_TEXT, FOLLOW_TELOP_COOLDOWN_MS, FOLLOW_TELOP_TEXT, getDefaultTelopSettings } from '../../../lib/telopTypes';
 
 import { GET, PATCH, POST, PUT } from './route';
 

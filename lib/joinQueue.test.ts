@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { JOIN_QUEUE_MAX_ENTRIES } from '@/domain/joinQueue/queue';
+import { SalmonJobDetails } from '@/domain/salmon/job';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import {
@@ -19,9 +21,8 @@ import {
   setReconnectedAt,
   setStreamerRating,
 } from './joinQueue';
-import { JOIN_QUEUE_MAX_ENTRIES } from './joinQueueTypes';
 import { addJob } from './salmon';
-import { SalmonJobDetails } from './salmonTypes';
+
 
 const join = (userId: string, args = '', userName = `Viewer${userId}`) =>
   joinQueue({ userId, userName, messageId: `m-${userId}`, args }, 1000);

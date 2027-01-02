@@ -1,21 +1,21 @@
 // 実況テロップの状態（いま出ているテロップ・Twitch のチャットへの書き込み待ち）とプリセットの読み込み（サーバー専用。node:sqlite に依存する）。
 // /api/telop のほか /api/salmon/import（記録のお祝い）からも出す
-import {globalState} from '@/infrastructure/memory/globalState';
-import {getAppState} from '@/infrastructure/sqlite/appState';
-
-import {enqueueSpeech} from './speech';
+import {TelopData} from '@/application/telop/dto';
 import {
     FOLLOW_SPEECH_TEXT,
     FOLLOW_TELOP_COOLDOWN_MS,
     FOLLOW_TELOP_TEXT,
     Telop,
     TelopChatPost,
-    TelopData,
     TelopEffect,
     TelopPreset,
     getDefaultTelopSettings,
     parseTelopSettings,
-} from './telopTypes';
+} from '@/domain/telop/telop';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState} from '@/infrastructure/sqlite/appState';
+
+import {enqueueSpeech} from './speech';
 
 export const TELOP_STATE_KEY = 'telop';
 // Twitch 連携スクリプトが拾わなければ（未起動）、この時間でコメントをあきらめてテロップ側で読み上げる

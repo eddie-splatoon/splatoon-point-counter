@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BreakState } from '../lib/breakTypes';
-import { getDefaultTelopSettings } from '../lib/telopTypes';
+import { BreakState } from '@/domain/break/break';
+import { getDefaultTelopSettings } from '@/domain/telop/telop';
 
 import ControlPanelShell from './ControlPanelShell';
 

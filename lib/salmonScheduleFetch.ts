@@ -1,8 +1,8 @@
 // サーモンランのスケジュールを非公式 API から取得してキャッシュする。サーバー専用（/api/salmon-schedule とスコア表示の自動更新から使う）
 
+import {SalmonScheduleData, parseScheduleResults} from '@/domain/salmon/schedule';
 import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
 
-import {SalmonScheduleData, parseScheduleResults} from './salmonSchedule';
 
 // 非公式 API（https://spla3.yuu26.com/）。利用規約に従い、連絡先入りの User-Agent を付け、短時間に大量アクセスしない
 const SCHEDULE_URL = 'https://spla3.yuu26.com/api/coop-grouping/schedule';

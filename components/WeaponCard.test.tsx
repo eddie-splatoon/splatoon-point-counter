@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { SALMON_WEAPONS } from '../lib/salmonWeapons';
+import { SALMON_WEAPONS } from '@/domain/salmon/weapons';
 
 import WeaponCard from './WeaponCard';
 
-import type { WeaponCard as WeaponCardData } from '../lib/salmonWeapons';
+import type { WeaponCard as WeaponCardData } from '@/application/salmon/dto';
 
 const cardOf = (keys: string[], startedAt = 1000): WeaponCardData => ({
   startedAt,

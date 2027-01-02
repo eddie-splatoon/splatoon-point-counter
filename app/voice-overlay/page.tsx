@@ -3,8 +3,9 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef} from 'react';
 
+import {SpeechData} from '@/application/speech/dto';
+
 import {useFortuneSound} from '../../components/useFortuneSound';
-import {SpeechData} from '../../lib/voiceTypes';
 
 const POLLING_INTERVAL = 500;
 

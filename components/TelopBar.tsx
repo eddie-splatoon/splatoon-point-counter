@@ -7,9 +7,10 @@ import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import {Alert, Box, Button, ButtonBase, Typography} from '@mui/material';
 import React, {useEffect, useState} from 'react';
 
+import {TELOP_SHORTCUT_KEYS, TelopPreset} from '@/domain/telop/telop';
+
 import {monoFontFamily, tokens} from '../app/control-panel/theme';
 import {getItem, setItem} from '../lib/localStorage';
-import {TELOP_SHORTCUT_KEYS, TelopPreset} from '../lib/telopTypes';
 
 import {CompactRest, useInCompactLive} from './compactLayout';
 import {useTelopPresets} from './controlPanelContext';

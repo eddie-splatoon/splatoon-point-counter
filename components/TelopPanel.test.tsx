@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_TELOP_PRESETS, TelopPreset, getDefaultTelopSettings } from '../lib/telopTypes';
+import { MAX_TELOP_PRESETS, TelopPreset, getDefaultTelopSettings } from '@/domain/telop/telop';
 
 import TelopPanel from './TelopPanel';
 

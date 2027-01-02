@@ -1,9 +1,9 @@
 // コントロールパネルで決めるオーバーレイの設定の保存。サーバー専用（node:sqlite に依存する）。
 // 以前はサーバーのメモリだけに持っていて再起動で消えたので、ほかの設定と同じく SQLite の app_state に保存する
 
+import {StreamSettings, parseStoredStreamSettings} from '@/domain/stream/settings';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 
-import {StreamSettings, parseStoredStreamSettings} from './streamSettingsTypes';
 
 export const STREAM_SETTINGS_STATE_KEY = 'streamSettings';
 

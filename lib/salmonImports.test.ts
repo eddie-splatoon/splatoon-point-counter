@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  MAX_IMPORT_JOBS,
+  SALMON_IMPORT_EXPIRED_ERROR,
+  SALMON_IMPORT_PROCESSING_TTL_MS,
+  SALMON_IMPORT_REQUEST_TTL_MS,
+  SALMON_IMPORT_TIMED_OUT_ERROR,
+} from '@/domain/salmon/importRequest';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { deleteJob, getSummary, startSession, updateJob } from './salmon';
@@ -13,13 +20,6 @@ import {
   requestImport,
   updateImport,
 } from './salmonImports';
-import {
-  MAX_IMPORT_JOBS,
-  SALMON_IMPORT_EXPIRED_ERROR,
-  SALMON_IMPORT_PROCESSING_TTL_MS,
-  SALMON_IMPORT_REQUEST_TTL_MS,
-  SALMON_IMPORT_TIMED_OUT_ERROR,
-} from './salmonImportTypes';
 
 const job = (goldenEggs = 85) => ({ goldenEggs, bossKills: 12, deaths: 2, cleared: true, waveReached: 3, stage: 'シェケナダム', weapons: [], jobKind: null });
 const succeeded = (...playedAts: string[]): SalmonImportResult => ({

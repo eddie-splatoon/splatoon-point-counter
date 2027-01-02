@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import axios from 'axios';
 import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
+
 import ControlPanelShell from '../../../components/ControlPanelShell';
-import { getDefaultSidePanelSettings } from '../../../lib/sidePanelTypes';
 import { getInitialStreamData, StreamData } from '../../api/stream-data/route';
 
 import PreparePage from './page';

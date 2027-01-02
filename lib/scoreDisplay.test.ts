@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NewSalmonJob, SalmonJobDetails } from '@/domain/salmon/job';
+import { SalmonScheduleData, SalmonScheduleEntry } from '@/domain/salmon/schedule';
+import { DEFAULT_SCORE_DISPLAY } from '@/domain/stream/scoreDisplay';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { addJob } from './salmon';
-import { SalmonScheduleData, SalmonScheduleEntry } from './salmonSchedule';
-import { NewSalmonJob, SalmonJobDetails } from './salmonTypes';
 import {
   computeScoreDisplay,
   getScoreDisplay,
@@ -13,7 +14,7 @@ import {
   updateScoreDisplay,
   updateScoreDisplayFromImport,
 } from './scoreDisplay';
-import { DEFAULT_SCORE_DISPLAY } from './scoreDisplayTypes';
+
 
 // 2026/6/20 9:00〜6/22 9:00（日本時間）のビッグラン
 const BIG_RUN: SalmonScheduleEntry = {

@@ -6,7 +6,7 @@ import {Alert, Box, FormControl, InputLabel, MenuItem, Paper, Select, Typography
 import axios from 'axios';
 import React, {useEffect, useRef, useState} from 'react';
 
-import {SalmonSessionWithTotals, SalmonSummary} from '../lib/salmonTypes';
+import {SalmonSessionWithTotals, SalmonSummary} from '@/application/salmon/dto';
 
 import {JobRow, salmonListSx, sessionLabel} from './SalmonJobRow';
 import SalmonReviewDownload from './SalmonReviewDownload';

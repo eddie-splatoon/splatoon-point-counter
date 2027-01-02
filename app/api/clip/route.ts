@@ -1,9 +1,9 @@
 import {NextResponse} from 'next/server';
 
+import {isClipSource, parseClipResult} from '@/domain/clip/clip';
 import {readJson} from '@/presentation/http/readJson';
 
 import {completeClip, deleteClip, listClips, listPendingClips, requestClip} from '../../../lib/clips';
-import {isClipSource, parseClipResult} from '../../../lib/clipTypes';
 
 /** クリップの依頼の一覧（新しい順）。`?status=pending` なら処理待ちだけ（古い順。Twitch 連携スクリプトが使う） */
 export async function GET(request: Request) {

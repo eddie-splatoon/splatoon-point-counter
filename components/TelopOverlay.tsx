@@ -4,8 +4,10 @@ import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useState, useEffect, useCallback, useRef} from 'react';
 
+import {TelopData} from '@/application/telop/dto';
+import {Telop, telopDisplayDuration} from '@/domain/telop/telop';
+
 import {StreamData} from '../app/api/stream-data/route';
-import {Telop, TelopData, telopDisplayDuration} from '../lib/telopTypes';
 
 import FireworksEffect from './FireworksEffect';
 import SparkleEffect from './SparkleEffect';

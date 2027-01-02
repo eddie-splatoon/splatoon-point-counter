@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { NewSalmonJob, SalmonJobDetails } from '@/domain/salmon/job';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { addJob, parseJobDetails, startSession } from './salmon';
 import { MIN_SELF_BOSS_KILLS, MIN_SELF_GOLDEN_EGGS, MIN_TEAM_GOLDEN_EGGS, detectAchievements, formatCelebration } from './salmonCelebration';
-import { NewSalmonJob, SalmonJobDetails } from './salmonTypes';
 
 const job = (overrides: Partial<NewSalmonJob> = {}): NewSalmonJob =>
   ({ goldenEggs: 20, bossKills: 10, deaths: 1, cleared: true, waveReached: 3, stage: 'アラマキ砦', weapons: [], jobKind: 'regular', ...overrides });

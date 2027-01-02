@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {SalmonJob, SalmonTotals} from '../lib/salmonTypes';
+import {SalmonJob, SalmonTotals} from '@/domain/salmon/job';
 
 interface SalmonStatsProps {
     lastJob: SalmonJob | null;

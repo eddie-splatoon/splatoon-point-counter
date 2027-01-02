@@ -1,33 +1,17 @@
 // 視聴者参加型の受付の列（サーバー専用）。列はメモリだけに持ち、受付終了で消す（ディスクに書かない）。
+import {JoinCommandResult, JoinQueueEntryView, JoinQueuePanelView, JoinQueuePublicView} from '@/application/joinQueue/dto';
+import {JOIN_DEFAULT_PASSWORD, JOIN_GUIDE_DURATION_MS, normalizeJoinPassword} from '@/domain/joinQueue/guide';
+import {RatedPerson, StreamerRating, estimateRoomHazard, recommendHazards, roundHazard} from '@/domain/joinQueue/hazard';
+import {formatCancelReply, formatFullReply, formatJoinReply} from '@/domain/joinQueue/messages';
+import {JOIN_QUEUE_MAX_ENTRIES, JOIN_STATS_DAYS, JoinQueueWindowStats} from '@/domain/joinQueue/queue';
+import {JOIN_TIER_NAMES, JoinRating, parseJoinRating} from '@/domain/joinQueue/rating';
+import {pickCurrentSchedule} from '@/domain/salmon/schedule';
+import {sanitizeDisplayName} from '@/domain/shared/text';
 import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
-import {
-    JOIN_DEFAULT_PASSWORD,
-    JOIN_GUIDE_DURATION_MS,
-    JOIN_QUEUE_MAX_ENTRIES,
-    JOIN_STATS_DAYS,
-    JOIN_TIER_NAMES,
-    JoinCommandResult,
-    JoinQueueEntryView,
-    JoinQueuePanelView,
-    JoinQueuePublicView,
-    JoinQueueWindowStats,
-    JoinRating,
-    RatedPerson,
-    StreamerRating,
-    estimateRoomHazard,
-    formatCancelReply,
-    formatFullReply,
-    formatJoinReply,
-    normalizeJoinPassword,
-    parseJoinRating,
-    recommendHazards,
-    roundHazard,
-    sanitizeDisplayName,
-} from './joinQueueTypes';
-import {pickCurrentSchedule} from './salmonSchedule';
+
 import {peekSalmonSchedule} from './salmonScheduleFetch';
 import {parsePlayedAt} from './scoreDisplay';
 

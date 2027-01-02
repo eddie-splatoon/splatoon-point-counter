@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { SalmonJobDetails } from '@/domain/salmon/job';
+import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { completeClip, requestClip } from './clips';
 import { addJob, parseJobDetails, startSession } from './salmon';
 import { getSessionReview } from './salmonReview';
-import { SalmonJobDetails } from './salmonTypes';
-import { getDefaultSidePanelSettings } from './sidePanelTypes';
 import { setManualWeapon } from './weaponCard';
 
 const job = { goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: 'アラマキ砦', weapons: ['sshooter'], jobKind: null };

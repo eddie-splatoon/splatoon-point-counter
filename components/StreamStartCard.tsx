@@ -6,8 +6,9 @@ import axios from 'axios';
 import {useRouter} from 'next/navigation';
 import React, {useCallback, useEffect, useId, useState} from 'react';
 
+import {SalmonSummary} from '@/application/salmon/dto';
+
 import {tokens} from '../app/control-panel/theme';
-import {SalmonSummary} from '../lib/salmonTypes';
 
 import {sessionLabel} from './SalmonJobRow';
 

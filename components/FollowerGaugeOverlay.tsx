@@ -3,8 +3,10 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {FollowerProgress, getFollowerProgress, getTikTokFollowerProgress} from '@/domain/followers/progress';
+import {SidePanelSettings} from '@/domain/sidePanel/settings';
+
 import {StreamData} from '../app/api/stream-data/route';
-import {FollowerProgress, SidePanelSettings, getFollowerProgress, getTikTokFollowerProgress} from '../lib/sidePanelTypes';
 
 import InkTankGauge, {InkTankVariant} from './InkTankGauge';
 

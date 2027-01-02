@@ -1,6 +1,4 @@
-import {getDb} from '@/infrastructure/sqlite/connection';
-
-import {addJob, getCurrentSession, parseJob, parseJobDetails} from './salmon';
+import {SalmonRecordedJobs} from '@/application/salmon/dto';
 import {
     CAPTURE_FILE_PATTERN,
     MAX_CAPTURES,
@@ -14,9 +12,11 @@ import {
     RECORDED_PLAYED_AT_LIMIT,
     SalmonImportRequest,
     SalmonImportStatus,
-    SalmonRecordedJobs,
-} from './salmonImportTypes';
-import {NewSalmonJob, SalmonJobDetails} from './salmonTypes';
+} from '@/domain/salmon/importRequest';
+import {NewSalmonJob, SalmonJobDetails} from '@/domain/salmon/job';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
+import {addJob, getCurrentSession, parseJob, parseJobDetails} from './salmon';
 
 interface ImportRow {
     id: number;

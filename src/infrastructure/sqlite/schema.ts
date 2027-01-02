@@ -19,9 +19,9 @@ CREATE TABLE IF NOT EXISTS salmon_jobs (
     weapons TEXT NOT NULL DEFAULT '[]',
     -- イカリング3から取り込んだバイトの日時（同じバイトを二重に記録しないため）。手入力の記録は NULL
     played_at TEXT,
-    -- バイトの種類（lib/salmonTypes.ts の SalmonJobKind）。以前の記録・読めなかったバイトは NULL
+    -- バイトの種類（src/domain/salmon/job.ts の SalmonJobKind）。以前の記録・読めなかったバイトは NULL
     job_kind TEXT,
-    -- 以下はイカリング3から取り込んだバイトの詳細（lib/salmonTypes.ts の SalmonJobDetails）。手入力・読めなかった項目は NULL
+    -- 以下はイカリング3から取り込んだバイトの詳細（src/domain/salmon/job.ts の SalmonJobDetails）。手入力・読めなかった項目は NULL
     hazard_level INTEGER,
     grade_name TEXT,
     grade_point INTEGER,

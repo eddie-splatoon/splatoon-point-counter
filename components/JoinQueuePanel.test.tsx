@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import JoinQueuePanel, { JoinHistoryCard, JoinStreamerRatingCard } from './JoinQueuePanel';
 
-import type { JoinQueuePanelView } from '../lib/joinQueueTypes';
+import type { JoinQueuePanelView } from '@/application/joinQueue/dto';
 
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);

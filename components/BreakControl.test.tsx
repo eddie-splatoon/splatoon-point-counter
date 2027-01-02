@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BREAK_LONG_MS, BreakState } from '../lib/breakTypes';
+import { BREAK_LONG_MS, BreakState } from '@/domain/break/break';
 
 import { BreakBanner, BreakButton, useBreak } from './BreakControl';
 

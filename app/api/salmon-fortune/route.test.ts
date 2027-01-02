@@ -2,10 +2,10 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_FORTUNE_SETTINGS, isFortuneId } from '@/domain/fortune/fortune';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import { __TEST_ONLY_resetSalmonFortune } from '../../../lib/salmonFortune';
-import { DEFAULT_FORTUNE_SETTINGS, isFortuneId } from '../../../lib/salmonFortuneTypes';
 import { __TEST_ONLY_resetSpeechQueue } from '../../../lib/speech';
 
 import { GET, POST, PUT } from './route';

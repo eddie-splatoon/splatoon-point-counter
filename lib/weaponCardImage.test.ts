@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { SALMON_WEAPONS } from './salmonWeapons';
+import { SALMON_WEAPONS } from '@/domain/salmon/weapons';
+
 import { canvasFontFamily, cellPosition, IMAGE_COLUMNS, IMAGE_HEIGHT, IMAGE_WIDTH, weaponCardImageFileName } from './weaponCardImage';
 
 describe('weaponCardImage', () => {

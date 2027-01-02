@@ -5,8 +5,9 @@ import {Alert, Box, Typography} from '@mui/material';
 import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
+import {Challenge, SidePanelSettings} from '@/domain/sidePanel/settings';
+
 import {tokens} from '../app/control-panel/theme';
-import {Challenge, SidePanelSettings} from '../lib/sidePanelTypes';
 
 import {useInCompactLive} from './compactLayout';
 import LiveCard, {LiveCardNote} from './LiveCard';

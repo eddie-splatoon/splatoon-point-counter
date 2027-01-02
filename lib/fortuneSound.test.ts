@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 
+import { FORTUNE_DISPLAY_MS, FORTUNE_SHAKE_MS, FORTUNES } from '@/domain/fortune/fortune';
+
 import { FORTUNE_NOTES, playFortuneSound } from './fortuneSound';
-import { FORTUNE_DISPLAY_MS, FORTUNE_SHAKE_MS, FORTUNES } from './salmonFortuneTypes';
 
 /** 予約された音の時刻だけを記録する AudioContext の代わり */
 function fakeContext() {

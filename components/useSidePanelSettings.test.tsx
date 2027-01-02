@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getDefaultSidePanelSettings } from '../lib/sidePanelTypes';
+import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 
 import { useSidePanelSettings } from './useSidePanelSettings';
 

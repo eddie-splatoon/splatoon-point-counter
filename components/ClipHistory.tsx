@@ -5,7 +5,7 @@ import {Alert, Box, Chip, IconButton, Link, List, ListItem, Typography} from '@m
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {CLIP_SOURCE_LABELS, ClipRequest, clipUrl} from '../lib/clipTypes';
+import {CLIP_SOURCE_LABELS, ClipRequest, clipUrl} from '@/domain/clip/clip';
 
 // 処理待ちの依頼が結果に変わるのを見せるため、定期的に読み込み直す
 const POLL_INTERVAL_MS = 5000;

@@ -4,9 +4,9 @@
 import {motion} from 'motion/react';
 import React, {useState} from 'react';
 
-import {bossImageUrl, findSalmonBoss} from '../lib/salmonBosses';
-import {SalmonReviewJob, SalmonSessionReview} from '../lib/salmonTypes';
-import {findSalmonWeapon} from '../lib/salmonWeapons';
+import {SalmonReviewJob, SalmonSessionReview} from '@/application/salmon/dto';
+import {bossImageUrl, findSalmonBoss} from '@/domain/salmon/bosses';
+import {findSalmonWeapon} from '@/domain/salmon/weapons';
 
 import WeaponIcon from './WeaponIcon';
 

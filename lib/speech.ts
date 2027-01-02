@@ -1,8 +1,4 @@
 // 合成音声の読み上げキューと設定、VOICEVOX との通信（サーバー専用。node:sqlite と fetch を使う）
-import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
-import {globalState} from '@/infrastructure/memory/globalState';
-import {getAppState} from '@/infrastructure/sqlite/appState';
-
 import {
     MAX_SPEECH_QUEUE,
     SPEECH_TTL_MS,
@@ -13,7 +9,11 @@ import {
     normalizeSpeechText,
     parseSpeakers,
     parseVoiceSettings,
-} from './voiceTypes';
+} from '@/domain/speech/voice';
+import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState} from '@/infrastructure/sqlite/appState';
+
 
 export const VOICE_STATE_KEY = 'voice';
 // 配信 PC で起動した VOICEVOX（アプリか Docker の voicevox_engine）。Docker でこのアプリを動かすときは host.docker.internal などに変える

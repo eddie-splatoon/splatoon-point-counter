@@ -1,13 +1,13 @@
 // 休憩の状態（サーバー専用。読み上げキューを使うので node:sqlite に依存する）。
 // テロップと同じくインメモリで持つ（再起動したら休憩は解除されてよい）
-import {globalState} from '@/infrastructure/memory/globalState';
-
 import {
     BREAK_REMINDER_COOLDOWN_MS,
     BREAK_REMINDER_TEXT,
     BREAK_VOICE_GRACE_MS,
     BreakState,
-} from './breakTypes';
+} from '@/domain/break/break';
+import {globalState} from '@/infrastructure/memory/globalState';
+
 import {enqueueSpeech} from './speech';
 
 interface BreakStore {

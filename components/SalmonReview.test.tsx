@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SalmonSessionReview } from '../lib/salmonTypes';
+import { SalmonSessionReview } from '@/application/salmon/dto';
 
 import SalmonReview, { niceTicks } from './SalmonReview';
 

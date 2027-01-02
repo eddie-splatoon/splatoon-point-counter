@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- 画像は外部 API の署名付き URL で、期限付きのため next/image の最適化を通さずそのまま表示する */
 import React from 'react';
 
-import {SALMON_SCHEDULE_KIND_LABELS, SalmonScheduleEntry, formatRemaining} from '../lib/salmonSchedule';
+import {SALMON_SCHEDULE_KIND_LABELS, SalmonScheduleEntry, formatRemaining} from '@/domain/salmon/schedule';
 
 interface SalmonScheduleProps {
     schedule: SalmonScheduleEntry | null;

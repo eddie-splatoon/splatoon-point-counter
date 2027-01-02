@@ -4,21 +4,19 @@ import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {StreamData} from '../app/api/stream-data/route';
-import {SalmonScheduleData, pickCurrentSchedule} from '../lib/salmonSchedule';
-import {SalmonSummary} from '../lib/salmonTypes';
-import {WeaponCard as WeaponCardData} from '../lib/salmonWeapons';
+import {SalmonSummary, WeaponCard as WeaponCardData} from '@/application/salmon/dto';
+import {SalmonScheduleData, pickCurrentSchedule} from '@/domain/salmon/schedule';
 import {
-    FULL_HEIGHT_SLOTS,
-    SidePanelSettings,
-    SidePanelSlot,
     VERTICAL_PANEL_HEIGHT,
     VERTICAL_PANEL_PADDING,
     VERTICAL_PANEL_WIDTH,
     pickRotationSlot,
     verticalSlotArea,
     verticalSlotScale,
-} from '../lib/sidePanelTypes';
+} from '@/domain/sidePanel/layout';
+import {FULL_HEIGHT_SLOTS, SidePanelSettings, SidePanelSlot} from '@/domain/sidePanel/settings';
+
+import {StreamData} from '../app/api/stream-data/route';
 
 import BossRanking from './BossRanking';
 import BurndownChart from './BurndownChart';

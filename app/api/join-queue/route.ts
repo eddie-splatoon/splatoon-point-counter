@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {JOIN_ANNOUNCEMENT_KINDS, JoinAnnouncementKind, formatJoinAnnouncement} from '@/domain/joinQueue/messages';
+import {JOIN_ARGS_MAX_LENGTH} from '@/domain/joinQueue/rating';
 import {readJson} from '@/presentation/http/readJson';
 
 import {
@@ -18,7 +20,6 @@ import {
     setStreamerRating,
     showJoinGuide,
 } from '../../../lib/joinQueue';
-import {JOIN_ANNOUNCEMENT_KINDS, JOIN_ARGS_MAX_LENGTH, JoinAnnouncementKind, formatJoinAnnouncement} from '../../../lib/joinQueueTypes';
 import {queueChatPost} from '../../../lib/telop';
 
 /**

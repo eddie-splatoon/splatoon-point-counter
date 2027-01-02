@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import EffectClipCard from './EffectClipCard';
 
-import type { ClipRequest } from '../lib/clipTypes';
+import type { ClipRequest } from '@/domain/clip/clip';
 
 vi.mock('axios');
 const mockedAxios = vi.mocked(axios);

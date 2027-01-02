@@ -3,8 +3,9 @@
 import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
+import {WeaponCard as WeaponCardData} from '@/application/salmon/dto';
+
 import WeaponCard from '../../components/WeaponCard';
-import {WeaponCard as WeaponCardData} from '../../lib/salmonWeapons';
 import {StreamData} from '../api/stream-data/route';
 
 const POLLING_INTERVAL = 2000; // 2秒

@@ -1,8 +1,9 @@
+import {ObtainedWeapon, WeaponCard} from '@/application/salmon/dto';
+import {SALMON_WEAPON_COUNT, isSalmonWeaponKey} from '@/domain/salmon/weapons';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
 import {getDb} from '@/infrastructure/sqlite/connection';
 
 import {parseStoredWeapons} from './salmon';
-import {ObtainedWeapon, SALMON_WEAPON_COUNT, WeaponCard, isSalmonWeaponKey} from './salmonWeapons';
 
 // ブキ埋めカードの状態（サーバー専用）。埋まっているブキは「カード開始以降に記録したバイトのブキ」と「手動で埋めたブキ」を合わせたもの
 const STATE_KEY = 'weaponCard';

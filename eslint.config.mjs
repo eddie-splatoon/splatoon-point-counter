@@ -97,6 +97,17 @@ const eslintConfig = defineConfig([
         },
     },
 
+    // tools/salmon-result/salmon_result.py が Node の型除去で直接読むので、import を解決できない
+    {
+        files: ["src/domain/salmon/{weapons,bosses}.ts"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                {selector: ":matches(ImportDeclaration, ImportExpression, ExportAllDeclaration, ExportNamedDeclaration[source])", message: "Python のスクリプトが Node で直接読むファイルには import を書かない（docs/architecture.md）"},
+            ],
+        },
+    },
+
     // 1. Prettierとの競合回避（全てのルールの**最後に**配置）
     eslintPrettier,
 

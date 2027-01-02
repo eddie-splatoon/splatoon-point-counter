@@ -2,10 +2,10 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
 import { setAppState } from '@/infrastructure/sqlite/appState';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
-import { getDefaultSidePanelSettings } from '../../../lib/sidePanelTypes';
 
 import { GET, POST } from './route';
 

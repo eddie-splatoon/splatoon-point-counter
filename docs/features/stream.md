@@ -8,7 +8,7 @@
 
 ### StreamData インターフェース
 
-`StreamData` は `/app/api/stream-data/route.ts`、設定の部分（`StreamSettings`・`BurndownData`・`MessagePreset`）は `lib/streamSettingsTypes.ts` で定義されています。
+`StreamData` は `/app/api/stream-data/route.ts`、設定の部分（`StreamSettings`・`BurndownData`・`MessagePreset`）は `src/domain/stream/settings.ts` で定義されています。
 
 ```typescript
 export interface BurndownData {
@@ -62,7 +62,7 @@ export interface StreamData extends StreamSettings {
 
 ## `/app/api/stream-data/route.ts`
 
-- 設定は `lib/streamSettings.ts` が SQLite の `app_state`（キー `streamSettings`）に保存する（以前はメモリだけで、再起動で消えていた）。保存値の壊れた項目は既定値（`DEFAULT_STREAM_SETTINGS`）にする（`parseStoredStreamSettings`。ほかの項目は残す）。型・既定値・検証は `lib/streamSettingsTypes.ts`（クライアントからも使う）
+- 設定は `lib/streamSettings.ts` が SQLite の `app_state`（キー `streamSettings`）に保存する（以前はメモリだけで、再起動で消えていた）。保存値の壊れた項目は既定値（`DEFAULT_STREAM_SETTINGS`）にする（`parseStoredStreamSettings`。ほかの項目は残す）。型・既定値・検証は `src/domain/stream/settings.ts`（クライアントからも使う）
 - スコア表示（`scoreLabel` / `scoreValue`）は `lib/scoreDisplay.ts` が SQLite の `app_state`（キー `scoreDisplay`）に別に保存し、`GET` で合わせて返す（リザルトの取り込みで書き換えた値を、コントロールパネルの保存で上書きしないため）
 - `lastEvent` と `revision` はメモリだけ（再起動で消えてよい）
 - `getInitialStreamData()` - 初期データを返す（テストでも使用）
@@ -93,7 +93,7 @@ export interface StreamData extends StreamSettings {
 - 自動更新（`updateScoreDisplayFromImport`）: `PATCH /api/salmon/import` が succeeded で記録したあと、最新のバイト（`jobs` の最後）で決める。`autoUpdate` が false・値を決められないときは変えない。失敗しても取り込みは成功として返す
   - いつものバイト: 「現在のバイト評価」と評価（`formatGrade`。でんせつは `720` のように数字だけ、それ以外は `たつじん+3 450`）
   - ビッグラン / バイトチームコンテスト: 「ハイスコア」と、そのバイトの日時を含むスケジュールの枠（同じ種類）で記録したバイトのチームの金イクラの最大（`getShiftHighScore`。ビッグランは失敗も数え、チームコンテストはクリアだけ。ゲーム内のハイスコアに合わせた）。日時はイカリング3の表示（日本時間）なので `parsePlayedAt` でエポックミリ秒に直す。スケジュール（非公式 API）が取れない・過去の枠で見つからないときは変えない
-- 型・検証・既定値は `lib/scoreDisplayTypes.ts`（クライアントからも使う）
+- 型・検証・既定値は `src/domain/stream/scoreDisplay.ts`（クライアントからも使う）
 
 ## `/components/ScoreDisplay.tsx`
 
