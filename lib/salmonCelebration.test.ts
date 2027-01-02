@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from './db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { addJob, parseJobDetails, startSession } from './salmon';
 import { MIN_SELF_BOSS_KILLS, MIN_SELF_GOLDEN_EGGS, MIN_TEAM_GOLDEN_EGGS, detectAchievements, formatCelebration } from './salmonCelebration';
 import { NewSalmonJob, SalmonJobDetails } from './salmonTypes';

@@ -1,23 +1,13 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {endBreak, getBreakState, heardVoice, startBreak} from '../../../lib/break';
 import {isBreakAction} from '../../../lib/breakTypes';
 
 /** 休憩の状態（オーバーレイ・コントロールパネルがポーリングする） */
 export async function GET() {
     return NextResponse.json(getBreakState());
-}
-
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 /**

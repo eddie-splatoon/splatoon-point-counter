@@ -1,5 +1,8 @@
 // 合成音声の読み上げキューと設定、VOICEVOX との通信（サーバー専用。node:sqlite と fetch を使う）
-import {getAppState} from './db';
+import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState} from '@/infrastructure/sqlite/appState';
+
 import {
     MAX_SPEECH_QUEUE,
     SPEECH_TTL_MS,
@@ -29,19 +32,18 @@ export function loadVoiceSettings(): VoiceSettings {
     return typeof saved === 'string' ? getDefaultVoiceSettings() : saved;
 }
 
-// 読み上げキューはインメモリ。/api/speech と /api/telop など複数のルートから使うので、
-// ルートごとにモジュールが別に読み込まれても同じキューを共有できるよう globalThis に置く
+// 読み上げキューはインメモリ。/api/speech と /api/telop など複数のルートから使う
 interface SpeechQueue {
     items: SpeechItem[];
     nextId: number;
     // 合成した音声。同じ ID を何度要求されても VOICEVOX で合成するのは1回だけにする
     audio: Map<number, Promise<ArrayBuffer>>;
 }
-const globalStore = globalThis as typeof globalThis & {__speechQueue?: SpeechQueue};
 // ID は起動時刻から振る。サーバーを再起動しても前の ID より大きくなるので、
 // 開いたままのオーバーレイが新しい読み上げを「再生済み」と取り違えない
+const store = globalState<SpeechQueue>('__speechQueue', () => ({items: [], nextId: Date.now(), audio: new Map()}));
 const queue = (): SpeechQueue => {
-    const q = (globalStore.__speechQueue ??= {items: [], nextId: Date.now(), audio: new Map()});
+    const q = store.get();
     // 開発サーバーの再読み込みで、audio が無い以前の形のキューが globalThis に残っていることがある
     q.audio ??= new Map();
     return q;
@@ -52,7 +54,7 @@ const queue = (): SpeechQueue => {
  * Clears the speech queue (the next id starts from the current time again).
  */
 export function __TEST_ONLY_resetSpeechQueue() {
-    delete globalStore.__speechQueue;
+    store.clear();
 }
 
 /** 古いものを捨てた読み上げキュー */
@@ -92,33 +94,6 @@ export function removeSpeech(id: number): void {
     q.audio.delete(id);
 }
 
-/** 本文を読む。全体をメモリに載せる前に、バイト数が上限を超えた時点で読むのをやめる */
-async function readLimitedBytes(res: Response, maxBytes: number): Promise<Uint8Array> {
-    const tooLarge = () => new Error('VOICEVOX returned too large a response');
-    if (Number(res.headers.get('content-length')) > maxBytes) throw tooLarge();
-    if (!res.body) return new Uint8Array();
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > maxBytes) {
-            await reader.cancel();
-            throw tooLarge();
-        }
-        chunks.push(value);
-    }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-    }
-    return bytes;
-}
-
 async function voicevoxFetch(path: string, init?: RequestInit): Promise<Response> {
     const res = await fetch(`${VOICEVOX_URL}${path}`, {...init, cache: 'no-store', signal: AbortSignal.timeout(VOICEVOX_TIMEOUT_MS)});
     if (!res.ok) throw new Error(`VOICEVOX ${path.split('?')[0]} returned ${res.status}`);
@@ -134,14 +109,14 @@ export async function fetchSpeakers(): Promise<VoiceSpeaker[]> {
 export async function synthesize(text: string, settings: VoiceSettings & {speakerId: number}): Promise<ArrayBuffer> {
     const speaker = encodeURIComponent(String(settings.speakerId));
     const queryRes = await voicevoxFetch(`/audio_query?text=${encodeURIComponent(text)}&speaker=${speaker}`, {method: 'POST'});
-    const query: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBytes(queryRes, MAX_AUDIO_QUERY_BYTES)));
+    const query: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBytes(queryRes, MAX_AUDIO_QUERY_BYTES, 'VOICEVOX')));
     if (typeof query !== 'object' || query === null || Array.isArray(query)) throw new Error('VOICEVOX returned an unexpected audio query');
     const res = await voicevoxFetch(`/synthesis?speaker=${speaker}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({...query, speedScale: settings.speedScale, volumeScale: settings.volumeScale}),
     });
-    const wav = await readLimitedBytes(res, MAX_WAV_BYTES);
+    const wav = await readLimitedBytes(res, MAX_WAV_BYTES, 'VOICEVOX');
     return wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength) as ArrayBuffer;
 }
 

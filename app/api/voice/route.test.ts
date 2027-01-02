@@ -2,7 +2,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb, setAppState } from '../../../lib/db';
+import { setAppState } from '@/infrastructure/sqlite/appState';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { getDefaultVoiceSettings } from '../../../lib/voiceTypes';
 
 import { GET, POST } from './route';

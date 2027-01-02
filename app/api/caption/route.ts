@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 // 保持する字幕行の最大数
 export const MAX_CAPTION_LINES = 5;
 // 1行あたりの最大文字数（超過分は切り詰める）
@@ -38,17 +40,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
 
     const text = (body as {text?: unknown} | null)?.text;
     if (typeof text !== 'string' || text.trim() === '') {

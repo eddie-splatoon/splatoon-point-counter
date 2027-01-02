@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  // tsconfig.json の paths（@/ → src/）をテストでも使う
+  resolve: { tsconfigPaths: true },
   test: {
     globals: true,
     environment: 'jsdom',

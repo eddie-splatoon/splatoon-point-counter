@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '../../../lib/db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { updateScoreDisplay } from '../../../lib/scoreDisplay';
 
 import { GET, PATCH, POST, getInitialStreamData, __TEST_ONLY_setStreamData } from './route';

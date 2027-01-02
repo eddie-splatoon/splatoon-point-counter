@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, getAppState, openDb, setAppState } from './db';
+import { getAppState, setAppState } from '@/infrastructure/sqlite/appState';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import {
   __TEST_ONLY_resetScreenStamp,
   endScreenStampWindow,

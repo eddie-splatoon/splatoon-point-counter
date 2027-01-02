@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { setAppState } from '@/infrastructure/sqlite/appState';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { __TEST_ONLY_resetBreak, endBreak, getBreakState, heardVoice, startBreak } from './break';
 import { BREAK_REMINDER_COOLDOWN_MS, BREAK_REMINDER_TEXT, BREAK_VOICE_GRACE_MS } from './breakTypes';
-import { __TEST_ONLY_setDb, openDb, setAppState } from './db';
 import { VOICE_STATE_KEY, __TEST_ONLY_resetSpeechQueue, listSpeech } from './speech';
 import { getDefaultVoiceSettings } from './voiceTypes';
 

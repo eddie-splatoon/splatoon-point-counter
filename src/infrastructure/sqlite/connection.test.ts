@@ -6,7 +6,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, getAppState, openDb, setAppState } from './db';
+import { getAppState, setAppState } from './appState';
+import { __TEST_ONLY_setDb, openDb } from './connection';
 
 describe('app_state', () => {
   let dir: string;

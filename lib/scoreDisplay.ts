@@ -1,7 +1,9 @@
 // スコア表示（/obs-overlay の scoreLabel / scoreValue）の保存と、リザルトの取り込みからの自動更新。サーバー専用（node:sqlite に依存する）。
 // コントロールパネルの StreamData の保存（POST /api/stream-data）とは別に持ち、取り込みで入れた値をパネルの保存で上書きしない
 
-import {getAppState, getDb, setAppState} from './db';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
 import {SalmonScheduleData, SalmonScheduleEntry} from './salmonSchedule';
 import {getSalmonSchedule} from './salmonScheduleFetch';
 import {SalmonJobDetails, SalmonJobKind} from './salmonTypes';

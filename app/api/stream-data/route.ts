@@ -1,6 +1,8 @@
 import {NextResponse} from 'next/server';
 
-import {setAppState} from '../../../lib/db';
+import {setAppState} from '@/infrastructure/sqlite/appState';
+import {readJson} from '@/presentation/http/readJson';
+
 import {getScoreDisplay, updateScoreDisplay} from '../../../lib/scoreDisplay';
 import {DEFAULT_SCORE_DISPLAY} from '../../../lib/scoreDisplayTypes';
 import {
@@ -72,16 +74,9 @@ export async function GET() {
  * スコア表示は /api/score-display、エフェクトは PATCH で別に送る
  */
 export async function POST(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する（設定は SQLite に残るので書き換えさせない）
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
     const result = parseStreamSettingsUpdate(body);
     if (!result.ok) return NextResponse.json({message: result.message}, {status: 400});
 
@@ -95,16 +90,9 @@ export async function POST(request: Request) {
  * バーンダウンのオーバーレイ（目標の達成で FIREWORKS）が呼ぶ。設定は変えない
  */
 export async function PATCH(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
     const event = (body as {event?: unknown} | null)?.event;
     if (!EVENT_NAMES.some((name) => name === event)) {
         return NextResponse.json({message: `event must be one of ${EVENT_NAMES.join(', ')}.`}, {status: 400});

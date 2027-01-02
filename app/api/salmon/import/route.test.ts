@@ -2,7 +2,8 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '../../../../lib/db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { getSummary } from '../../../../lib/salmon';
 import * as celebration from '../../../../lib/salmonCelebration';
 import { __TEST_ONLY_resetTelop } from '../../../../lib/telop';

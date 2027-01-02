@@ -2,7 +2,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '../../../lib/db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { startSession } from '../../../lib/salmon';
 
 import { DELETE, GET, PATCH, POST } from './route';

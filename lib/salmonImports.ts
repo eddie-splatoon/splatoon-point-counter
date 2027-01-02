@@ -1,4 +1,5 @@
-import {getDb} from './db';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
 import {addJob, getCurrentSession, parseJob, parseJobDetails} from './salmon';
 import {
     CAPTURE_FILE_PATTERN,

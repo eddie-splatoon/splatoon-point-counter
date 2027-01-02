@@ -1,5 +1,7 @@
 // サーモンランのスケジュールを非公式 API から取得してキャッシュする。サーバー専用（/api/salmon-schedule とスコア表示の自動更新から使う）
 
+import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
+
 import {SalmonScheduleData, parseScheduleResults} from './salmonSchedule';
 
 // 非公式 API（https://spla3.yuu26.com/）。利用規約に従い、連絡先入りの User-Agent を付け、短時間に大量アクセスしない
@@ -29,37 +31,10 @@ export function __TEST_ONLY_resetSalmonScheduleCache() {
     retryAt = 0;
 }
 
-/** 本文を読む。全文をメモリに載せる前に、バイト数が上限を超えた時点で読むのをやめる */
-async function readLimitedText(res: Response, url: string): Promise<string> {
-    const tooLarge = () => new Error(`${url} returned too large a response`);
-    if (Number(res.headers.get('content-length')) > MAX_RESPONSE_BYTES) throw tooLarge();
-    if (!res.body) return '';
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > MAX_RESPONSE_BYTES) {
-            await reader.cancel();
-            throw tooLarge();
-        }
-        chunks.push(value);
-    }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-    }
-    return new TextDecoder().decode(bytes);
-}
-
 async function fetchJson(url: string): Promise<unknown> {
     const res = await fetch(url, {headers: {'User-Agent': USER_AGENT}, cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)});
     if (!res.ok) throw new Error(`${url} returned ${res.status}`);
-    return JSON.parse(await readLimitedText(res, url));
+    return JSON.parse(new TextDecoder().decode(await readLimitedBytes(res, MAX_RESPONSE_BYTES, url)));
 }
 
 async function fetchSchedule(): Promise<SalmonScheduleData> {

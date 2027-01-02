@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {listSessions, startSession} from '../../../../lib/salmon';
 import {MAX_TITLE_LENGTH} from '../../../../lib/salmonTypes';
 
@@ -10,17 +12,9 @@ export async function GET() {
 
 /** 新しいセッション（配信）を開始する。以降の記録はこのセッションに入る */
 export async function POST(request: Request) {
-    // 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
+    const json = await readJson(request);
+    if (json instanceof NextResponse) return json;
+    const {body} = json;
 
     const title = (body as {title?: unknown} | null)?.title;
     if (title !== undefined && typeof title !== 'string') {

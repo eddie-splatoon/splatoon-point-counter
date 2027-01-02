@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, getDb, openDb } from './db';
+import { __TEST_ONLY_setDb, getDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { addJob, deleteJob, getSummary, listSessions, parseId, parseJob, parseJobDetails, startSession, updateJob } from './salmon';
 import { MAX_COUNT, MAX_STAGE_LENGTH, SalmonJobDetails } from './salmonTypes';
 

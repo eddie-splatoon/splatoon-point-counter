@@ -1,7 +1,8 @@
 // 画面スタンプの状態（サーバー専用。node:sqlite に依存する）。
 // 設定と配信ごとの集計は SQLite の app_state、いま出ているスタンプと間隔の判定・数えるための user_id はメモリだけに持つ。
-// ルートごとにモジュールが別に読み込まれても共有できるよう globalThis に置く
-import {getAppState, setAppState} from './db';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+
 import {
     matchScreenStamp,
     parseStoredScreenStampSettings,
@@ -29,16 +30,16 @@ interface ScreenStampStore {
     /** 今の配信の枠で出した人（スタンプの id ごと。人数を数えるだけでディスクには書かない） */
     users: Map<string, Set<string>>;
 }
-const globalStore = globalThis as typeof globalThis & {__screenStamp?: ScreenStampStore};
 const emptyStore = (): ScreenStampStore => ({current: null, lastShownAt: new Map(), lastAnyAt: -Infinity, windowStartedAt: null, users: new Map()});
-const store = (): ScreenStampStore => (globalStore.__screenStamp ??= emptyStore());
+const ref = globalState('__screenStamp', emptyStore);
+const store = ref.get;
 
 /**
  * **FOR TESTING PURPOSES ONLY**
  * Resets the in-memory screen stamp state.
  */
 export function __TEST_ONLY_resetScreenStamp() {
-    globalStore.__screenStamp = emptyStore();
+    ref.clear();
 }
 
 export const loadScreenStampSettings = (): ScreenStampSettings =>

@@ -2,7 +2,8 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '../../../lib/db';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { __TEST_ONLY_resetJoinQueue } from '../../../lib/joinQueue';
 import { __TEST_ONLY_resetSalmonScheduleCache } from '../../../lib/salmonScheduleFetch';
 import { __TEST_ONLY_resetTelop, expireChatPosts } from '../../../lib/telop';

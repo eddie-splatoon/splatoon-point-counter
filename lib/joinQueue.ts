@@ -1,6 +1,8 @@
 // 視聴者参加型の受付の列（サーバー専用）。列はメモリだけに持ち、受付終了で消す（ディスクに書かない）。
-// ルートごとにモジュールが別に読み込まれても同じ列を共有できるよう globalThis に置く（lib/telop.ts と同じ）
-import {getAppState, getDb, setAppState} from './db';
+import {globalState} from '@/infrastructure/memory/globalState';
+import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+import {getDb} from '@/infrastructure/sqlite/connection';
+
 import {
     JOIN_DEFAULT_PASSWORD,
     JOIN_GUIDE_DURATION_MS,
@@ -62,15 +64,15 @@ const initialState = (): JoinQueueState => ({
     open: false, entries: [], current: null, streamerOverride: null, reconnectedAt: null, window: null,
     guideShownAt: null, password: JOIN_DEFAULT_PASSWORD, revision: 0,
 });
-const globalStore = globalThis as typeof globalThis & {__joinQueueState?: JoinQueueState};
-const state = (): JoinQueueState => (globalStore.__joinQueueState ??= initialState());
+const ref = globalState('__joinQueueState', initialState);
+const state = ref.get;
 
 /**
  * **FOR TESTING PURPOSES ONLY**
  * Resets the in-memory join queue.
  */
 export function __TEST_ONLY_resetJoinQueue() {
-    globalStore.__joinQueueState = initialState();
+    ref.clear();
 }
 
 const changed = () => {

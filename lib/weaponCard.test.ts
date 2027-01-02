@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb, setAppState } from './db';
+import { setAppState } from '@/infrastructure/sqlite/appState';
+import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+
 import { addJob, deleteJob } from './salmon';
 import { getWeaponCard, parseManualWeapon, setManualWeapon, startWeaponCard } from './weaponCard';
 

@@ -1,5 +1,7 @@
 import {NextResponse} from 'next/server';
 
+import {readJson} from '@/presentation/http/readJson';
+
 import {detectAchievements, formatCelebration} from '../../../../lib/salmonCelebration';
 import {getRecordedJobs, listImports, listPendingImports, parseImportResult, requestImport, updateImport} from '../../../../lib/salmonImports';
 import {updateScoreDisplayFromImport} from '../../../../lib/scoreDisplay';
@@ -14,18 +16,6 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     if (params.get('view') === 'recorded') return NextResponse.json(getRecordedJobs());
     return NextResponse.json({imports: params.get('status') === 'pending' ? listPendingImports() : listImports()});
-}
-
-// 他サイトからプリフライトなしで送れる text/plain などの「単純リクエスト」を拒否する
-async function readJson(request: Request): Promise<{body: unknown} | NextResponse> {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-        return NextResponse.json({message: 'Content-Type must be application/json.'}, {status: 415});
-    }
-    try {
-        return {body: await request.json()};
-    } catch {
-        return NextResponse.json({message: 'Invalid JSON.'}, {status: 400});
-    }
 }
 
 /** 最新のリザルトの取り込みを依頼する。処理待ち・取り込み中の依頼があれば新しく作らずにそれを返す */

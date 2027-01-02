@@ -40,7 +40,7 @@
 - **文字起こし**: mlx-whisper + Silero VAD (Python 3.12, `tools/caption-stt/`)
 - **リザルトの読み取り**: macOS の Vision（OCR）+ pyobjc（iPhone ミラーリングの操作・撮影, Python 3.12, `tools/salmon-result/`）
 - **Twitch連携**: EventSub WebSocket + Device Code Flow（Node 24 標準の `fetch` / `WebSocket` と型除去で実行, `tools/twitch-eventsub/`）
-- **永続化**: SQLite（Node 24 標準の `node:sqlite`, `lib/db.ts`。`data/overlay.db`）
+- **永続化**: SQLite（Node 24 標準の `node:sqlite`, `src/infrastructure/sqlite/`。`data/overlay.db`）
 - **合成音声**: VOICEVOX（配信 PC で別途起動。`VOICEVOX_URL`、既定 `http://localhost:50021`）
 - **テスト**: Vitest + React Testing Library + @testing-library/jest-dom
 - **Linting**: ESLint 9 (Flat Config)
@@ -58,6 +58,7 @@
 ├── app/          # 画面（page.tsx）と API（app/api/*/route.ts）
 ├── components/   # React の部品（src/presentation/ へ移す予定）
 ├── lib/          # 型・ルール・保存・外部との通信（src/ の各層へ移す予定）
+├── src/          # オニオンの各層。import は `@/`（= src/）で書く
 ├── tools/        # 配信 PC で動かすスクリプト（文字起こし・リザルトの取り込み・Twitch・TikTok）
 ├── docs/         # 機能の説明（features/）・アーキテクチャ・設計書（design/）
 ├── public/       # 静的アセット
@@ -145,7 +146,12 @@ pnpm run lint --fix
 - **原因**: インポート文の順序やグループ分けが規則に違反
 - **対応**: `pnpm run lint --fix` で自動修正
 
-#### 2. `react-hooks/exhaustive-deps`
+#### 2. `import/no-restricted-paths`・`no-restricted-imports`
+
+- **原因**: 内側の層から外側の層（または、domain・application から Node・Next.js・React・axios）を import している（`docs/architecture.md` の依存のルール）
+- **対応**: 無効化しない。内側の層に interface（ポート）を置いて外側で実装するか、コードを正しい層へ移す
+
+#### 3. `react-hooks/exhaustive-deps`
 
 - **原因**: フックの依存関係配列に不足がある
 - **対応**:
@@ -153,19 +159,19 @@ pnpm run lint --fix
   - 関数は `useCallback` でラップして安定化
   - 正当な理由がある場合は `// eslint-disable-next-line` でコメント付きで無効化
 
-#### 3. `react-hooks/set-state-in-effect`
+#### 4. `react-hooks/set-state-in-effect`
 
 - **原因**: `useEffect` 内で直接 `setState` を呼び出している
 - **対応**: アニメーション起動など正当な理由がある場合はコメント付きで無効化
 - **該当箇所**: `ScoreDisplay.tsx`, `BurndownChart.tsx`, `FireworksEffect.tsx`, `app/burndown-overlay/page.tsx`, `components/ControlPanelSettings.tsx`
 
-#### 4. `react-hooks/purity`
+#### 5. `react-hooks/purity`
 
 - **原因**: レンダリング中に `Math.random()` などの副作用のある関数を呼び出し
 - **対応**: コンポーネント初期化時や `useEffect` 内で一度だけ計算し、状態/Refに保持
 - **該当箇所**: エフェクトコンポーネントの `motion.div` `animate` プロパティ
 
-#### 5. `@typescript-eslint/ban-ts-comment`
+#### 6. `@typescript-eslint/ban-ts-comment`
 
 - **原因**: `@ts-ignore` の使用が制限されている
 - **対応**: `@ts-expect-error` に置き換える
