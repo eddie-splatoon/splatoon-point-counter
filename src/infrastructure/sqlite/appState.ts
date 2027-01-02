@@ -4,7 +4,9 @@ import {getDb} from './connection';
 
 /** app_state のキー。保存済みのデータがあるので変えない */
 export const APP_STATE_KEYS = {
+    scoreDisplay: 'scoreDisplay',
     sidePanel: 'sidePanel',
+    streamSettings: 'streamSettings',
     telop: 'telop',
     voice: 'voice',
     weaponCard: 'weaponCard',
@@ -30,4 +32,5 @@ export function setAppState(key: string, value: unknown): void {
 export const appStateStore = <T>(key: string, parse: (stored: unknown) => T): SettingsStore<T> => ({
     load: () => parse(getAppState(key)),
     save: (value) => setAppState(key, value),
+    isStored: () => getAppState(key) !== null,
 });

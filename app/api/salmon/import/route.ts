@@ -1,11 +1,8 @@
 import {NextResponse} from 'next/server';
 
-import {telopService} from '@/composition/container';
+import {salmonImportService} from '@/composition/container';
+import {parseImportResult} from '@/domain/salmon/importResult';
 import {readJson} from '@/presentation/http/readJson';
-
-import {detectAchievements, formatCelebration} from '../../../../lib/salmonCelebration';
-import {getRecordedJobs, listImports, listPendingImports, parseImportResult, requestImport, updateImport} from '../../../../lib/salmonImports';
-import {updateScoreDisplayFromImport} from '../../../../lib/scoreDisplay';
 
 /**
  * 取り込みの依頼の一覧（新しい順）。取り込みスクリプトは次を使う
@@ -14,21 +11,20 @@ import {updateScoreDisplayFromImport} from '../../../../lib/scoreDisplay';
  */
 export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
-    if (params.get('view') === 'recorded') return NextResponse.json(getRecordedJobs());
-    return NextResponse.json({imports: params.get('status') === 'pending' ? listPendingImports() : listImports()});
+    if (params.get('view') === 'recorded') return NextResponse.json(salmonImportService.getRecordedJobs());
+    return NextResponse.json({imports: params.get('status') === 'pending' ? salmonImportService.listPending() : salmonImportService.list()});
 }
 
 /** 最新のリザルトの取り込みを依頼する。処理待ち・取り込み中の依頼があれば新しく作らずにそれを返す */
 export async function POST(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    return NextResponse.json({import: requestImport()});
+    return NextResponse.json({import: salmonImportService.request()});
 }
 
 /**
- * 取り込みの開始（processing）・結果を書き込む（取り込みスクリプトから）。succeeded なら記録していないバイトを古い順に記録し、
- * 最新のバイトに合わせてスコア表示（バイト評価・ハイスコア）を書き換える。
- * 最新のバイトで本日の最高記録・オオモノ全処理が出たら、お祝いのテロップ・コメント・読み上げを出し、応答の celebrated を true にする
+ * 取り込みの開始（processing）・結果を書き込む（取り込みスクリプトから）。succeeded なら記録・スコア表示の更新・お祝いまで行う。
+ * お祝いのテロップを出したら、応答の celebrated を true にする
  * （取り込みスクリプトは、そのときは「リザルトを記録しました」のテロップを出さない。お祝いを上書きしないように）
  */
 export async function PATCH(request: Request) {
@@ -36,30 +32,8 @@ export async function PATCH(request: Request) {
     if (json instanceof NextResponse) return json;
     const parsed = parseImportResult(json.body);
     if (typeof parsed === 'string') return NextResponse.json({message: parsed}, {status: 400});
-    const result = updateImport(parsed.id, parsed.result);
+    const result = await salmonImportService.report(parsed.id, parsed.result);
     if (result === 'notFound') return NextResponse.json({message: 'Import request in that state not found.'}, {status: 404});
     if (result === 'duplicate') return NextResponse.json({message: 'All jobs have already been recorded.'}, {status: 409});
-    if (parsed.result.status === 'succeeded') {
-        // スコア表示の更新は記録のおまけなので、失敗しても取り込みは成功として返す
-        try {
-            await updateScoreDisplayFromImport(parsed.result.jobs);
-        } catch (error) {
-            console.error('Failed to update the score display from the imported job:', error);
-        }
-    }
-    return NextResponse.json({import: result, celebrated: parsed.result.status === 'succeeded' && celebrate(result.jobId)});
-}
-
-/** 記録したバイトで本日の最高記録などが出たら祝う。お祝いは記録のおまけなので、失敗しても取り込みは成功として返す */
-function celebrate(jobId: number | null): boolean {
-    if (jobId === null) return false;
-    try {
-        const celebration = formatCelebration(detectAchievements(jobId));
-        if (celebration === null) return false;
-        telopService.showCelebration(celebration);
-        return true;
-    } catch (error) {
-        console.error('Failed to celebrate the imported job:', error);
-        return false;
-    }
+    return NextResponse.json(result);
 }

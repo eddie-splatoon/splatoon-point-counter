@@ -1,6 +1,7 @@
 // サーモンランのセッションとバイトの記録（salmon_sessions・salmon_jobs と、詳細の子テーブル）
 import {SalmonJobRecord, SalmonJobRepository} from '@/application/salmon/ports';
 import {isSalmonBossKey} from '@/domain/salmon/bosses';
+import {PreviousBest} from '@/domain/salmon/celebration';
 import {BossCount, NewSalmonJob, SalmonJob, SalmonSession, SalmonTotals, isSalmonJobKind} from '@/domain/salmon/job';
 import {SalmonJobDetails} from '@/domain/salmon/jobDetails';
 import {isSalmonWeaponKey} from '@/domain/salmon/weapons';
@@ -173,5 +174,28 @@ export const salmonJobRepository: SalmonJobRepository = {
         const rows = getDb().prepare('SELECT created_at, weapons FROM salmon_jobs WHERE created_at >= ? ORDER BY created_at, id')
             .all(createdAt) as {created_at: number; weapons: string}[];
         return rows.map((row) => ({at: row.created_at, weapons: parseStoredWeapons(row.weapons)}));
+    },
+    listPlayedAt: (limit) => {
+        const rows = getDb().prepare('SELECT played_at FROM salmon_jobs WHERE played_at IS NOT NULL ORDER BY id DESC LIMIT ?').all(limit) as {played_at: string}[];
+        return rows.map((r) => r.played_at);
+    },
+    isRecorded: (playedAt) => getDb().prepare('SELECT 1 FROM salmon_jobs WHERE played_at = ?').get(playedAt) !== undefined,
+    findWithPreviousBest: (jobId) => {
+        const db = getDb();
+        const job = db.prepare('SELECT session_id, golden_eggs, boss_kills, team_golden_eggs FROM salmon_jobs WHERE id = ?').get(jobId) as
+            {session_id: number; golden_eggs: number; boss_kills: number; team_golden_eggs: number | null} | undefined;
+        if (!job) return null;
+        // MAX は対象の行が無ければ NULL（手入力のバイトはチームの金イクラが NULL）
+        const previous = db.prepare(`
+            SELECT MAX(golden_eggs) AS goldenEggs, MAX(boss_kills) AS bossKills, MAX(team_golden_eggs) AS teamGoldenEggs
+            FROM salmon_jobs WHERE session_id = ? AND id < ?`).get(job.session_id, jobId) as unknown as PreviousBest;
+        return {job: {goldenEggs: job.golden_eggs, bossKills: job.boss_kills, teamGoldenEggs: job.team_golden_eggs}, previous};
+    },
+    listTeamScores: (kind) => {
+        const rows = getDb().prepare(`
+            SELECT played_at, team_golden_eggs, cleared FROM salmon_jobs
+            WHERE job_kind = ? AND played_at IS NOT NULL AND team_golden_eggs IS NOT NULL`)
+            .all(kind) as {played_at: string; team_golden_eggs: number; cleared: number}[];
+        return rows.map((row) => ({playedAt: row.played_at, teamGoldenEggs: row.team_golden_eggs, cleared: row.cleared === 1}));
     },
 };

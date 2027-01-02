@@ -3,13 +3,14 @@
 import axios from 'axios';
 import React, {useEffect, useRef, useState} from 'react';
 
+import {StreamData} from '@/application/stream/dto';
+
 import BubbleEffect from '../../components/BubbleEffect';
 import FireworksEffect from '../../components/FireworksEffect';
 import HeartEffect from '../../components/HeartEffect';
 import ShootingStarEffect from '../../components/ShootingStarEffect';
 import SparkleEffect from '../../components/SparkleEffect';
 import StarEffect from '../../components/StarEffect';
-import {StreamData} from '../api/stream-data/route';
 
 const POLLING_INTERVAL = 1000;
 

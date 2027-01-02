@@ -4,10 +4,10 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {TwitchData} from '@/application/followers/dto';
+import {StreamData} from '@/application/stream/dto';
 import {FollowerProgress, getFollowerProgress, getTikTokFollowerProgress} from '@/domain/followers/progress';
 import {SidePanelSettings} from '@/domain/sidePanel/settings';
 
-import {StreamData} from '../app/api/stream-data/route';
 
 import InkTankGauge, {InkTankVariant} from './InkTankGauge';
 

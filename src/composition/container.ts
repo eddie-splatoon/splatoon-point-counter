@@ -3,21 +3,29 @@
 import {createBreakService} from '@/application/break/breakService';
 import {createClipService} from '@/application/clip/clipService';
 import {createFollowersService} from '@/application/followers/followersService';
+import {createSalmonCelebrationService} from '@/application/salmon/celebrationService';
+import {createSalmonImportService} from '@/application/salmon/importService';
 import {createSalmonRecordService} from '@/application/salmon/recordService';
 import {createSalmonReviewService} from '@/application/salmon/reviewService';
 import {createWeaponCardService} from '@/application/salmon/weaponCardService';
 import {createSpeechService} from '@/application/speech/speechService';
 import {createCaptionService} from '@/application/stream/captionService';
+import {createScoreDisplayService} from '@/application/stream/scoreDisplayService';
+import {createStreamService} from '@/application/stream/streamService';
 import {createTelopService} from '@/application/telop/telopService';
 import {parseStoredWeaponCard} from '@/domain/salmon/weaponCard';
 import {parseStoredSidePanelSettings} from '@/domain/sidePanel/settings';
 import {parseStoredVoiceSettings} from '@/domain/speech/voice';
+import {parseStoredScoreDisplay} from '@/domain/stream/scoreDisplay';
+import {parseStoredStreamSettings} from '@/domain/stream/settings';
 import {parseStoredTelopSettings} from '@/domain/telop/telop';
 import {createSplaScheduleClient} from '@/infrastructure/splaSchedule/splaScheduleClient';
 import {APP_STATE_KEYS, appStateStore} from '@/infrastructure/sqlite/appState';
 import {clipRepository} from '@/infrastructure/sqlite/clipRepository';
+import {salmonImportRepository} from '@/infrastructure/sqlite/salmonImportRepository';
 import {salmonJobRepository} from '@/infrastructure/sqlite/salmonJobRepository';
 import {salmonReviewQuery} from '@/infrastructure/sqlite/salmonReviewQuery';
+import {inTransaction} from '@/infrastructure/sqlite/transaction';
 import {voicevoxClient} from '@/infrastructure/voicevox/voicevoxClient';
 
 import {memory} from './state';
@@ -61,4 +69,27 @@ export const salmonReviewService = createSalmonReviewService({
     weaponCard: weaponCardService,
     clips: clipRepository,
     sidePanel: sidePanelSettings,
+});
+
+export const scoreDisplayService = createScoreDisplayService({
+    settings: appStateStore(APP_STATE_KEYS.scoreDisplay, parseStoredScoreDisplay),
+    jobs: salmonJobRepository,
+    schedule: salmonSchedule,
+});
+
+export const streamService = createStreamService({
+    state: memory.stream,
+    settings: appStateStore(APP_STATE_KEYS.streamSettings, parseStoredStreamSettings),
+    scoreDisplay: scoreDisplayService,
+});
+
+export const salmonCelebrationService = createSalmonCelebrationService({jobs: salmonJobRepository, telop: telopService});
+
+export const salmonImportService = createSalmonImportService({
+    imports: salmonImportRepository,
+    jobs: salmonJobRepository,
+    records: salmonRecordService,
+    scoreDisplay: scoreDisplayService,
+    celebration: salmonCelebrationService,
+    transaction: inTransaction,
 });

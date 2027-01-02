@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-import { getInitialStreamData } from '../../api/stream-data/route';
+import { getInitialStreamData } from '@/application/stream/testing';
 
 import ObsOverlayVerticalPage from './page';
 

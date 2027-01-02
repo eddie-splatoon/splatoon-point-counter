@@ -4,9 +4,9 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useState} from 'react';
 
 import {JoinQueuePublicView} from '@/application/joinQueue/dto';
+import {StreamData} from '@/application/stream/dto';
 import {JOIN_HOW_TO, formatRoomHazard} from '@/domain/joinQueue/messages';
 
-import {StreamData} from '../app/api/stream-data/route';
 
 const POLLING_INTERVAL = 1000;
 const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};

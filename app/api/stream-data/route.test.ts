@@ -1,16 +1,16 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+import { getInitialStreamData } from '@/application/stream/testing';
+import { scoreDisplayService } from '@/composition/container';
+import { memory } from '@/composition/state';
+import { resetForTest } from '@/composition/testing';
 
-import { updateScoreDisplay } from '../../../lib/scoreDisplay';
-
-import { GET, PATCH, POST, getInitialStreamData, __TEST_ONLY_setStreamData } from './route';
+import { GET, PATCH, POST } from './route';
 
 // Reset the stream data before each test
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-  __TEST_ONLY_setStreamData(getInitialStreamData());
+  resetForTest();
 });
 
 const post = (body: unknown, contentType = 'application/json') =>
@@ -32,7 +32,7 @@ describe('Stream Data API', () => {
     });
 
     it('returns the score display saved separately', async () => {
-      updateScoreDisplay({ scoreLabel: 'ハイスコア', scoreValue: '180' });
+      scoreDisplayService.update({ scoreLabel: 'ハイスコア', scoreValue: '180' });
       const body = await (await GET()).json();
       expect(body).toMatchObject({ scoreLabel: 'ハイスコア', scoreValue: '180' });
     });
@@ -53,7 +53,7 @@ describe('Stream Data API', () => {
       await post({ fontFamily: 'Splatfont' });
 
       // メモリの状態（エフェクト・revision）だけを初期化しても、設定は残る
-      __TEST_ONLY_setStreamData({ ...(await (await GET()).json()), lastEvent: null, revision: 0 });
+      memory.stream.clear();
       const body = await (await GET()).json();
       expect(body).toMatchObject({ burndown, activePresetName: '大会', fontFamily: 'Splatfont', fontSize: getInitialStreamData().fontSize });
     });

@@ -24,10 +24,10 @@
 
 ## データモデル
 
-コアデータ構造である `StreamData` は `/app/api/stream-data/route.ts` で定義されています。これはコントロールパネルとオーバーレイ間で共有されるすべての情報を表します。
+コアデータ構造である `StreamData` は `src/application/stream/dto.ts`（設定の部分は `src/domain/stream/settings.ts`）で定義されています。これはコントロールパネルとオーバーレイ間で共有されるすべての情報を表します。
 
 ```typescript
-// From /app/api/stream-data/route.ts
+// From src/application/stream/dto.ts と src/domain/stream/settings.ts
 
 export interface BurndownData {
     label: string;
@@ -78,7 +78,7 @@ export interface StreamData {
 -   **機能**: 目標達成時（残りポイントが0以下）に `FireworksEffect` をトリガーします。
 
 #### `/app/api/stream-data/route.ts`
--   **目的**: `StreamData` オブジェクトの状態を管理するサーバーサイドAPIルート。オーバーレイからの `GET` リクエストとコントロールパネルからの `POST` リクエスト、文字起こしスクリプトからのエフェクトだけの `PATCH`（`{event}`）を処理します。テストを容易にするために、初期データ (`getInitialStreamData`) とテスト用のデータ設定関数 (`__TEST_ONLY_setStreamData`) がエクスポートされています。
+-   **目的**: `StreamData` オブジェクトの状態を管理するサーバーサイドAPIルート。オーバーレイからの `GET` リクエストとコントロールパネルからの `POST` リクエスト、文字起こしスクリプトからのエフェクトだけの `PATCH`（`{event}`）を処理します。処理の本体は `src/application/stream/streamService.ts` で、画面のテスト用の初期データは `src/application/stream/testing.ts` の `getInitialStreamData` です。
 
 #### `/app/api/twitch/route.ts`
 -   **目的**: Twitch のフォロワー数とフォロワー目標（`{followerTotal, goal, lastFollowAt, updatedAt, revision}`）をインメモリで保持するAPIルート。`tools/twitch-eventsub/` のスクリプトが `POST` し、オーバーレイが `GET` します。フォロワー名は保持しません。

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getInitialStreamData } from '../app/api/stream-data/route';
+import { getInitialStreamData } from '@/application/stream/testing';
 
 import SalmonReviewOverlay from './SalmonReviewOverlay';
 

@@ -2,7 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { BurndownData, getInitialStreamData, StreamData } from '../api/stream-data/route';
+import { StreamData } from '@/application/stream/dto';
+import { getInitialStreamData } from '@/application/stream/testing';
+import { BurndownData } from '@/domain/stream/settings';
 
 import BurndownOverlayPage from './page';
 

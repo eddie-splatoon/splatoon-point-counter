@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getInitialStreamData } from '@/application/stream/testing';
 import { getDefaultSidePanelSettings, SidePanelSettings } from '@/domain/sidePanel/settings';
 
-import { getInitialStreamData } from '../api/stream-data/route';
 
 import FollowerGaugeOverlayPage from './page';
 import TikTokFollowerGaugeOverlayPage from './tiktok/page';

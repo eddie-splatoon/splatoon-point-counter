@@ -1,5 +1,5 @@
-// リザルトの取り込みで、本日（セッション内）の最高記録・良い戦績が出たかを判定し、お祝いのテロップ・コメントの文を作る（サーバー専用。node:sqlite に依存する）
-import {getDb} from '@/infrastructure/sqlite/connection';
+// 取り込んだバイトで、本日（セッション内）の最高記録・良い戦績が出たかの判定と、お祝いのテロップ・コメントの文
+import {BossCount} from './job';
 
 // これ未満の記録は、セッション内の最高でも祝うほどではないので出さない
 export const MIN_SELF_GOLDEN_EGGS = 35;
@@ -13,32 +13,33 @@ export interface SalmonAchievement {
     value: number | null; // 記録の値（allBosses は null）
 }
 
+/** 判定に使う値。取り込んでいないバイトは teamGoldenEggs が null */
+export interface AchievementValues {
+    goldenEggs: number;
+    bossKills: number;
+    teamGoldenEggs: number | null;
+}
+
+/** 同じセッションの、それより前のバイトの最大。その値を持つバイトが無ければ null */
+export type PreviousBest = {[K in keyof AchievementValues]: number | null};
+
 /**
- * 記録したバイト（jobId）の戦績のうち、お祝いするもの。
+ * 記録したバイトの戦績のうち、お祝いするもの。
  * 自分の金イクラ・オオモノ討伐数・チームの金イクラは、同じセッションのそれより前のバイトの最大を超え、しきい値以上のとき
  * （前のバイトにその値が無ければ判定しない。セッションの最初のバイトは当然すべて更新になるため。同数は更新にしない）。
  * チームの金イクラは取り込んだバイトだけが持つ。出現したオオモノをチームで全て倒したら allBosses（記録ではないので最初のバイトでも出す）
  */
-export function detectAchievements(jobId: number): SalmonAchievement[] {
-    const db = getDb();
-    const job = db.prepare('SELECT session_id, golden_eggs, boss_kills, team_golden_eggs FROM salmon_jobs WHERE id = ?').get(jobId) as
-        {session_id: number; golden_eggs: number; boss_kills: number; team_golden_eggs: number | null} | undefined;
-    if (!job) return [];
-    // MAX は対象の行が無ければ NULL（手入力のバイトはチームの金イクラが NULL）
-    const previous = db.prepare(`
-        SELECT MAX(golden_eggs) AS goldenEggs, MAX(boss_kills) AS bossKills, MAX(team_golden_eggs) AS teamGoldenEggs
-        FROM salmon_jobs WHERE session_id = ? AND id < ?`).get(job.session_id, jobId) as
-        {goldenEggs: number | null; bossKills: number | null; teamGoldenEggs: number | null};
-
+export function judgeAchievements(
+    job: AchievementValues,
+    previous: PreviousBest,
+    bosses: Pick<BossCount, 'appearances' | 'teamKills'>[],
+): SalmonAchievement[] {
     const achievements: SalmonAchievement[] = [];
     const isRecord = (value: number | null, best: number | null, min: number): value is number =>
         value !== null && best !== null && value > best && value >= min;
-    if (isRecord(job.golden_eggs, previous.goldenEggs, MIN_SELF_GOLDEN_EGGS)) achievements.push({kind: 'selfGoldenEggs', value: job.golden_eggs});
-    if (isRecord(job.boss_kills, previous.bossKills, MIN_SELF_BOSS_KILLS)) achievements.push({kind: 'selfBossKills', value: job.boss_kills});
-    if (isRecord(job.team_golden_eggs, previous.teamGoldenEggs, MIN_TEAM_GOLDEN_EGGS)) achievements.push({kind: 'teamGoldenEggs', value: job.team_golden_eggs});
-
-    const bosses = db.prepare('SELECT appearances, team_kills AS teamKills FROM salmon_job_bosses WHERE job_id = ?').all(jobId) as
-        {appearances: number; teamKills: number}[];
+    if (isRecord(job.goldenEggs, previous.goldenEggs, MIN_SELF_GOLDEN_EGGS)) achievements.push({kind: 'selfGoldenEggs', value: job.goldenEggs});
+    if (isRecord(job.bossKills, previous.bossKills, MIN_SELF_BOSS_KILLS)) achievements.push({kind: 'selfBossKills', value: job.bossKills});
+    if (isRecord(job.teamGoldenEggs, previous.teamGoldenEggs, MIN_TEAM_GOLDEN_EGGS)) achievements.push({kind: 'teamGoldenEggs', value: job.teamGoldenEggs});
     if (bosses.some((b) => b.appearances > 0) && bosses.every((b) => b.teamKills >= b.appearances)) {
         achievements.push({kind: 'allBosses', value: null});
     }

@@ -2,7 +2,8 @@ import { render, screen, act, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { MessagePreset, getInitialStreamData } from '../api/stream-data/route';
+import { getInitialStreamData } from '@/application/stream/testing';
+import { MessagePreset } from '@/domain/stream/settings';
 
 import ObsOverlayPage from './page';
 

@@ -42,7 +42,7 @@ app/                        Next.js のルートだけ。page は presentation �
 - DI ライブラリは使わず、関数（`createXxxService(deps)`）で組み立てる
 - よく使うポートは 2 つ（`src/application/shared/ports.ts`）: `StateRef<T>`（メモリの状態）と `SettingsStore<T>`（`app_state` に丸ごと保存する設定。未保存・壊れているときの値は、組み立てるときに渡す domain の `parseStored…` が決める）
 - 読み書きだけの設定（サイドパネルなど）には service を作らず、container の `SettingsStore` をルートからそのまま使う
-- 複数の書き込みをまとめるときは `src/infrastructure/sqlite/transaction.ts` の `inTransaction`（入れ子にしてよい）
+- 複数の書き込みをまとめるときは `src/infrastructure/sqlite/transaction.ts` の `inTransaction`（入れ子にしてよい）。サービスには `Transaction` ポートとして渡す
 - 組み立ては `src/composition/container.ts`、メモリの状態の一覧は `src/composition/state.ts`。ルートは container の `xxxService` を呼ぶ。サービスどうしは引数で受け取る（例: テロップは `speech: Pick<SpeechService, 'enqueue'>`）
 - テストは container の実物を使い、各テストの前に `src/composition/testing.ts` の `resetForTest()` で空の DB とメモリに戻す
 - メモリの状態は `src/infrastructure/memory/globalState.ts` で `globalThis` に置く。Next.js ではルートごとにモジュールが別に読み込まれるので、モジュールの変数では共有できない
@@ -60,7 +60,7 @@ app/                        Next.js のルートだけ。page は presentation �
 | 3 | 純粋な型・ルールを `domain/` へ | 済 |
 | 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | 済 |
 | 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | 済 |
-| 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | — |
+| 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | 済 |
 | 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | — |
 | 8 | `components/` を `presentation/<機能>/` へ移す | — |
 | 9 | API の呼び出しとポーリングの共通化、大きい部品の分割 | — |

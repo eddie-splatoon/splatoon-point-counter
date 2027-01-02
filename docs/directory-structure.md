@@ -206,9 +206,12 @@
 │   │   ├── salmon/
 │   │   │   ├── bosses.ts           # オオモノシャケ・潮位の定義（Python も読む。import を書かない）
 │   │   │   ├── bossRanking.ts      # オオモノごとの討伐数の並べ方
+│   │   │   ├── celebration.ts      # 取り込んだバイトの本日の最高記録などの判定とお祝いの文
 │   │   │   ├── importRequest.ts    # リザルトの取り込みの依頼の型・定数
+│   │   │   ├── importResult.ts     # 取り込みスクリプトが送る結果の型・検証
 │   │   │   ├── job.ts              # バイトの記録とセッションの型・定数・入力の検証
 │   │   │   ├── jobDetails.ts       # 取り込んだバイトの詳細の型・定数・検証
+│   │   │   ├── playedAt.ts         # イカリング3の日時（日本時間）の読み取り
 │   │   │   ├── schedule.ts         # サーモンランのスケジュールの型・変換
 │   │   │   ├── weaponCard.ts       # ブキ埋めカードの保存する状態・入力の検証
 │   │   │   └── weapons.ts          # サーモンランのブキ・スペシャルの定義（Python も読む。import を書かない）
@@ -223,6 +226,8 @@
 │   │   │   └── voice.ts            # 読み上げの型・設定の検証・クレジットの表記
 │   │   ├── stream/
 │   │   │   ├── caption.ts          # 字幕の型・行数と長さの上限
+│   │   │   ├── effect.ts           # エフェクトの名前・検証
+│   │   │   ├── importedScore.ts    # 取り込んだバイトからスコア表示の値を決める（評価・シフトのハイスコア）
 │   │   │   ├── scoreDisplay.ts     # スコア表示の型・評価の表記・入力検証
 │   │   │   └── settings.ts         # オーバーレイの設定（フォント・メッセージ・バーンダウン）の型・既定値・入力検証
 │   │   └── telop/
@@ -241,8 +246,10 @@
 │   │   ├── joinQueue/
 │   │   │   └── dto.ts              # /api/join-queue の応答の型
 │   │   ├── salmon/
+│   │   │   ├── celebrationService.ts # 記録したバイトのお祝い（テロップ・コメント）
 │   │   │   ├── dto.ts              # /api/salmon・/api/weapon-card などの応答の型
-│   │   │   ├── ports.ts            # 記録の保存・振り返りの集計・スケジュールのポート
+│   │   │   ├── importService.ts    # リザルトの取り込みの依頼と、記録 → スコア表示 → お祝いの流れ
+│   │   │   ├── ports.ts            # 記録・取り込みの依頼の保存、振り返りの集計、スケジュールのポート
 │   │   │   ├── recordService.ts    # セッションの開始、バイトの記録・合計・討伐数の順位
 │   │   │   ├── reviewService.ts    # 配信の最後に出す振り返りの集計
 │   │   │   └── weaponCardService.ts # ブキ埋めカード（記録と手動分を合わせる）
@@ -256,7 +263,10 @@
 │   │   │   └── speechService.ts    # 読み上げキュー・設定・キューの 1 件の音声
 │   │   ├── stream/
 │   │   │   ├── captionService.ts   # 字幕の行の追加・消去
-│   │   │   └── dto.ts              # /api/caption の応答の型
+│   │   │   ├── dto.ts              # /api/stream-data・/api/caption の応答の型
+│   │   │   ├── scoreDisplayService.ts # スコア表示の保存と、取り込みからの自動更新
+│   │   │   ├── streamService.ts    # 配信画面の設定・スコア表示・エフェクトをまとめて返す
+│   │   │   └── testing.ts          # テスト用の /api/stream-data の応答
 │   │   └── telop/
 │   │       ├── dto.ts              # /api/telop の応答の型
 │   │       └── telopService.ts     # 実況テロップの表示・プリセット・チャットの書き込み待ち
@@ -272,6 +282,7 @@
 │   │   │   ├── clipRepository.ts   # クリップの依頼の保存（twitch_clips）
 │   │   │   ├── connection.ts       # SQLite の接続（使うときに開く）
 │   │   │   ├── migrations.ts       # 後から足した列の追加
+│   │   │   ├── salmonImportRepository.ts # リザルトの取り込みの依頼の保存
 │   │   │   ├── salmonJobRepository.ts # セッションとバイトの記録の保存（詳細の子テーブルを含む）
 │   │   │   ├── salmonReviewQuery.ts # 振り返りの集計の SQL
 │   │   │   ├── schema.ts           # テーブルの定義
@@ -289,10 +300,6 @@
 ├── lib/
 │   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
 │   ├── localStorage.ts           # ローカルストレージのラッパー
-│   ├── streamSettings.ts         # オーバーレイの設定の保存（サーバー専用。SQLite）
-│   ├── scoreDisplay.ts           # スコア表示の保存と、リザルトの取り込みからの自動更新（サーバー専用）
-│   ├── salmonCelebration.ts      # 取り込んだバイトの本日の最高記録などの判定とお祝いの文（サーバー専用）
-│   ├── salmonImports.ts          # リザルトの取り込みの依頼の保存・記録・入力検証（サーバー専用）
 │   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
 │   ├── joinQueue.ts              # 視聴者参加の受付の列（サーバー専用。メモリだけ）
 │   ├── salmonFortune.ts          # シャケみくじの抽選・順番待ち・連投の制限・設定（サーバー専用）

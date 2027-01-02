@@ -8,4 +8,9 @@ export interface StateRef<T> {
 export interface SettingsStore<T> {
     load(): T;
     save(value: T): void;
+    /** 保存済みか */
+    isStored(): boolean;
 }
+
+/** run の中の DB への書き込みを 1 つにまとめる。例外なら全部戻す（入れ子にしてよい） */
+export type Transaction = <T>(run: () => T) => T;

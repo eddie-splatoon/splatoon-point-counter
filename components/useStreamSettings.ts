@@ -3,9 +3,9 @@
 import axios from 'axios';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
+import {StreamData} from '@/application/stream/dto';
 import {STREAM_SETTINGS_KEYS, StreamSettings, isValidStreamSetting} from '@/domain/stream/settings';
 
-import {StreamData} from '../app/api/stream-data/route';
 import {getItem, removeItem} from '../lib/localStorage';
 
 import {useSaveStatus} from './controlPanelContext';
