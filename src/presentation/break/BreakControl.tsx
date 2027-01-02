@@ -7,6 +7,8 @@ import axios from 'axios';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 import {BREAK_LONG_MS, BreakState, formatBreakElapsed, localBreakStart} from '@/domain/break/break';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 import {tokens} from '@/presentation/theme/controlPanelTheme';
 
 // 声で解除されたときにすぐ戻るよう、オーバーレイと同じ間隔で問い合わせる
@@ -56,23 +58,15 @@ export function useBreak(): BreakView {
         setNow(Date.now());
     }, []);
 
-    const fetchState = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<BreakState>('/api/break', {headers: {'Cache-Control': 'no-cache'}});
-            apply(res.data);
+            apply(await pollApi('/api/break'));
         } catch (e) {
             // 取れなければ直前の表示のまま（経過時間だけ進める）
             console.error('Failed to fetch break state:', e);
             setNow(Date.now());
         }
-    }, [apply]);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchState();
-        const interval = setInterval(fetchState, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchState]);
+    }, POLLING_INTERVAL);
 
     const send = useCallback(async (action: 'start' | 'end') => {
         setSending(true);

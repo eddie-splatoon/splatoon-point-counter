@@ -1,9 +1,9 @@
 'use client';
 
-import axios from 'axios';
-import React, {useCallback, useEffect, useRef} from 'react';
+import React, {useCallback, useRef} from 'react';
 
-import {SpeechData} from '@/application/speech/dto';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 import {useFortuneSound} from '@/presentation/fortune/useFortuneSound';
 
 const POLLING_INTERVAL = 500;
@@ -44,17 +44,9 @@ const VoiceOverlay: React.FC = () => {
         }
     }, []);
 
-    const fetchDataInternal = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<SpeechData>('/api/speech', {
-                headers: {
-                    'Cache-Control': 'no-cache',
-                    'Pragma': 'no-cache',
-                    'Expires': '0',
-                },
-            });
-            if (res.status !== 200) return;
-            const ids = res.data.items.map((item) => item.id);
+            const ids = (await pollApi('/api/speech')).items.map((item) => item.id);
             if (seen.current === null) {
                 // 開いた時点でキューにあるもの（オーバーレイの再読み込み時など）は再生しない
                 seen.current = new Set(ids);
@@ -69,13 +61,7 @@ const VoiceOverlay: React.FC = () => {
         } catch (error) {
             console.warn('Failed to fetch speech queue:', error);
         }
-    }, [playPending]);
-
-    useEffect(() => {
-        void fetchDataInternal();
-        const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchDataInternal]);
+    }, POLLING_INTERVAL);
 
     return <div className="w-screen h-screen" style={{backgroundColor: 'transparent'}} data-testid="voice-overlay"/>;
 };

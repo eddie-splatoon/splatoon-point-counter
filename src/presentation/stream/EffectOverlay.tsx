@@ -1,9 +1,10 @@
 'use client';
 
-import axios from 'axios';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useRef, useState} from 'react';
 
 import {StreamData} from '@/application/stream/dto';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 import BubbleEffect from '@/presentation/stream/effects/BubbleEffect';
 import FireworksEffect from '@/presentation/stream/effects/FireworksEffect';
 import HeartEffect from '@/presentation/stream/effects/HeartEffect';
@@ -24,24 +25,18 @@ const EffectOverlay: React.FC = () => {
     // 開いた時点の lastEvent（これは出さない）。undefined はまだ読み込んでいない
     const initialRef = useRef<LastEvent | undefined>(undefined);
 
-    useEffect(() => {
-        const fetchEvent = async () => {
-            try {
-                const res = await axios.get<StreamData>('/api/stream-data', {headers: {'Cache-Control': 'no-cache'}});
-                const latest = res.data.lastEvent;
-                if (initialRef.current === undefined) {
-                    initialRef.current = latest;
-                    return;
-                }
-                if (latest && latest.timestamp !== initialRef.current?.timestamp) setEvent(latest);
-            } catch (error) {
-                console.warn('Failed to fetch stream data:', error);
+    usePolling(async () => {
+        try {
+            const {lastEvent: latest} = await pollApi('/api/stream-data');
+            if (initialRef.current === undefined) {
+                initialRef.current = latest;
+                return;
             }
-        };
-        void fetchEvent();
-        const interval = setInterval(fetchEvent, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, []);
+            if (latest && latest.timestamp !== initialRef.current?.timestamp) setEvent(latest);
+        } catch (error) {
+            console.warn('Failed to fetch stream data:', error);
+        }
+    }, POLLING_INTERVAL);
 
     const triggerOf = (name: string) => (event?.name === name ? event.timestamp : undefined);
 

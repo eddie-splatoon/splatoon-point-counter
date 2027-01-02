@@ -7,6 +7,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 import {FortuneDrawResult} from '@/application/fortune/dto';
 import {FORTUNE_MAX_WAITING, FORTUNE_USER_INTERVAL_MS, FORTUNES, FortuneSettings} from '@/domain/fortune/fortune';
+import {getApi} from '@/presentation/api/client';
 import {useSaveStatus} from '@/presentation/controlPanel/controlPanelContext';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
@@ -23,7 +24,7 @@ const SalmonFortuneSettingsPanel: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
-            setSettings((await axios.get<FortuneSettings>('/api/salmon-fortune?view=settings')).data);
+            setSettings(await getApi('/api/salmon-fortune?view=settings'));
         } catch {
             setError('シャケみくじの設定の読み込みに失敗しました。サーバーを確認してください。');
         }

@@ -1,9 +1,11 @@
 'use client';
 
 import axios from 'axios';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { StreamData } from '@/application/stream/dto';
+import { pollApi } from '@/presentation/api/client';
+import { usePolling } from '@/presentation/api/usePolling';
 import FireworksEffect from '@/presentation/stream/effects/FireworksEffect';
 
 import BurndownChart from './BurndownChart';
@@ -15,33 +17,13 @@ const FIREWORKS_DURATION = 20000; // 20秒
 const BurndownOverlay: React.FC = () => {
     const [data, setData] = useState<StreamData | null>(null);
 
-
-    const fetchDataInternal = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<StreamData>('/api/stream-data', {
-                headers: {
-                    'Cache-Control': 'no-cache',
-                    'Pragma': 'no-cache',
-                    'Expires': '0',
-                },
-            });
-            if (res.status === 200) {
-                const json = res.data;
-                setData(json);
-            }
+            setData(await pollApi('/api/stream-data'));
         } catch (error) {
             console.warn('Failed to fetch stream data:', error);
         }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        fetchDataInternal().catch(error => {
-            console.warn("Initial data fetch error:", error);
-        });
-        const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchDataInternal]);
+    }, POLLING_INTERVAL);
 
     const remaining = data && data.burndown ? data.burndown.targetValue - data.burndown.entries.reduce((sum, entry) => sum + entry.score, 0) : 0;
     const hasReachedZero = remaining <= 0;
@@ -60,7 +42,6 @@ const BurndownOverlay: React.FC = () => {
             }
         }
     }, [hasReachedZero, data]);
-
 
     if (!data || !data.burndown) {
         return <div className="w-[250px] h-[584px] bg-black/70 flex items-center justify-center text-white">Loading Burndown...</div>;

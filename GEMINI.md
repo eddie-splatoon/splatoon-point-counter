@@ -106,7 +106,7 @@ export interface StreamData {
 
 -   `VoiceSettingsPanel.tsx`: コントロールパネルの読み上げ（VOICEVOX）の設定。話者の選択、速度・音量、テスト再生、クレジット表記の表示を扱います。
 -   `TelopBar.tsx`: コントロールパネルの上部（タブの外）に常に出すテロップのボタンと、キーボードショートカット（1〜9, 0）。どのタブを開いていても使えます。
--   `TelopPanel.tsx`: コントロールパネルの「テロップ」タブ。自由入力とプリセットの編集を扱います。プリセットを保存したら `onPresetsChange` でテロップバーに読み込み直させます。
+-   `TelopPanel.tsx`: コントロールパネルの「テロップ」タブ。自由入力（`TelopFreeInputCard.tsx`）とプリセットの編集（1 行は `TelopPresetRow.tsx`）を扱います。プリセットを保存したら `onPresetsChange` でテロップバーに読み込み直させます。
 -   `ScoreDisplay.tsx`: メインスコアとラベルをレンダリングします。スコア値が変更されたときにアニメーションを含みます。
 -   `BurndownChart.tsx`: 目標、残り値、折れ線グラフの可視化、バーンアッププログレスバーを含むバーンダウンチャートをレンダリングします。
 -   `MessageScroller.tsx` / `RandomTipScroller.tsx`: スクロールするテキストを表示するためのコンポーネント。

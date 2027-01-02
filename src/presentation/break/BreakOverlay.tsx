@@ -1,16 +1,14 @@
 'use client';
 
-import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useState} from 'react';
 
-import {StreamData} from '@/application/stream/dto';
-import {BreakState, formatBreakElapsed, localBreakStart} from '@/domain/break/break';
-
+import {formatBreakElapsed, localBreakStart} from '@/domain/break/break';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
+import {useStreamFont} from '@/presentation/api/useStreamFont';
 
 const POLLING_INTERVAL = 1000;
-const FONT_POLLING_INTERVAL = 2000;
-const NO_CACHE = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 export type BreakLayout = 'landscape' | 'portrait';
 
@@ -29,50 +27,26 @@ const BreakOverlay: React.FC<BreakOverlayProps> = ({layout}) => {
     // 休憩を始めた時刻（ブラウザの時計）。休憩中でなければ null
     const [startedAt, setStartedAt] = useState<number | null>(null);
     const [now, setNow] = useState(0);
-    const [fontFamily, setFontFamily] = useState('');
+    const fontFamily = useStreamFont();
     const sizes = FONT_SIZES[layout];
 
-    const fetchState = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<BreakState>('/api/break', {headers: NO_CACHE});
-            setStartedAt(localBreakStart(res.data));
+            setStartedAt(localBreakStart(await pollApi('/api/break')));
         } catch (error) {
             // 取れなければ直前の表示のまま
             console.warn('Failed to fetch break state:', error);
         } finally {
             setNow(Date.now());
         }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchState();
-        const interval = setInterval(fetchState, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchState]);
-
-    const fetchFont = useCallback(async () => {
-        try {
-            const res = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
-            if (res.status === 200) setFontFamily(res.data.fontFamily);
-        } catch (error) {
-            console.warn('Failed to fetch font setting:', error);
-        }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchFont();
-        const interval = setInterval(fetchFont, FONT_POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchFont]);
+    }, POLLING_INTERVAL);
 
     return (
         <div
             data-testid="break-area"
             data-layout={layout}
             className="relative w-screen h-screen overflow-hidden"
-            style={{backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}
+            style={{backgroundColor: 'transparent', fontFamily}}
         >
             <AnimatePresence>
                 {startedAt !== null && (

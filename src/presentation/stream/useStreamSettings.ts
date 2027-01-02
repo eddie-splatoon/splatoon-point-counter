@@ -5,6 +5,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {StreamData} from '@/application/stream/dto';
 import {STREAM_SETTINGS_KEYS, StreamSettings, isValidStreamSetting} from '@/domain/stream/settings';
+import {getApi} from '@/presentation/api/client';
 import {useSaveStatus} from '@/presentation/controlPanel/controlPanelContext';
 import {getItem, removeItem} from '@/presentation/shared/localStorage';
 
@@ -83,12 +84,12 @@ export function useStreamSettings(): StreamSettingsState {
 
     useEffect(() => {
         const load = async () => {
-            const res = await axios.get<StreamData>('/api/stream-data');
-            let loaded = pickSettings(res.data);
+            const data = await getApi('/api/stream-data');
+            let loaded = pickSettings(data);
             const legacy = readLegacySettings();
             if (Object.keys(legacy).length > 0) {
                 // サーバーに保存が無いときだけ、以前の localStorage の設定を移す（保存済みなら、そちらのほうが新しい）
-                if (!res.data.settingsStored) {
+                if (!data.settingsStored) {
                     const migrated = await axios.post<StreamData>('/api/stream-data', legacy);
                     loaded = pickSettings(migrated.data);
                 }

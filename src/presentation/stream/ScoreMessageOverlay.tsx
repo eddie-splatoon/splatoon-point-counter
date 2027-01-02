@@ -1,9 +1,10 @@
 'use client';
 
-import axios from 'axios';
-import React, {useState, useEffect} from 'react';
+import React, {useState} from 'react';
 
 import {StreamData} from '@/application/stream/dto';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 import BubbleEffect from '@/presentation/stream/effects/BubbleEffect';
 import HeartEffect from '@/presentation/stream/effects/HeartEffect';
 import ShootingStarEffect from '@/presentation/stream/effects/ShootingStarEffect';
@@ -37,30 +38,13 @@ const ScoreMessageOverlay: React.FC<{layout: ScoreMessageLayout}> = ({layout}) =
     const [data, setData] = useState<StreamData | null>(null);
     const {width, height} = SCORE_MESSAGE_SIZES[layout];
 
-    useEffect(() => {
-        const fetchDataInternal = async () => {
-            try {
-                const res = await axios.get<StreamData>('/api/stream-data', {
-                    headers: {
-                        'Cache-Control': 'no-cache',
-                        'Pragma': 'no-cache',
-                        'Expires': '0',
-                    },
-                });
-                if (res.status === 200) {
-                    setData(res.data);
-                }
-            } catch (error) {
-                console.warn('Failed to fetch stream data:', error);
-            }
-        };
-
-        fetchDataInternal().catch(error => {
-            console.warn("Initial data fetch error:", error);
-        });
-        const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, []);
+    usePolling(async () => {
+        try {
+            setData(await pollApi('/api/stream-data'));
+        } catch (error) {
+            console.warn('Failed to fetch stream data:', error);
+        }
+    }, POLLING_INTERVAL);
 
     if (!data) {
         return <div className="bg-black/70 flex items-center justify-center text-white" style={{width, height}}>Loading

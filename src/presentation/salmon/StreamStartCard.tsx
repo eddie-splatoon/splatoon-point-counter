@@ -7,6 +7,7 @@ import {useRouter} from 'next/navigation';
 import React, {useCallback, useEffect, useId, useState} from 'react';
 
 import {SalmonSummary} from '@/application/salmon/dto';
+import {getApi} from '@/presentation/api/client';
 import {tokens} from '@/presentation/theme/controlPanelTheme';
 
 import {sessionLabel} from './SalmonJobRow';
@@ -25,7 +26,7 @@ const StreamStartCard: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
-            setSummary((await axios.get<SalmonSummary>('/api/salmon')).data);
+            setSummary(await getApi('/api/salmon'));
         } catch {
             setError('サーモンランの記録を読み込めませんでした。サーバーを確認してください。');
         }

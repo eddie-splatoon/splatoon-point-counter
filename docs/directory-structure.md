@@ -230,6 +230,11 @@
 │   │   ├── state.ts                # メモリの状態の一覧
 │   │   └── testing.ts              # テスト用のリセット（空の DB・メモリ）
 │   └── presentation/
+│       ├── api/
+│       │   ├── client.ts           # 画面が読む API と応答の型の対応（ApiResponses）・getApi・pollApi（キャッシュさせない）
+│       │   ├── usePolledApi.ts     # いくつかの API を定期的に読み、まとめて反映する
+│       │   ├── usePolling.ts       # 表示したときと、間隔ごとに関数を呼ぶ
+│       │   └── useStreamFont.ts    # 共通設定のフォント
 │       ├── break/
 │       │   ├── BreakControl.tsx    # 休憩の状態（useBreak）とヘッダーのボタン・帯・解除忘れの注意
 │       │   └── BreakOverlay.tsx    # 休憩中オーバーレイの本体（横長 / 縦型配信用で共通）
@@ -263,9 +268,16 @@
 │       │   ├── parseId.ts          # URL のパラメーターの id の検証
 │       │   └── readJson.ts         # ルートの JSON の受け取り（415 / 400）
 │       ├── joinQueue/
+│       │   ├── JoinGuideControl.tsx # 合流のしかたを出すボタンと、部屋のパスワード
 │       │   ├── JoinGuideOverlay.tsx # 合流のしかたのオーバーレイ（画像は public/join-guide/）
+│       │   ├── JoinHistoryCard.tsx # 振り返りの画面のこれまでの受付
 │       │   ├── JoinQueueOverlay.tsx # 視聴者参加の受付のオーバーレイの本体（横長 / 縦型配信用で共通）
-│       │   └── JoinQueuePanel.tsx  # 配信中の画面の参加のカード・準備の画面の参加型の準備（配信者の評価）・振り返りの画面のこれまでの受付
+│       │   ├── JoinQueuePanel.tsx  # 配信中の画面の参加のカード
+│       │   ├── JoinStreamerRatingCard.tsx # 準備の画面の参加型の準備（配信者の評価）
+│       │   ├── panelView.fixture.ts # 手元用の受付の状態（テスト用）
+│       │   ├── RatingText.tsx      # 評価と注記の表示
+│       │   ├── RoomHazard.tsx      # 部屋の推定キケン度（1 行の要約と内訳）
+│       │   └── useJoinQueue.ts     # 受付の手元用の状態の読み込みと操作
 │       ├── launcher/
 │       │   └── Launcher.tsx        # ランチャーの本体（各ページのカードと縮小プレビュー）
 │       ├── salmon/
@@ -287,9 +299,11 @@
 │       │   ├── WeaponIcon.tsx      # ブキの画像（読み込めなければブキ名）
 │       │   └── WeaponPicker.tsx    # カテゴリごとのブキのパレット（記録・ブキ埋めのカードで使う）
 │       ├── screenStamp/
+│       │   ├── ScreenStampHistoryCard.tsx # 振り返りの画面の画面スタンプの集計
 │       │   ├── ScreenStampOverlay.tsx # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
-│       │   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
+│       │   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」
 │       ├── shared/
+│       │   ├── dateTime.ts         # 時刻・日付の表記
 │       │   ├── localStorage.ts     # ローカルストレージのラッパー
 │       │   ├── overlayPages.ts     # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
 │       │   └── useFitFontSize.ts   # 幅に収まるように文字を縮める
@@ -326,14 +340,16 @@
 │       │   └── useStreamSettings.ts # オーバーレイの設定の読み込み・その場で保存
 │       ├── telop/
 │       │   ├── TelopBar.tsx        # 配信中の画面のテロップのカード（先頭 10 個は 2 列のキー・表示中。プリセットは controlPanelContext で共有）
+│       │   ├── TelopFreeInputCard.tsx # 自由入力でテロップを出すカード
 │       │   ├── TelopOverlay.tsx    # 実況テロップのオーバーレイの本体（横長 / 縦型配信用で共通）
-│       │   ├── TelopPanel.tsx      # 設定の「テロップのプリセット」の自由入力・プリセットの 1 行編集（文の入力欄・4 つのアイコンのトグル・並べ替え）
+│       │   ├── TelopPanel.tsx      # 設定の「テロップのプリセット」（読み込み・保存・追加・並べ替え）
+│       │   ├── TelopPresetRow.tsx  # プリセットの 1 行（つまみ・番号・文の入力欄・4 つのアイコンのトグル・削除）
 │       │   └── useTelopHotkeys.ts  # テロップの数字キー（1〜9, 0）
 │       └── theme/
 │           └── controlPanelTheme.ts # コントロールパネルの MUI テーマ（色・角丸・文字・ボタンの高さ）
 ├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
 ├── docs/
-│   ├── architecture.md           # 層のルール・設計の決めごと・移行の状況
+│   ├── architecture.md           # 層のルール・設計の決めごと
 │   ├── directory-structure.md    # このファイル
 │   ├── features/                 # 機能ごとの仕様・設計の理由・注意点（CLAUDE.md の索引からたどる）
 │   └── design/control-panel/     # コントロールパネル刷新の設計書（Claude Design の成果物。README が実装の指示）

@@ -1,10 +1,11 @@
 'use client';
 
-import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
-import React, {useState, useEffect, useCallback} from 'react';
+import React, {useState} from 'react';
 
 import {CaptionData} from '@/application/stream/dto';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
 
 const POLLING_INTERVAL = 1000; // 1秒
 const CAPTION_DISPLAY_DURATION = 8000; // 字幕の表示時間 (8秒)
@@ -14,34 +15,16 @@ const CaptionOverlay: React.FC = () => {
     const [data, setData] = useState<CaptionData | null>(null);
     const [now, setNow] = useState(0);
 
-    const fetchDataInternal = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<CaptionData>('/api/caption', {
-                headers: {
-                    'Cache-Control': 'no-cache',
-                    'Pragma': 'no-cache',
-                    'Expires': '0',
-                },
-            });
-            if (res.status === 200) {
-                setData(res.data);
-            }
+            setData(await pollApi('/api/caption'));
         } catch (error) {
             console.warn('Failed to fetch caption data:', error);
         } finally {
             // 表示期限の判定に使う現在時刻をポーリングごとに更新する
             setNow(Date.now());
         }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        fetchDataInternal().catch(error => {
-            console.warn('Initial caption fetch error:', error);
-        });
-        const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchDataInternal]);
+    }, POLLING_INTERVAL);
 
     const visibleLines = (data?.lines ?? [])
         .filter(line => now - line.timestamp < CAPTION_DISPLAY_DURATION)

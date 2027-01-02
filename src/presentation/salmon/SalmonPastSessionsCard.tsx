@@ -3,10 +3,10 @@
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import ImageRoundedIcon from '@mui/icons-material/ImageRounded';
 import {Alert, Box, FormControl, InputLabel, MenuItem, Paper, Select, Typography} from '@mui/material';
-import axios from 'axios';
 import React, {useEffect, useRef, useState} from 'react';
 
 import {SalmonSessionWithTotals, SalmonSummary} from '@/application/salmon/dto';
+import {getApi} from '@/presentation/api/client';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
 import {JobRow, salmonListSx, sessionLabel} from './SalmonJobRow';
@@ -27,11 +27,11 @@ const SalmonPastSessionsCard: React.FC = () => {
 
     useEffect(() => {
         let active = true;
-        Promise.all([axios.get<SalmonSummary>('/api/salmon'), axios.get<SalmonSessionWithTotals[]>('/api/salmon/sessions')])
+        Promise.all([getApi('/api/salmon'), getApi('/api/salmon/sessions')])
             .then(([summary, list]) => {
                 if (!active) return;
-                setCurrentSessionId(summary.data.session?.id);
-                setSessions(list.data);
+                setCurrentSessionId(summary.session?.id);
+                setSessions(list);
             })
             .catch(() => active && setError('セッションの一覧を読み込めませんでした。サーバーを確認してください。'));
         return () => {
@@ -45,8 +45,8 @@ const SalmonPastSessionsCard: React.FC = () => {
         setPastSummary(null);
         if (id === '') return;
         try {
-            const res = await axios.get<SalmonSummary>(`/api/salmon?sessionId=${id}`);
-            if (latestPastSessionId.current === id) setPastSummary(res.data);
+            const summary = await getApi(`/api/salmon?sessionId=${id}`);
+            if (latestPastSessionId.current === id) setPastSummary(summary);
         } catch {
             if (latestPastSessionId.current === id) setError('セッションの読み込みに失敗しました。');
         }

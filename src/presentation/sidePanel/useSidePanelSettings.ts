@@ -4,6 +4,7 @@ import axios from 'axios';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {SidePanelSettings} from '@/domain/sidePanel/settings';
+import {getApi} from '@/presentation/api/client';
 import {useSaveStatus} from '@/presentation/controlPanel/controlPanelContext';
 
 /** 変える項目。関数なら、保存の直前に読み直した最新の設定から作る（お題の追加・削除・並べ替えなど） */
@@ -33,7 +34,7 @@ export const useSidePanelSettings = (): SidePanelSettingsState => {
 
     const load = useCallback(async () => {
         try {
-            setSettings((await axios.get<SidePanelSettings>('/api/side-panel')).data);
+            setSettings(await getApi('/api/side-panel'));
         } catch {
             setError('サイドパネルの設定の読み込みに失敗しました。サーバーを確認してください。');
         }
@@ -52,7 +53,7 @@ export const useSidePanelSettings = (): SidePanelSettingsState => {
         saving.current += 1;
         queue.current = queue.current.then(async () => {
             try {
-                const latest = (await axios.get<SidePanelSettings>('/api/side-panel')).data;
+                const latest = await getApi('/api/side-panel');
                 const next = apply(latest, change);
                 await axios.post('/api/side-panel', next);
                 report(true);

@@ -11,7 +11,8 @@ import React, {useCallback, useEffect, useState} from 'react';
 import {SalmonSummary} from '@/application/salmon/dto';
 import {SalmonImportRequest} from '@/domain/salmon/importRequest';
 import {SalmonJob, SalmonJobKind} from '@/domain/salmon/job';
-import {SalmonScheduleData, pickCurrentSchedule} from '@/domain/salmon/schedule';
+import {pickCurrentSchedule} from '@/domain/salmon/schedule';
+import {getApi} from '@/presentation/api/client';
 import {CompactRest, useInCompactLive} from '@/presentation/controlPanel/compactLayout';
 import LiveCard from '@/presentation/controlPanel/LiveCard';
 import LiveDialog from '@/presentation/controlPanel/LiveDialog';
@@ -45,7 +46,7 @@ const importStatusText = (request: SalmonImportRequest): string => {
 
 /** 最後に成功した取り込みと、途中の取り込み（画面を開き直した・幅が変わってカードを作り直したときに、進み具合を出し続けるため） */
 const loadImports = async (): Promise<{latest: SalmonImportRequest | null; active: SalmonImportRequest | null}> => {
-    const imports = (await axios.get<{imports?: SalmonImportRequest[]}>('/api/salmon/import')).data.imports ?? [];
+    const imports = (await getApi('/api/salmon/import')).imports ?? [];
     return {
         latest: imports.filter((i) => i.status === 'succeeded').sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))[0] ?? null,
         active: imports.filter(isActiveImport).sort((a, b) => b.id - a.id)[0] ?? null,
@@ -84,7 +85,7 @@ const SalmonRunPanel: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
-            setSummary((await axios.get<SalmonSummary>('/api/salmon')).data);
+            setSummary(await getApi('/api/salmon'));
         } catch {
             setError('記録の読み込みに失敗しました。サーバーを確認してください。');
         }
@@ -107,9 +108,9 @@ const SalmonRunPanel: React.FC = () => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void load();
         void refreshImports();
-        axios.get<SalmonScheduleData>('/api/salmon-schedule')
-            .then((res) => {
-                const current = pickCurrentSchedule(res.data.entries, Date.now());
+        getApi('/api/salmon-schedule')
+            .then((schedule) => {
+                const current = pickCurrentSchedule(schedule.entries, Date.now());
                 if (current) setDefaults((prev) => ({stage: prev.stage || current.stage.name, jobKind: current.kind}));
             })
             // スケジュールは入力の補助なので、取れなくても手入力で記録できる
@@ -123,8 +124,7 @@ const SalmonRunPanel: React.FC = () => {
         if (!active) return;
         const timer = setInterval(async () => {
             try {
-                const res = await axios.get<{imports?: SalmonImportRequest[]}>('/api/salmon/import');
-                const latest = res.data.imports?.find((i) => i.id === requestId);
+                const latest = (await getApi('/api/salmon/import')).imports?.find((i) => i.id === requestId);
                 if (!latest) return;
                 setRequest(latest);
                 if (latest.status === 'succeeded') {

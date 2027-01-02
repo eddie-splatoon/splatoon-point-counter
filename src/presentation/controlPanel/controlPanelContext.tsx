@@ -3,8 +3,8 @@
 import axios from 'axios';
 import React, {createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
-import {TelopData} from '@/application/telop/dto';
 import {TELOP_DISPLAY_DURATION, TelopPreset} from '@/domain/telop/telop';
+import {getApi} from '@/presentation/api/client';
 
 // コントロールパネルの画面（準備・配信中・振り返り・設定）をまたいで共有するもの。共通の外枠（ControlPanelShell）が持つ
 
@@ -56,10 +56,10 @@ export const TelopPresetsProvider: React.FC<{children: React.ReactNode}> = ({chi
 
     useEffect(() => {
         let active = true;
-        axios.get<TelopData>('/api/telop')
-            .then((res) => {
+        getApi('/api/telop')
+            .then((data) => {
                 if (!active) return;
-                setPresets(res.data.presets);
+                setPresets(data.presets);
                 setError('');
             })
             .catch(() => active && setError('テロップのプリセットを読み込めませんでした。'));

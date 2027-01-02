@@ -1,15 +1,13 @@
 'use client';
 
-import axios from 'axios';
 import {useEffect, useRef} from 'react';
 
-import {FortuneData} from '@/application/fortune/dto';
 import {FortuneDraw} from '@/domain/fortune/fortune';
+import {pollApi} from '@/presentation/api/client';
 
 const POLLING_INTERVAL = 500;
 // 始まるまでこれより長いものは、まだ渡さない（順番待ちの間に取り消されることがあるため）。問い合わせに 1〜2 回失敗しても間に合う長さにする
 export const FORTUNE_HANDOFF_MS = 1500;
-const NO_CACHE = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 /** 新しく引かれた 1 件。delayMs は演出を始めるまでの時間（サーバーの時計どうしで測る。過ぎていれば負） */
 export type FortuneDrawHandler = (draw: FortuneDraw, delayMs: number, soundVolume: number) => void;
@@ -32,7 +30,7 @@ export function useFortuneDraws(onDraw: FortuneDrawHandler, onGone?: (id: number
         let stopped = false;
         const poll = async () => {
             try {
-                const {draws, soundVolume, serverTime} = (await axios.get<FortuneData>('/api/salmon-fortune', {headers: NO_CACHE})).data;
+                const {draws, soundVolume, serverTime} = await pollApi('/api/salmon-fortune');
                 if (stopped) return;
                 seen ??= new Set(draws.filter((draw) => draw.startAt <= serverTime).map((draw) => draw.id));
                 for (const id of seen) {

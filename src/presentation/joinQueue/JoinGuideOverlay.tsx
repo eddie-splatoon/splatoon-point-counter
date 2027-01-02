@@ -1,17 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- 配信者が public/join-guide/ に置く画面キャプチャを、next/image の最適化を通さずそのまま表示する */
 'use client';
 
-import axios from 'axios';
 import {motion} from 'motion/react';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useState} from 'react';
 
-import {JoinQueuePublicView} from '@/application/joinQueue/dto';
-import {StreamData} from '@/application/stream/dto';
 import {JOIN_CHANNEL_NAME, JOIN_HOST_NAME} from '@/domain/joinQueue/guide';
-
+import {usePolledApi} from '@/presentation/api/usePolledApi';
 
 const POLLING_INTERVAL = 1000;
-const NO_CACHE_HEADERS = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 
 // 画面キャプチャ（ほかのプレイヤーの名前は塗りつぶしてある。差し替えるときも塗りつぶしてから置く）
 const JOIN_GUIDE_IMAGES = ['/join-guide/step1.png', '/join-guide/step2.png', '/join-guide/step3.png'] as const;
@@ -93,28 +89,12 @@ const Highlight: React.FC<{children: React.ReactNode}> = ({children}) => (
  * コントロールパネルの配信中の画面の参加のカードの「合流のしかたを出す」で、JOIN_GUIDE_DURATION_MS の間だけ出す（/api/join-queue の guide）
  */
 export default function JoinGuideOverlay() {
-    const [guide, setGuide] = useState<JoinQueuePublicView['guide']>(null);
-    const [fontFamily, setFontFamily] = useState('');
-
-    const fetchData = useCallback(async () => {
-        // 取れなかったときは直前の表示のまま（フォントが取れなくても説明は出す）
-        const [queueRes, streamRes] = await Promise.allSettled([
-            axios.get<JoinQueuePublicView>('/api/join-queue', {headers: NO_CACHE_HEADERS}),
-            axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE_HEADERS}),
-        ]);
-        if (queueRes.status === 'fulfilled') setGuide(queueRes.value.data.guide ?? null);
-        if (streamRes.status === 'fulfilled') setFontFamily(streamRes.value.data.fontFamily);
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchData();
-        const interval = setInterval(fetchData, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchData]);
+    // 取れなかったときは直前の表示のまま（フォントが取れなくても説明は出す）
+    const {data} = usePolledApi(['/api/join-queue', '/api/stream-data'], POLLING_INTERVAL);
+    const guide = data['/api/join-queue']?.guide;
 
     return (
-        <div style={{width: 1080, height: 1920, backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}>
+        <div style={{width: 1080, height: 1920, backgroundColor: 'transparent', fontFamily: data['/api/stream-data']?.fontFamily || 'sans-serif'}}>
             {guide && (
                 <motion.section
                     aria-label="合流のしかた"

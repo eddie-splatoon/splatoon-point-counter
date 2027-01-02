@@ -1,16 +1,14 @@
 'use client';
 
 import {Alert, Box, Button} from '@mui/material';
-import axios from 'axios';
 import {toBlob} from 'html-to-image';
 import React, {useEffect, useRef, useState} from 'react';
 
 import {SalmonSessionReview} from '@/application/salmon/dto';
-import {StreamData} from '@/application/stream/dto';
+import {getApi} from '@/presentation/api/client';
 
 import SalmonReview, {REVIEW_SIZES, SalmonReviewLayout} from './SalmonReview';
 import {downloadBlob} from './weaponCardImage';
-
 
 // オーバーレイの暗幕は半透明なので、画像では不透明な背景を敷く
 const IMAGE_BACKGROUND = '#101010';
@@ -52,9 +50,9 @@ const SalmonReviewDownload: React.FC<{sessionId?: number}> = ({sessionId}) => {
         setError('');
         try {
             const [review, fontFamily] = await Promise.all([
-                axios.get<SalmonSessionReview>('/api/salmon/review', {params: sessionId ? {sessionId} : {}}).then((res) => res.data),
+                getApi('/api/salmon/review', {params: sessionId ? {sessionId} : {}}),
                 // オーバーレイと同じく共通設定のフォントで描く（取れなければ代わりのフォント）
-                axios.get<StreamData>('/api/stream-data').then((res) => res.data.fontFamily, () => ''),
+                getApi('/api/stream-data').then((stream) => stream.fontFamily, () => ''),
             ]);
             setCapture({review, layout, fontFamily});
         } catch {

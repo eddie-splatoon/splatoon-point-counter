@@ -1,19 +1,17 @@
 'use client';
 
-import axios from 'axios';
 import {AnimatePresence, motion} from 'motion/react';
-import React, {useState, useEffect, useCallback, useRef} from 'react';
+import React, {useState, useRef} from 'react';
 
-import {StreamData} from '@/application/stream/dto';
-import {TelopData} from '@/application/telop/dto';
 import {Telop, telopDisplayDuration} from '@/domain/telop/telop';
+import {pollApi} from '@/presentation/api/client';
+import {usePolling} from '@/presentation/api/usePolling';
+import {useStreamFont} from '@/presentation/api/useStreamFont';
 import FireworksEffect from '@/presentation/stream/effects/FireworksEffect';
 import SparkleEffect from '@/presentation/stream/effects/SparkleEffect';
 
 // ワンボタンで出すものなので、字幕（1秒）より短い間隔で問い合わせる
 const POLLING_INTERVAL = 500;
-// 共通設定のフォントは頻繁に変わらないので、ほかのオーバーレイと同じくらいの間隔で問い合わせる
-const FONT_POLLING_INTERVAL = 2000;
 // 共通設定のフォントに追従しないテロップ（そのフォントで文字化けするもの）に使うフォント
 const FALLBACK_FONT = 'sans-serif';
 
@@ -51,67 +49,29 @@ const TelopOverlay: React.FC<TelopOverlayProps> = ({layout}) => {
     // 表示中のテロップと、ブラウザの時計で消す時刻
     const [shown, setShown] = useState<{telop: Telop; hideAt: number} | null>(null);
     const [now, setNow] = useState(0);
-    const [fontFamily, setFontFamily] = useState('');
+    const fontFamily = useStreamFont();
     // 花火とキラキラを出している演出付きのテロップ（フォローのお礼・記録のお祝い。出した時刻）。
     // 花火は 20 秒の演出なので、テロップ（8 秒）が消えても、別のテロップに置き換わっても続ける
     const [celebration, setCelebration] = useState<number | null>(null);
     // 最後に見た演出付きのテロップ（出した時刻）。undefined はまだ一度も取得していない（開いた時点で出ていたものは演出しない）
     const lastEffectIdRef = useRef<number | null | undefined>(undefined);
 
-    const fetchDataInternal = useCallback(async () => {
+    usePolling(async () => {
         try {
-            const res = await axios.get<TelopData>('/api/telop', {
-                headers: {
-                    'Cache-Control': 'no-cache',
-                    'Pragma': 'no-cache',
-                    'Expires': '0',
-                },
-            });
-            if (res.status === 200) {
-                const {current, serverTime} = res.data;
-                // 経過時間はサーバーの時計どうしで測り、残り時間をブラウザの時計に置き換える（OBS とサーバーの時計がずれていてもよいように）
-                setShown(current ? {telop: current, hideAt: Date.now() + telopDisplayDuration(current) - (serverTime - current.timestamp)} : null);
-                // ID はサーバーの再起動で振り直されるので、出した時刻で見分ける
-                const effectId = current?.effect ? current.timestamp : null;
-                if (lastEffectIdRef.current !== undefined && effectId !== null && effectId !== lastEffectIdRef.current) setCelebration(effectId);
-                if (lastEffectIdRef.current === undefined || effectId !== null) lastEffectIdRef.current = effectId;
-            }
+            const {current, serverTime} = await pollApi('/api/telop');
+            // 経過時間はサーバーの時計どうしで測り、残り時間をブラウザの時計に置き換える（OBS とサーバーの時計がずれていてもよいように）
+            setShown(current ? {telop: current, hideAt: Date.now() + telopDisplayDuration(current) - (serverTime - current.timestamp)} : null);
+            // ID はサーバーの再起動で振り直されるので、出した時刻で見分ける
+            const effectId = current?.effect ? current.timestamp : null;
+            if (lastEffectIdRef.current !== undefined && effectId !== null && effectId !== lastEffectIdRef.current) setCelebration(effectId);
+            if (lastEffectIdRef.current === undefined || effectId !== null) lastEffectIdRef.current = effectId;
         } catch (error) {
             console.warn('Failed to fetch telop data:', error);
         } finally {
             // 表示期限の判定に使う現在時刻をポーリングごとに更新する
             setNow(Date.now());
         }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        fetchDataInternal().catch(error => {
-            console.warn('Initial telop fetch error:', error);
-        });
-        const interval = setInterval(fetchDataInternal, POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchDataInternal]);
-
-    const fetchFont = useCallback(async () => {
-        try {
-            const res = await axios.get<StreamData>('/api/stream-data', {
-                headers: {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'},
-            });
-            if (res.status === 200) setFontFamily(res.data.fontFamily);
-        } catch (error) {
-            // 取れなければ直前のフォントのまま（初回なら既定のフォント）で表示を続ける
-            console.warn('Failed to fetch font setting:', error);
-        }
-    }, []);
-
-    useEffect(() => {
-        // マウント時に取得してからポーリングする（テロップの取得と同じパターン）
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchFont();
-        const interval = setInterval(fetchFont, FONT_POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchFont]);
+    }, POLLING_INTERVAL);
 
     // 出してから表示時間内のものだけ表示する（オーバーレイを開き直したときに、古いテロップは出さない）
     const telop = shown && now < shown.hideAt ? shown.telop : null;
@@ -141,7 +101,7 @@ const TelopOverlay: React.FC<TelopOverlayProps> = ({layout}) => {
                         className="relative z-10 px-10 py-3 rounded-2xl shadow-2xl border-4 border-white text-white font-black text-center"
                         style={{
                             background: background ?? INK_COLORS[telop.id % INK_COLORS.length],
-                            fontFamily: telop.followFont ? fontFamily || FALLBACK_FONT : FALLBACK_FONT,
+                            fontFamily: telop.followFont ? fontFamily : FALLBACK_FONT,
                             fontSize: isFancy ? layoutStyle.effectFontSize : layoutStyle.fontSize,
                             maxWidth: layoutStyle.maxWidth,
                             lineHeight: 1.25,

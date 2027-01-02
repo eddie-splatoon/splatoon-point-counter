@@ -3,7 +3,6 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
 import EmojiEmotionsRoundedIcon from '@mui/icons-material/EmojiEmotionsRounded';
-import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
 import {
     Alert,
     Box,
@@ -12,11 +11,6 @@ import {
     IconButton,
     Paper,
     Switch,
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableRow,
     TextField,
     Typography,
 } from '@mui/material';
@@ -31,11 +25,10 @@ import {
     SCREEN_STAMP_MAX_STAMPS,
     SCREEN_STAMP_MAX_WORDS,
     SCREEN_STAMP_SAME_INTERVAL_MS,
-    SCREEN_STAMP_STATS_DAYS,
     ScreenStampSettings,
-    ScreenStampWindowStats,
     splitStampWords,
 } from '@/domain/screenStamp/screenStamp';
+import {getApi} from '@/presentation/api/client';
 import {useSaveStatus} from '@/presentation/controlPanel/controlPanelContext';
 import SectionTitle from '@/presentation/controlPanel/SectionTitle';
 
@@ -85,7 +78,7 @@ const ScreenStampSettingsPanel: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
-            const settings = (await axios.get<ScreenStampSettings>('/api/screen-stamp?view=settings')).data;
+            const settings = await getApi('/api/screen-stamp?view=settings');
             savedRef.current = JSON.stringify(settings);
             setDraft(toDraft(settings));
         } catch {
@@ -211,56 +204,6 @@ const ScreenStampSettingsPanel: React.FC = () => {
             <Button startIcon={<AddRoundedIcon/>} onClick={addStamp} disabled={draft.stamps.length >= SCREEN_STAMP_MAX_STAMPS}>
                 スタンプを追加
             </Button>
-        </Paper>
-    );
-};
-
-const formatDateTime = (at: number) => new Date(at).toLocaleString('ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
-const formatTime = (at: number) => new Date(at).toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit'});
-
-/** 振り返りの画面の「画面スタンプ」。配信ごとに、スタンプごとの表示回数と出した人の数（名前は残していない） */
-export const ScreenStampHistoryCard: React.FC = () => {
-    const [windows, setWindows] = useState<ScreenStampWindowStats[] | null>(null);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        axios.get<{windows: ScreenStampWindowStats[]}>('/api/screen-stamp?view=stats').then(
-            (res) => setWindows(res.data.windows),
-            () => setError('画面スタンプの集計を読み込めませんでした。'),
-        );
-    }, []);
-
-    return (
-        <Paper sx={{mb: 4, p: 4}}>
-            <SectionTitle icon={QueryStatsRoundedIcon}>画面スタンプ（{SCREEN_STAMP_STATS_DAYS} 日）</SectionTitle>
-            {error && <Alert severity="error" sx={{mb: 2}}>{error}</Alert>}
-            <Typography variant="body2" sx={{mb: 1, color: 'text.secondary'}}>
-                配信ごとに、出した回数と出した人の数だけを残します（誰が出したかは残しません）。配信の終了で区切ります。
-            </Typography>
-            {windows && (windows.length === 0 ? (
-                <Typography variant="body2" sx={{color: 'text.secondary'}}>まだありません。</Typography>
-            ) : (
-                <Table size="small" aria-label="画面スタンプの集計">
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>配信</TableCell>
-                            <TableCell>スタンプ</TableCell>
-                            <TableCell align="right">回数</TableCell>
-                            <TableCell align="right">人数</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {windows.flatMap((w) => [...w.stamps].sort((a, b) => b.shown - a.shown).map((s, i) => (
-                            <TableRow key={`${w.startedAt}-${s.id}`}>
-                                <TableCell>{i === 0 && `${formatDateTime(w.startedAt)}〜${w.endedAt === null ? '配信中' : formatTime(w.endedAt)}`}</TableCell>
-                                <TableCell>{s.label}</TableCell>
-                                <TableCell align="right">{s.shown}</TableCell>
-                                <TableCell align="right">{s.users}</TableCell>
-                            </TableRow>
-                        )))}
-                    </TableBody>
-                </Table>
-            ))}
         </Paper>
     );
 };

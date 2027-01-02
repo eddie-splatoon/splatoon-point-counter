@@ -1,17 +1,14 @@
 'use client';
 
-import axios from 'axios';
 import {motion} from 'motion/react';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
-import {StreamData} from '@/application/stream/dto';
 import {findFortune, FORTUNE_DISPLAY_MS, FORTUNE_SHAKE_MS, FortuneDraw, FortuneId} from '@/domain/fortune/fortune';
+import {useStreamFont} from '@/presentation/api/useStreamFont';
 import SparkleEffect from '@/presentation/stream/effects/SparkleEffect';
 
 import {FortuneDrawHandler, useFortuneDraws} from './useFortuneDraws';
 
-const FONT_POLLING_INTERVAL = 2000;
-const NO_CACHE = {'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Expires': '0'};
 // 出す・消すアニメーションの時間。次の 1 件が始まる前に消え終わるよう、この分だけ早く消し始める
 const EXIT_MS = 400;
 
@@ -190,7 +187,7 @@ const FortuneStage: React.FC<{draw: FortuneDraw; layout: SalmonFortuneLayout}> =
 const SalmonFortuneOverlay: React.FC<{layout: SalmonFortuneLayout}> = ({layout}) => {
     const {width, height} = LAYOUTS[layout];
     const [current, setCurrent] = useState<FortuneDraw | null>(null);
-    const [fontFamily, setFontFamily] = useState('');
+    const fontFamily = useStreamFont();
     // 始める・消すタイマー（1 件ごと）
     const timersRef = useRef(new Map<number, ReturnType<typeof setTimeout>[]>());
 
@@ -215,28 +212,12 @@ const SalmonFortuneOverlay: React.FC<{layout: SalmonFortuneLayout}> = ({layout})
     }, [hide]);
     useFortuneDraws(handleDraw, hide);
 
-    const fetchFont = useCallback(async () => {
-        try {
-            const res = await axios.get<StreamData>('/api/stream-data', {headers: NO_CACHE});
-            setFontFamily(res.data.fontFamily);
-        } catch (error) {
-            console.warn('Failed to fetch font setting:', error);
-        }
-    }, []);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void fetchFont();
-        const interval = setInterval(fetchFont, FONT_POLLING_INTERVAL);
-        return () => clearInterval(interval);
-    }, [fetchFont]);
-
     return (
         <div
             data-testid="salmon-fortune-area"
             data-layout={layout}
             className="relative overflow-hidden"
-            style={{width, height, backgroundColor: 'transparent', fontFamily: fontFamily || 'sans-serif'}}
+            style={{width, height, backgroundColor: 'transparent', fontFamily}}
         >
             {current && <FortuneStage key={current.id} draw={current} layout={layout}/>}
         </div>
