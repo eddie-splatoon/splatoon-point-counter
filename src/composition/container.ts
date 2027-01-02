@@ -3,17 +3,23 @@
 import {createBreakService} from '@/application/break/breakService';
 import {createClipService} from '@/application/clip/clipService';
 import {createFollowersService} from '@/application/followers/followersService';
+import {createFortuneService} from '@/application/fortune/fortuneService';
+import {createJoinQueueService} from '@/application/joinQueue/joinQueueService';
 import {createSalmonCelebrationService} from '@/application/salmon/celebrationService';
 import {createSalmonImportService} from '@/application/salmon/importService';
 import {createSalmonRecordService} from '@/application/salmon/recordService';
 import {createSalmonReviewService} from '@/application/salmon/reviewService';
 import {createWeaponCardService} from '@/application/salmon/weaponCardService';
+import {createScreenStampService} from '@/application/screenStamp/screenStampService';
 import {createSpeechService} from '@/application/speech/speechService';
 import {createCaptionService} from '@/application/stream/captionService';
 import {createScoreDisplayService} from '@/application/stream/scoreDisplayService';
 import {createStreamService} from '@/application/stream/streamService';
 import {createTelopService} from '@/application/telop/telopService';
+import {parseStoredFortuneSettings} from '@/domain/fortune/fortune';
+import {parseStoredJoinStats} from '@/domain/joinQueue/queue';
 import {parseStoredWeaponCard} from '@/domain/salmon/weaponCard';
+import {parseStoredScreenStampSettings, parseStoredScreenStampStats} from '@/domain/screenStamp/screenStamp';
 import {parseStoredSidePanelSettings} from '@/domain/sidePanel/settings';
 import {parseStoredVoiceSettings} from '@/domain/speech/voice';
 import {parseStoredScoreDisplay} from '@/domain/stream/scoreDisplay';
@@ -92,4 +98,25 @@ export const salmonImportService = createSalmonImportService({
     scoreDisplay: scoreDisplayService,
     celebration: salmonCelebrationService,
     transaction: inTransaction,
+});
+
+export const joinQueueService = createJoinQueueService({
+    state: memory.joinQueue,
+    stats: appStateStore(APP_STATE_KEYS.joinQueueStats, parseStoredJoinStats),
+    jobs: salmonJobRepository,
+    schedule: salmonSchedule,
+    telop: telopService,
+});
+
+export const fortuneService = createFortuneService({
+    store: memory.salmonFortune,
+    settings: appStateStore(APP_STATE_KEYS.salmonFortune, parseStoredFortuneSettings),
+    speech: speechService,
+    schedule: salmonSchedule,
+});
+
+export const screenStampService = createScreenStampService({
+    store: memory.screenStamp,
+    settings: appStateStore(APP_STATE_KEYS.screenStamp, parseStoredScreenStampSettings),
+    stats: appStateStore(APP_STATE_KEYS.screenStampStats, parseStoredScreenStampStats),
 });

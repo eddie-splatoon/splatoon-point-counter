@@ -16,7 +16,7 @@
   - 設定のフォロワースタンプの名前（`emotes`。例: `eddiesp2Nice`）がメッセージにあれば出す。絵を描き直すと ID も名前も変わるので、ID ではなく設定の名前で照合する
   - 無ければ、メッセージ全体が辞書の言葉（`label` と `words`）と完全に一致したときだけ出す（「ナイスじゃない」は出さない）
   - 正規化（`normalizeStampText`）: 参加受付と同じ `normalizeJoinText` のあと、先頭の「!」を 1 つと、末尾の「!」「ー」「ぅ」「〜」「~」と空白を除く
-- 間隔（`lib/screenStamp.ts` の `receiveChat`）: 同じスタンプは `SCREEN_STAMP_SAME_INTERVAL_MS`（10 秒）、どのスタンプも `SCREEN_STAMP_GLOBAL_INTERVAL_MS`（3 秒）に 1 回まで。制限中のものは捨てる（ためない）。いま出ているスタンプは `globalThis` のメモリに持つ
+- 間隔（`src/application/screenStamp/screenStampService.ts` の `receiveChat`）: 同じスタンプは `SCREEN_STAMP_SAME_INTERVAL_MS`（10 秒）、どのスタンプも `SCREEN_STAMP_GLOBAL_INTERVAL_MS`（3 秒）に 1 回まで。制限中のものは捨てる（ためない）。いま出ているスタンプは `globalThis` のメモリに持つ
 - 設定 `{enabled, stamps: [{id, label, words, emotes, imageUrl}]}` は `app_state`（キー `screenStamp`）に置き、`PUT {settings}` で保存する
   - `imageUrl` は https か public/ のパス（`/` から始まる）。空なら文字で描く
   - `emotes`・`imageUrl` は後から足した項目なので、無ければ空として扱う

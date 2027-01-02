@@ -2,10 +2,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { resetForTest } from '@/composition/testing';
 import { DEFAULT_SCREEN_STAMP_SETTINGS } from '@/domain/screenStamp/screenStamp';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { __TEST_ONLY_resetScreenStamp } from '../../../lib/screenStamp';
 
 import { GET, POST, PUT } from './route';
 
@@ -15,8 +13,7 @@ const request = (method: 'POST' | 'PUT', body: unknown, contentType = 'applicati
 const get = async (query = '') => (await GET(new NextRequest(`${URL_BASE}${query}`))).json();
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-  __TEST_ONLY_resetScreenStamp();
+  resetForTest();
 });
 
 describe('Screen stamp API', () => {

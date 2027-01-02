@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 
+import {fortuneService} from '@/composition/container';
 import {
     FORTUNE_MESSAGE_ID_MAX_LENGTH,
     FORTUNE_USER_ID_MAX_LENGTH,
@@ -9,20 +10,10 @@ import {
 } from '@/domain/fortune/fortune';
 import {readJson} from '@/presentation/http/readJson';
 
-import {
-    drawFortune,
-    drawTestFortune,
-    getFortuneData,
-    loadFortuneSettings,
-    removeFortuneByMessage,
-    removeFortuneByUser,
-    saveFortuneSettings,
-} from '../../../lib/salmonFortune';
-
 /** いま出ているシャケみくじと順番待ち（オーバーレイと音声専用オーバーレイが 0.5 秒ごとに問い合わせる）。`?view=settings` は設定 */
 export async function GET(request: Request) {
     const view = new URL(request.url).searchParams.get('view');
-    return NextResponse.json(view === 'settings' ? loadFortuneSettings() : getFortuneData());
+    return NextResponse.json(view === 'settings' ? fortuneService.getSettings() : fortuneService.getData());
 }
 
 const isText = (value: unknown, maxLength: number): value is string => typeof value === 'string' && value !== '' && value.length <= maxLength;
@@ -39,20 +30,20 @@ export async function POST(request: Request) {
     const {action, userId, userName, messageId, fortune = null} = (json.body ?? {}) as Record<string, unknown>;
     if (action === 'test') {
         if (fortune !== null && !isFortuneId(fortune)) return NextResponse.json({message: 'Unknown fortune.'}, {status: 400});
-        return NextResponse.json(drawTestFortune(fortune));
+        return NextResponse.json(fortuneService.drawTest(fortune));
     }
     if (action === 'removeMessage') {
         if (!isText(messageId, FORTUNE_MESSAGE_ID_MAX_LENGTH)) return NextResponse.json({message: 'messageId is required.'}, {status: 400});
-        return NextResponse.json({removed: removeFortuneByMessage(messageId)});
+        return NextResponse.json({removed: fortuneService.removeByMessage(messageId)});
     }
     if (action !== 'draw' && action !== 'removeUser') {
         return NextResponse.json({message: "action must be 'draw', 'removeUser', 'removeMessage' or 'test'."}, {status: 400});
     }
     if (!isText(userId, FORTUNE_USER_ID_MAX_LENGTH)) return NextResponse.json({message: 'userId is required.'}, {status: 400});
-    if (action === 'removeUser') return NextResponse.json({removed: removeFortuneByUser(userId)});
+    if (action === 'removeUser') return NextResponse.json({removed: fortuneService.removeByUser(userId)});
     if (!isText(userName, FORTUNE_USER_NAME_MAX_LENGTH)) return NextResponse.json({message: 'userName is required.'}, {status: 400});
     if (messageId !== undefined && !isText(messageId, FORTUNE_MESSAGE_ID_MAX_LENGTH)) return NextResponse.json({message: 'Invalid messageId.'}, {status: 400});
-    return NextResponse.json(drawFortune({userId, userName, messageId}));
+    return NextResponse.json(fortuneService.draw({userId, userName, messageId}));
 }
 
 /** 設定の保存（コントロールパネルの設定の「シャケみくじ」） */
@@ -61,6 +52,6 @@ export async function PUT(request: Request) {
     if (json instanceof NextResponse) return json;
     const settings = parseFortuneSettings((json.body as Record<string, unknown> | null)?.settings);
     if (!settings) return NextResponse.json({message: 'Invalid settings.'}, {status: 400});
-    saveFortuneSettings(settings);
+    fortuneService.saveSettings(settings);
     return NextResponse.json(settings);
 }

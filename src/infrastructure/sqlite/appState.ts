@@ -4,7 +4,11 @@ import {getDb} from './connection';
 
 /** app_state のキー。保存済みのデータがあるので変えない */
 export const APP_STATE_KEYS = {
+    joinQueueStats: 'joinQueueStats',
+    salmonFortune: 'salmonFortune',
     scoreDisplay: 'scoreDisplay',
+    screenStamp: 'screenStamp',
+    screenStampStats: 'screenStampStats',
     sidePanel: 'sidePanel',
     streamSettings: 'streamSettings',
     telop: 'telop',

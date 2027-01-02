@@ -32,7 +32,7 @@ app/                        Next.js のルートだけ。page は presentation �
 | `app/api` | 検証 → ユースケースの呼び出し → ステータスコード | composition, domain, application, `presentation/http` |
 | `app/**/page.tsx`・`layout.tsx` | 部品を置くだけ | presentation, domain |
 
-この表は ESLint（`eslint.config.mjs` の `LAYER_ZONES`。`import/no-restricted-paths` と `no-restricted-imports`）で守り、外れた import はエラーになる。テストは実物を組み立てて確かめるので対象外。domain と application では、`node:*`・Next.js・React・axios も使えない。移している途中の `lib/`・`components/` は、内側の 3 層から import できない。`app/` のルールは、すべてのルートを移し終えてから足す。
+この表は ESLint（`eslint.config.mjs` の `LAYER_ZONES`。`import/no-restricted-paths` と `no-restricted-imports`）で守り、外れた import はエラーになる。テストは実物を組み立てて確かめるので対象外。domain と application では、`node:*`・Next.js・React・axios も使えない。移している途中の `lib/`・`components/` は、内側の 3 層から import できない。`app/api` のルートは、infrastructure・`lib/`・`components/` と、`presentation/http` 以外の presentation を import できない。`page.tsx`・`layout.tsx` のルールは、画面を移してから足す。
 
 `src/` のファイルは `@/`（= `src/`。`tsconfig.json` の `paths`）で import する。同じディレクトリのファイルだけ `./` で書く。
 
@@ -61,6 +61,6 @@ app/                        Next.js のルートだけ。page は presentation �
 | 4 | テロップ・読み上げ・休憩・字幕・クリップ・フォロワー | 済 |
 | 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | 済 |
 | 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | 済 |
-| 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | — |
+| 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | 済 |
 | 8 | `components/` を `presentation/<機能>/` へ移す | — |
 | 9 | API の呼び出しとポーリングの共通化、大きい部品の分割 | — |

@@ -11,7 +11,7 @@
 - `GET /api/salmon`（`?sessionId=` で過去分）、`POST /api/salmon`（記録）、`PATCH /api/salmon {id, ...記録}`（修正。取り込んだバイトの日時・詳細は残し、詳細があれば自分の行の金イクラ・オオモノ・被救助数も合わせる）、`DELETE /api/salmon?id=`（取り消し）、`GET/POST /api/salmon/sessions`（一覧・開始）。POST は `Content-Type: application/json` 必須
 - 流れは `recordService`（セッションの自動作成・合計）、SQL は `salmonJobRepository`、入力の検証は `src/domain/salmon/job.ts` の `parseJob`（取り込んだバイトの詳細は `jobDetails.ts` の `parseJobDetails`）。ほかの機能からは `src/composition/container.ts` の `salmonRecordService` を使う。画面からは型と定数（`domain/salmon`・`application/salmon/dto.ts`）だけを import する
 - コントロールパネルの配信中の画面のサーモンランのカード（`components/SalmonRunPanel.tsx`）は API に直接保存する。手入力・修正は `components/SalmonJobDialog.tsx` のダイアログ。新しいセッションの開始は準備の画面の「配信を始める」（`components/StreamStartCard.tsx`。始めたら配信中の画面に移る）、過去のセッションは振り返りの画面（`components/SalmonPastSessionsCard.tsx`）
-- テストは `vite.config.mts` の `OVERLAY_DB_PATH=:memory:` で実データに触れない。各テストの前に `src/composition/testing.ts` の `resetForTest()` で空の DB に差し替える（まだ移していないテストは `__TEST_ONLY_setDb(openDb(':memory:'))`）
+- テストは `vite.config.mts` の `OVERLAY_DB_PATH=:memory:` で実データに触れない。各テストの前に `src/composition/testing.ts` の `resetForTest()` で空の DB に差し替える
 
 ## `/app/api/salmon-schedule/route.ts` と `src/domain/salmon/schedule.ts`
 

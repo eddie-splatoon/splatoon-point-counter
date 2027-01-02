@@ -1,6 +1,9 @@
 import {BreakStore, createBreakStore} from '@/application/break/breakService';
 import {TikTokData, TwitchData} from '@/application/followers/dto';
 import {createTikTokData, createTwitchData} from '@/application/followers/followersService';
+import {FortuneStore, createFortuneStore} from '@/application/fortune/fortuneService';
+import {JoinQueueState, createJoinQueueState} from '@/application/joinQueue/joinQueueService';
+import {ScreenStampStore, createScreenStampStore} from '@/application/screenStamp/screenStampService';
 import {SpeechQueue, createSpeechQueue} from '@/application/speech/speechService';
 import {createCaptionData} from '@/application/stream/captionService';
 import {CaptionData} from '@/application/stream/dto';
@@ -13,7 +16,10 @@ import {ScheduleCache, createScheduleCache} from '@/infrastructure/splaSchedule/
 export const memory = {
     breakStore: globalState<BreakStore>('__breakState', createBreakStore),
     captions: globalState<CaptionData>('__captionData', createCaptionData),
+    joinQueue: globalState<JoinQueueState>('__joinQueueState', createJoinQueueState),
+    salmonFortune: globalState<FortuneStore>('__salmonFortune', createFortuneStore),
     salmonSchedule: globalState<ScheduleCache>('__salmonSchedule', createScheduleCache),
+    screenStamp: globalState<ScreenStampStore>('__screenStamp', createScreenStampStore),
     speechQueue: globalState<SpeechQueue>('__speechQueue', createSpeechQueue),
     stream: globalState<StreamState>('__streamState', createStreamState),
     telop: globalState<TelopState>('__telopState', createTelopState),

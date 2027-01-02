@@ -1,5 +1,7 @@
 // 部屋の推定キケン度
-import {JoinRating, LEGEND_MAX_POINTS, LEGEND_TIER} from './rating';
+import {parsePlayedAt} from '@/domain/salmon/playedAt';
+
+import {JOIN_TIER_NAMES, JoinRating, LEGEND_MAX_POINTS, LEGEND_TIER} from './rating';
 
 // 部屋の人数（配信者 + 参加者 3 人）
 export const ROOM_SIZE = 4;
@@ -95,8 +97,33 @@ export interface JoinQueuePublicHazard {
     wild: number;
 }
 
-/** 配信者の評価。record は取り込んだ最新の記録から、manual は手元で入力したもの */
-export interface StreamerRating extends RatedPerson {
+/** 評価がわかっている人 */
+export interface KnownRating extends RatedPerson {
     rating: JoinRating;
+}
+
+/** 配信者の評価。record は取り込んだ最新の記録から、manual は手元で入力したもの */
+export interface StreamerRating extends KnownRating {
     source: 'record' | 'manual';
+}
+
+/** 取り込んだバイトの評価（称号の名前・評価値・イカリング3の日時） */
+export interface RecordedGrade {
+    gradeName: string;
+    gradePoint: number | null;
+    playedAt: string | null;
+}
+
+/** 取り込んだバイトの評価を読む。知らない称号なら null */
+export function ratingOfGrade({gradeName, gradePoint, playedAt}: RecordedGrade): KnownRating | null {
+    const tier = (JOIN_TIER_NAMES as readonly string[]).indexOf(gradeName);
+    if (tier < 0) return null;
+    return {rating: {tier, points: gradePoint, note: null}, ratedAt: playedAt === null ? null : parsePlayedAt(playedAt)};
+}
+
+/** 配信者の評価に使うもの。手で入れたものを優先し、そのあとに新しいバイトを取り込んだら記録のほうを使う */
+export function pickStreamerRating(manual: {rating: JoinRating; ratedAt: number} | null, recorded: KnownRating | null): StreamerRating | null {
+    const recordIsNewer = recorded !== null && recorded.ratedAt !== null && manual !== null && recorded.ratedAt > manual.ratedAt;
+    if (manual && !recordIsNewer) return {...manual, source: 'manual'};
+    return recorded ? {...recorded, source: 'record'} : null;
 }

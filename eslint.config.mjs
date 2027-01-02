@@ -17,6 +17,9 @@ const LAYER_ZONES = [
     {target: "./src/presentation", from: ["./src/infrastructure", "./src/composition", "./app"]},
     // 画面は、application のうち API の応答の型（dto.ts）だけを使える
     {target: "./src/presentation", from: "./src/application/**/!(dto).ts"},
+    // ルートは、組み立て済みのユースケース（container.ts）を呼ぶ
+    {target: "./app/api", from: ["./src/infrastructure", ...LEGACY]},
+    {target: "./app/api", from: "./src/presentation/!(http)/**"},
 ];
 const LAYER_MESSAGE = "依存は内側の層にだけ向ける（docs/architecture.md）";
 
@@ -75,7 +78,7 @@ const eslintConfig = defineConfig([
 
     // 5. 層のルール。テストは、実物を組み立てて確かめるので対象外
     {
-        files: ["src/**/*.{ts,tsx}"],
+        files: ["src/**/*.{ts,tsx}", "app/api/**/*.ts"],
         ignores: ["**/*.test.{ts,tsx}"],
         rules: {
             "import/no-restricted-paths": [

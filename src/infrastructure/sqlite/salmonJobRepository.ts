@@ -198,4 +198,11 @@ export const salmonJobRepository: SalmonJobRepository = {
             .all(kind) as {played_at: string; team_golden_eggs: number; cleared: number}[];
         return rows.map((row) => ({playedAt: row.played_at, teamGoldenEggs: row.team_golden_eggs, cleared: row.cleared === 1}));
     },
+    findLatestGrade: () => {
+        const row = getDb().prepare(`
+            SELECT grade_name, grade_point, played_at FROM salmon_jobs
+            WHERE grade_name IS NOT NULL ORDER BY id DESC LIMIT 1`)
+            .get() as {grade_name: string; grade_point: number | null; played_at: string | null} | undefined;
+        return row ? {gradeName: row.grade_name, gradePoint: row.grade_point, playedAt: row.played_at} : null;
+    },
 };

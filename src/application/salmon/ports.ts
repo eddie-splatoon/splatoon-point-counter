@@ -1,3 +1,4 @@
+import {RecordedGrade} from '@/domain/joinQueue/hazard';
 import {AchievementValues, PreviousBest} from '@/domain/salmon/celebration';
 import {SalmonImportRequest} from '@/domain/salmon/importRequest';
 import {BossCount, NewSalmonJob, SalmonGrade, SalmonJob, SalmonJobKind, SalmonSession, SalmonTotals} from '@/domain/salmon/job';
@@ -46,6 +47,8 @@ export interface SalmonJobRepository {
     findWithPreviousBest(jobId: number): {job: AchievementValues; previous: PreviousBest} | null;
     /** 取り込んだバイトのうち、この種類で、チームの金イクラを読めたもの */
     listTeamScores(kind: SalmonJobKind): TeamScore[];
+    /** 最後に記録したバイトのうち、評価を読めたもの（いつものバイトだけに出る） */
+    findLatestGrade(): RecordedGrade | null;
 }
 
 /** リザルトの取り込みの依頼 */
