@@ -62,6 +62,7 @@ pnpm salmon-result --read data/salmon-results/20261110-210503-detail.png
 - `KNOWN_GRADES` / `KNOWN_KINGS` / `WATER_LEVELS`: 読み間違い（さんせつ・普渔 など）を直すための既知の値
 - `open_latest_job` / `open_previous_job`: 画面の移動の手順（`NEXT_JOB_BUTTON_REGION` は「次のバイト」のボタンの位置）
 - `KNOWN_STAGES`: ステージ名の読み間違いを直すための既知のステージ
+- `WEAPON_MATCH_*`: 支給ブキを決める基準。形の似たブキ（ローラーどうしなど）は類似度の差が小さいので、その 2 本の間でつきうる差の何割かで決めます。記録から抜けるブキや読み違いが見つかったら、そのアイコンを `fixtures/weapon-icons/<ブキの key>-<番号>.png` に置いてテストで確かめてください
 
 ## 環境変数
 

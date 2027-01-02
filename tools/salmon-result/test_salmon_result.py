@@ -515,6 +515,44 @@ def test_match_weapon():
     assert s.match_weapon(target, {}) is None
     # 2 番目と差が無ければ決めない
     assert s.match_weapon(target, {"b": refs["b"], "c": refs["b"]}) is None
+    # 黒い丸だけ（ブキが描かれていない）なら決めない
+    blank = Image.new("RGB", (18, 18), (220, 70, 50))
+    ImageDraw.Draw(blank).ellipse((0, 0, 17, 17), fill=(0, 0, 0))
+    assert s.match_weapon(blank, refs) is None
+
+
+def test_match_weapon_tells_similar_weapons_apart():
+    """形の似たブキは類似度の差が小さいが、その 2 本の間でつきうる差と比べて十分なら決める。切り出しが少しずれていてもよい"""
+    def roller(handle):
+        image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((6, 14, 58, 28), fill=(230, 230, 230, 255))
+        draw.rectangle((29, 32, 35, 46), fill=handle)
+        return image
+
+    images = {"red": roller((200, 30, 50, 255)), "white": roller((230, 230, 230, 255))}
+    refs = {key: s.ref_vector(image) for key, image in images.items()}
+    center = s.WEAPON_REF_SHIFTS.index((0, 0))
+    assert 1 - float(refs["red"][center] @ refs["white"][center]) < 0.1
+    for key, image in images.items():
+        for offset in ((2, 2), (4, 1), (1, 4)):
+            target = Image.new("RGB", (64, 64), (220, 70, 50))
+            ImageDraw.Draw(target).ellipse((0, 0, 63, 63), fill=(0, 0, 0))
+            weapon = image.resize((60, 60))
+            target.paste(weapon.convert("RGB"), offset, weapon)
+            assert s.match_weapon(target.resize((18, 18)), refs) == key
+
+
+# 実際の画面から切り出した支給ブキのアイコン（ファイル名は「ブキの key-番号」）。2 番目に似たブキとの差が小さく、記録から抜けていたものと、
+# ダイナモローラーと読み違えていたもの（wideroller-4）
+WEAPON_ICONS = sorted((FIXTURES / "weapon-icons").glob("*.png"))
+
+
+@pytest.mark.skipif(not REFS_DIR.exists(), reason="ブキの参照画像が無い")
+@pytest.mark.parametrize("path", WEAPON_ICONS, ids=lambda path: path.stem)
+def test_match_weapon_from_real_icons(path):
+    with Image.open(path) as image:
+        assert s.match_weapon(image, s.ensure_weapon_refs(REFS_DIR)) == path.stem.rsplit("-", 1)[0]
 
 
 def test_find_icon_blobs_tells_weapons_from_specials():
