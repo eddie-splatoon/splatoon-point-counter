@@ -2,9 +2,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { startSession } from '../../../lib/salmon';
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 
 import { DELETE, GET, PATCH, POST } from './route';
 
@@ -26,9 +25,7 @@ const patch = (body: unknown, contentType = 'application/json') =>
 
 const job = { goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, stage: 'アラマキ砦' };
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 describe('Salmon API', () => {
   describe('GET', () => {
@@ -41,7 +38,7 @@ describe('Salmon API', () => {
     it('returns the summary of a past session', async () => {
       await post(job);
       const past = (await (await GET(new NextRequest(url()))).json()).session;
-      startSession('next');
+      salmonRecordService.startSession('next');
 
       const body = await (await GET(new NextRequest(url(`?sessionId=${past.id}`)))).json();
       expect(body.session.id).toBe(past.id);

@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 import {
   MAX_IMPORT_JOBS,
   SALMON_IMPORT_EXPIRED_ERROR,
@@ -8,9 +10,7 @@ import {
   SALMON_IMPORT_REQUEST_TTL_MS,
   SALMON_IMPORT_TIMED_OUT_ERROR,
 } from '@/domain/salmon/importRequest';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
-import { deleteJob, getSummary, startSession, updateJob } from './salmon';
 import {
   SalmonImportResult,
   getRecordedJobs,
@@ -36,7 +36,7 @@ const startImport = (now = 1000) => {
 };
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
 });
 
 describe('salmon result imports', () => {
@@ -67,7 +67,7 @@ describe('salmon result imports', () => {
     expect(updateImport(id, succeeded('2026/11/10 21:05'), 1500)).toBe('notFound'); // 開始前は結果を書き込めない
     updateImport(id, { status: 'processing' }, 1500);
     const result = updateImport(id, succeeded('2026/11/10 21:05'), 2000);
-    const summary = getSummary();
+    const summary = salmonRecordService.getSummary();
     expect(summary.jobs).toHaveLength(1);
     expect(summary.lastJob).toMatchObject(job(80));
     expect(result).toMatchObject({
@@ -85,7 +85,7 @@ describe('salmon result imports', () => {
     const result = updateImport(id, succeeded('2026/11/10 20:50', '2026/11/10 20:58', '2026/11/10 21:05'), 2000);
     expect(result).toMatchObject({ status: 'succeeded', playedAt: '2026/11/10 21:05', recordedCount: 2 });
     // 「前回」が最新のバイトになるよう、古い順に記録する
-    expect(getSummary().jobs.map((j) => j.goldenEggs)).toEqual([82, 81, 80]);
+    expect(salmonRecordService.getSummary().jobs.map((j) => j.goldenEggs)).toEqual([82, 81, 80]);
     expect(getRecordedJobs().playedAt).toEqual(['2026/11/10 21:05', '2026/11/10 20:58', '2026/11/10 20:50']);
   });
 
@@ -95,34 +95,34 @@ describe('salmon result imports', () => {
     const second = startImport(2000);
     expect(updateImport(second, succeeded('2026/11/10 21:05'), 2000)).toBe('duplicate');
     expect(listImports(20, 2000)[0]).toMatchObject({ id: second, status: 'processing' });
-    expect(getSummary().jobs).toHaveLength(1);
+    expect(salmonRecordService.getSummary().jobs).toHaveLength(1);
 
     // 読み間違いで記録を消したら、同じバイトを取り込み直せる
-    deleteJob(getSummary().lastJob!.id);
+    salmonRecordService.deleteJob(salmonRecordService.getSummary().lastJob!.id);
     expect(updateImport(second, succeeded('2026/11/10 21:05'), 2500)).toMatchObject({ status: 'succeeded' });
-    expect(getSummary().jobs).toHaveLength(1);
+    expect(salmonRecordService.getSummary().jobs).toHaveLength(1);
   });
 
   it('does not record a corrected job again when going back for missed jobs', () => {
     updateImport(startImport(), succeeded('2026/11/10 20:58'), 1000);
     // 読み間違い（3142）を修正で直す。削除→手入力だと日時が消えて、次の取り込みで遡ったときに二重に記録される
-    updateJob(getSummary().lastJob!.id, job(31));
+    salmonRecordService.updateJob(salmonRecordService.getSummary().lastJob!.id, job(31));
 
     const id = startImport(2000);
     expect(updateImport(id, succeeded('2026/11/10 20:58', '2026/11/10 21:05'), 2000)).toMatchObject({ recordedCount: 1 });
-    expect(getSummary().jobs.map((j) => j.goldenEggs)).toEqual([81, 31]);
+    expect(salmonRecordService.getSummary().jobs.map((j) => j.goldenEggs)).toEqual([81, 31]);
   });
 
   it('records failures with the captures', () => {
     const id = startImport();
     expect(updateImport(id, { status: 'failed', error: 'ミラーリングが見つかりません', captures: ['a.png'] }, 2000))
       .toMatchObject({ status: 'failed', error: 'ミラーリングが見つかりません', captures: ['a.png'], completedAt: 2000 });
-    expect(getSummary().jobs).toHaveLength(0);
+    expect(salmonRecordService.getSummary().jobs).toHaveLength(0);
   });
 
   it('returns the start of the current session for the script', () => {
     expect(getRecordedJobs()).toEqual({ playedAt: [], sessionStartedAt: null });
-    startSession('', 5000);
+    salmonRecordService.startSession('', 5000);
     expect(getRecordedJobs().sessionStartedAt).toBe(5000);
   });
 });
@@ -178,6 +178,6 @@ describe('importing details', () => {
     });
     if (typeof details === 'string') throw new Error(details);
     updateImport(id, details.result, 2000);
-    expect(getSummary().bossRanking.lastJob).toEqual([{ boss: 'tower', appearances: 6, teamKills: 6, selfKills: 3 }]);
+    expect(salmonRecordService.getSummary().bossRanking.lastJob).toEqual([{ boss: 'tower', appearances: 6, teamKills: 6, selfKills: 3 }]);
   });
 });

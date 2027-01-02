@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 import { JOIN_QUEUE_MAX_ENTRIES } from '@/domain/joinQueue/queue';
-import { SalmonJobDetails } from '@/domain/salmon/job';
+import { SalmonJobDetails } from '@/domain/salmon/jobDetails';
 import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
 import {
@@ -21,14 +23,13 @@ import {
   setReconnectedAt,
   setStreamerRating,
 } from './joinQueue';
-import { addJob } from './salmon';
 
 const join = (userId: string, args = '', userName = `Viewer${userId}`) =>
   joinQueue({ userId, userName, messageId: `m-${userId}`, args }, 1000);
 
 beforeEach(() => {
   __TEST_ONLY_resetJoinQueue();
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
 });
 
 describe('joinQueue', () => {
@@ -138,7 +139,7 @@ describe('callNext / removeFromQueue / closeQueue', () => {
   });
 });
 
-const recordGrade = (gradeName: string, gradePoint: number, playedAt: string) => addJob(
+const recordGrade = (gradeName: string, gradePoint: number, playedAt: string) => salmonRecordService.addJob(
   { goldenEggs: 50, bossKills: 20, deaths: 1, cleared: true, waveReached: 3, stage: '', weapons: [], jobKind: 'regular' },
   1000, playedAt, {
     hazardLevel: 200, gradeName, gradePoint, jobPoint: null, jobScore: null, jobRate: null, clearBonus: null,

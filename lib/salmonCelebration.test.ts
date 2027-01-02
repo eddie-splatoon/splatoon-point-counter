@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { NewSalmonJob, SalmonJobDetails } from '@/domain/salmon/job';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
+import { NewSalmonJob } from '@/domain/salmon/job';
+import { SalmonJobDetails, parseJobDetails } from '@/domain/salmon/jobDetails';
 
-import { addJob, parseJobDetails, startSession } from './salmon';
 import { MIN_SELF_BOSS_KILLS, MIN_SELF_GOLDEN_EGGS, MIN_TEAM_GOLDEN_EGGS, detectAchievements, formatCelebration } from './salmonCelebration';
 
 const job = (overrides: Partial<NewSalmonJob> = {}): NewSalmonJob =>
@@ -19,12 +20,12 @@ const details = (teamGoldenEggs: number | null, bosses = [{ boss: 'tower', appea
 
 let playedAt = 0;
 const add = (overrides: Partial<NewSalmonJob> = {}, jobDetails: SalmonJobDetails | null = details(100)) =>
-  addJob(job(overrides), Date.now(), jobDetails ? `2026/11/11 20:${String(playedAt++).padStart(2, '0')}` : null, jobDetails);
+  salmonRecordService.addJob(job(overrides), Date.now(), jobDetails ? `2026/11/11 20:${String(playedAt++).padStart(2, '0')}` : null, jobDetails);
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
   playedAt = 0;
-  startSession();
+  salmonRecordService.startSession();
 });
 
 describe('detectAchievements', () => {
@@ -57,7 +58,7 @@ describe('detectAchievements', () => {
     add({ goldenEggs: 50, bossKills: 10 }, null);
     expect(detectAchievements(add({ goldenEggs: 45 }).id)).toEqual([]);
 
-    startSession();
+    salmonRecordService.startSession();
     add({ goldenEggs: 10 });
     const record = add({ goldenEggs: 45 });
     add({ goldenEggs: 60 });

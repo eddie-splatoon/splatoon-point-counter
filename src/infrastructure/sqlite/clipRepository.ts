@@ -55,4 +55,7 @@ export const clipRepository: ClipRepository = {
     remove(id) {
         getDb().prepare('DELETE FROM twitch_clips WHERE id = ?').run(id);
     },
+    countCreated: (from, to) =>
+        Number((getDb().prepare("SELECT COUNT(*) AS n FROM twitch_clips WHERE status = 'created' AND requested_at >= ? AND requested_at < ?")
+            .get(from, to) as {n: number}).n),
 };

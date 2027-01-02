@@ -1,5 +1,6 @@
-// サーモンランのスケジュールを非公式 API から取得してキャッシュする。サーバー専用（/api/salmon-schedule とスコア表示の自動更新から使う）
-
+// サーモンランのスケジュールを非公式 API から取得してキャッシュする
+import {SalmonScheduleProvider} from '@/application/salmon/ports';
+import {StateRef} from '@/application/shared/ports';
 import {SalmonScheduleData, parseScheduleResults} from '@/domain/salmon/schedule';
 import {readLimitedBytes} from '@/infrastructure/http/readLimitedBytes';
 
@@ -16,19 +17,12 @@ export const FETCH_TIMEOUT_MS = 10_000;
 // スケジュールは数 KB 程度。異常に大きい応答は、読み込みながら上限を超えた時点で打ち切る
 export const MAX_RESPONSE_BYTES = 1_000_000;
 
-let cache: SalmonScheduleData | null = null;
-let inflight: Promise<SalmonScheduleData> | null = null;
-let retryAt = 0;
-
-/**
- * **FOR TESTING PURPOSES ONLY**
- * Clears the cached schedule.
- */
-export function __TEST_ONLY_resetSalmonScheduleCache() {
-    cache = null;
-    inflight = null;
-    retryAt = 0;
+export interface ScheduleCache {
+    data: SalmonScheduleData | null;
+    inflight: Promise<SalmonScheduleData> | null;
+    retryAt: number;
 }
+export const createScheduleCache = (): ScheduleCache => ({data: null, inflight: null, retryAt: 0});
 
 async function fetchJson(url: string): Promise<unknown> {
     const res = await fetch(url, {headers: {'User-Agent': USER_AGENT}, cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)});
@@ -47,29 +41,30 @@ async function fetchSchedule(): Promise<SalmonScheduleData> {
     return {entries, fetchedAt: Date.now()};
 }
 
-/** サーモンランのスケジュール。取得に失敗したら直前に取れた値を返す。一度も取れていなければ null */
-export async function getSalmonSchedule(): Promise<SalmonScheduleData | null> {
-    const expired = !cache || Date.now() - cache.fetchedAt >= CACHE_TTL_MS;
-    if (expired && Date.now() >= retryAt) {
-        // 同時に来たリクエストで外部 API を重複して叩かない
-        inflight ??= fetchSchedule().finally(() => {
-            inflight = null;
-        });
-        try {
-            cache = await inflight;
-        } catch (error) {
-            console.error('Failed to fetch the salmon run schedule:', error);
-            retryAt = Date.now() + RETRY_AFTER_FAILURE_MS;
+export function createSplaScheduleClient(cache: StateRef<ScheduleCache>): SalmonScheduleProvider {
+    async function get(): Promise<SalmonScheduleData | null> {
+        const c = cache.get();
+        const expired = !c.data || Date.now() - c.data.fetchedAt >= CACHE_TTL_MS;
+        if (expired && Date.now() >= c.retryAt) {
+            // 同時に来たリクエストで外部 API を重複して叩かない
+            c.inflight ??= fetchSchedule().finally(() => {
+                c.inflight = null;
+            });
+            try {
+                c.data = await c.inflight;
+            } catch (error) {
+                console.error('Failed to fetch the salmon run schedule:', error);
+                c.retryAt = Date.now() + RETRY_AFTER_FAILURE_MS;
+            }
         }
+        return c.data;
     }
-    return cache;
-}
 
-/**
- * 待たずに今のキャッシュを返す（無ければ null）。期限切れなら裏で取り直す。
- * 1 秒ごとにポーリングされる API が、外部 API の応答（最大 FETCH_TIMEOUT_MS）を待って止まらないようにするため
- */
-export function peekSalmonSchedule(): SalmonScheduleData | null {
-    void getSalmonSchedule();
-    return cache;
+    // 1 秒ごとにポーリングされる API が、外部 API の応答（最大 FETCH_TIMEOUT_MS）を待って止まらないようにするため、待たずに返す
+    function peek(): SalmonScheduleData | null {
+        void get();
+        return cache.get().data;
+    }
+
+    return {get, peek};
 }

@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS salmon_jobs (
     played_at TEXT,
     -- バイトの種類（src/domain/salmon/job.ts の SalmonJobKind）。以前の記録・読めなかったバイトは NULL
     job_kind TEXT,
-    -- 以下はイカリング3から取り込んだバイトの詳細（src/domain/salmon/job.ts の SalmonJobDetails）。手入力・読めなかった項目は NULL
+    -- 以下はイカリング3から取り込んだバイトの詳細（src/domain/salmon/jobDetails.ts の SalmonJobDetails）。手入力・読めなかった項目は NULL
     hazard_level INTEGER,
     grade_name TEXT,
     grade_point INTEGER,

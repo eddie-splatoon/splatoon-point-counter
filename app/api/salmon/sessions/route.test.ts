@@ -2,10 +2,9 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
 import { MAX_TITLE_LENGTH } from '@/domain/salmon/job';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
-
-import { addJob, getCurrentSession } from '../../../../lib/salmon';
 
 import { GET, POST } from './route';
 
@@ -16,9 +15,7 @@ const post = (body: unknown, contentType = 'application/json') =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   }));
 
-beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
-});
+beforeEach(resetForTest);
 
 describe('Salmon sessions API', () => {
   it('starts a new session that becomes the current one', async () => {
@@ -27,7 +24,7 @@ describe('Salmon sessions API', () => {
 
     expect(response.status).toBe(200);
     expect(session).toMatchObject({ title: '土曜の配信' });
-    expect(getCurrentSession()).toEqual(session);
+    expect(salmonRecordService.getCurrentSession()).toEqual(session);
   });
 
   it('allows starting a session without a title', async () => {
@@ -40,7 +37,7 @@ describe('Salmon sessions API', () => {
   });
 
   it('lists sessions newest first with totals', async () => {
-    addJob({ goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: '', weapons: [], jobKind: null });
+    salmonRecordService.addJob({ goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: '', weapons: [], jobKind: null });
     await post({ title: 'second' });
 
     const sessions = await (await GET()).json();
@@ -53,11 +50,11 @@ describe('Salmon sessions API', () => {
     ['invalid JSON', '{invalid', 400],
   ])('returns 400 for %s', async (_, body, status) => {
     expect((await post(body)).status).toBe(status);
-    expect(getCurrentSession()).toBeNull();
+    expect(salmonRecordService.getCurrentSession()).toBeNull();
   });
 
   it('returns 415 when Content-Type is not JSON', async () => {
     expect((await post('{}', 'text/plain')).status).toBe(415);
-    expect(getCurrentSession()).toBeNull();
+    expect(salmonRecordService.getCurrentSession()).toBeNull();
   });
 });

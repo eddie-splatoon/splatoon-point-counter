@@ -1,16 +1,14 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { clipService } from '@/composition/container';
+import { clipService, salmonRecordService, salmonReviewService, weaponCardService } from '@/composition/container';
 import { resetForTest } from '@/composition/testing';
-import { SalmonJobDetails } from '@/domain/salmon/job';
+import { SalmonJobDetails, parseJobDetails } from '@/domain/salmon/jobDetails';
 import { getDefaultSidePanelSettings } from '@/domain/sidePanel/settings';
-import { setAppState } from '@/infrastructure/sqlite/appState';
+import { APP_STATE_KEYS, setAppState } from '@/infrastructure/sqlite/appState';
 
-import { addJob, parseJobDetails, startSession } from './salmon';
-import { getSessionReview } from './salmonReview';
-import { setManualWeapon } from './weaponCard';
-
+const { addJob, startSession } = salmonRecordService;
+const { getReview } = salmonReviewService;
 const job = { goldenEggs: 30, bossKills: 12, deaths: 1, cleared: true, waveReached: 3, stage: 'アラマキ砦', weapons: ['sshooter'], jobKind: null };
 const created = { status: 'created' as const, clipId: 'Clip-1', editUrl: 'https://www.twitch.tv/x/clip/Clip-1/edit' };
 
@@ -33,13 +31,11 @@ const details = (overrides: Record<string, unknown> = {}): SalmonJobDetails => {
   return parsed;
 };
 
-beforeEach(() => {
-  resetForTest();
-});
+beforeEach(resetForTest);
 
-describe('getSessionReview', () => {
+describe('getReview', () => {
   it('returns an empty review before any session', () => {
-    const review = getSessionReview();
+    const review = getReview();
     expect(review).toMatchObject({ session: null, jobs: [], detailedJobs: 0, bosses: [], teamHighScores: [], waveFailures: [0, 0, 0], challenges: null });
   });
 
@@ -52,7 +48,7 @@ describe('getSessionReview', () => {
     // 手入力のバイト（詳細なし）は合計にだけ入る
     addJob({ ...job, goldenEggs: 20, cleared: false, waveReached: 1 }, 1300);
 
-    const review = getSessionReview();
+    const review = getReview();
     expect(review?.totals).toMatchObject({ jobs: 3, goldenEggs: 62, clears: 1, failures: 2 });
     expect(review?.jobs.map((j) => [j.goldenEggs, j.hazardLevel])).toEqual([[30, 300], [12, 333], [20, null]]);
     expect(review).toMatchObject({
@@ -82,7 +78,7 @@ describe('getSessionReview', () => {
   it('counts the failures up to WAVE 5 when the session has a team contest job', () => {
     addJob({ ...job, cleared: false, waveReached: 4, jobKind: 'teamContest' }, 1000);
     addJob({ ...job, cleared: false, waveReached: 2 }, 1100);
-    expect(getSessionReview()!.waveFailures).toEqual([0, 1, 0, 1, 0]);
+    expect(getReview()!.waveFailures).toEqual([0, 1, 0, 1, 0]);
   });
 
   it('counts only the jobs whose bosses were read', () => {
@@ -90,7 +86,7 @@ describe('getSessionReview', () => {
     addJob(job, 1100, '2026/11/10 10:00', details());
     // オオモノの欄を読めなかったバイト（詳細はある）
     addJob(job, 1200, '2026/11/10 10:10', details({ bosses: [] }));
-    const review = getSessionReview();
+    const review = getReview();
     expect(review).toMatchObject({ detailedJobs: 2, bossJobs: 1 });
     expect(review?.bosses.find((b) => b.boss === 'tower')?.selfKills).toBe(4);
   });
@@ -100,14 +96,14 @@ describe('getSessionReview', () => {
     addJob({ ...job, bossKills: 18 }, 1100);
     const most = addJob({ ...job, bossKills: 24, cleared: false, waveReached: 2 }, 1200);
     addJob({ ...job, bossKills: 24 }, 1300);
-    expect(getSessionReview()?.bestBossJobId).toBe(most.id);
+    expect(getReview()?.bestBossJobId).toBe(most.id);
   });
 
   it('has no best boss job when I defeated no bosses', () => {
-    expect(getSessionReview()?.bestBossJobId).toBeNull();
+    expect(getReview()?.bestBossJobId).toBeNull();
     startSession('', 1000);
     addJob({ ...job, bossKills: 0 }, 1100);
-    expect(getSessionReview()?.bestBossJobId).toBeNull();
+    expect(getReview()?.bestBossJobId).toBeNull();
   });
 
   it('ranks the team golden eggs of the imported jobs, the earlier job first on a tie', () => {
@@ -118,19 +114,19 @@ describe('getSessionReview', () => {
     addJob(job, 1200);
     addJob(job, 1300, '2026/11/10 11:00', details({ teamGoldenEggs: null }));
 
-    expect(getSessionReview()?.teamHighScores.map((s) => [s.teamGoldenEggs, s.jobNumber])).toEqual([[128, 3], [110, 1], [110, 4], [100, 6], [95, 2]]);
+    expect(getReview()?.teamHighScores.map((s) => [s.teamGoldenEggs, s.jobNumber])).toEqual([[128, 3], [110, 1], [110, 4], [100, 6], [95, 2]]);
   });
 
   it('does not return the names of the teammates', () => {
     startSession('', 1000);
     addJob(job, 1100, '2026/11/10 10:00', details());
-    expect(JSON.stringify(getSessionReview())).not.toMatch(/みかた|じぶん/);
+    expect(JSON.stringify(getReview())).not.toMatch(/みかた|じぶん/);
   });
 
   it('counts the weapons filled and the clips made only during the session', () => {
     const past = startSession('', 1000);
     addJob(job, 1100);
-    setManualWeapon('hokusai', true, 1500);
+    weaponCardService.setManual('hokusai', true, 1500);
     clipService.complete(clipService.request('voice', 1200).id, created, 1300);
     startSession('', 5000);
     addJob({ ...job, weapons: ['pablo', 'sshooter'] }, 5100);
@@ -138,22 +134,22 @@ describe('getSessionReview', () => {
     // 失敗したクリップは数えない
     clipService.complete(clipService.request('voice', 5400).id, { status: 'failed', error: 'x' }, 5500);
 
-    expect(getSessionReview()).toMatchObject({ newWeapons: ['pablo'], clips: 1 });
-    expect(getSessionReview(past.id)).toMatchObject({ newWeapons: ['sshooter', 'hokusai'], clips: 1 });
+    expect(getReview()).toMatchObject({ newWeapons: ['pablo'], clips: 1 });
+    expect(getReview(past.id)).toMatchObject({ newWeapons: ['sshooter', 'hokusai'], clips: 1 });
   });
 
   it('shows the challenges only for the current session', () => {
     const past = startSession('', 1000);
     startSession('', 2000);
-    setAppState('sidePanel', {
+    setAppState(APP_STATE_KEYS.sidePanel, {
       ...getDefaultSidePanelSettings(),
       challenges: [{ id: 1, text: 'クリア', done: true }, { id: 2, text: '金イクラ 30', done: false }],
     });
-    expect(getSessionReview()?.challenges).toEqual({ done: 1, total: 2 });
-    expect(getSessionReview(past.id)?.challenges).toBeNull();
+    expect(getReview()?.challenges).toEqual({ done: 1, total: 2 });
+    expect(getReview(past.id)?.challenges).toBeNull();
   });
 
   it('returns null for an unknown session', () => {
-    expect(getSessionReview(99)).toBeNull();
+    expect(getReview(99)).toBeNull();
   });
 });

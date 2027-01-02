@@ -84,7 +84,7 @@ export interface StreamData {
 -   **目的**: Twitch のフォロワー数とフォロワー目標（`{followerTotal, goal, lastFollowAt, updatedAt, revision}`）をインメモリで保持するAPIルート。`tools/twitch-eventsub/` のスクリプトが `POST` し、オーバーレイが `GET` します。フォロワー名は保持しません。
 
 #### `/app/api/salmon/route.ts` と `/app/api/salmon/sessions/route.ts`
--   **目的**: サーモンランの成績（金イクラ・オオモノ・デス・クリア/失敗・ステージ）を配信セッション単位で記録・集計するAPIルート。データは `src/infrastructure/sqlite/` の SQLite（`data/overlay.db`）に保存され、再起動後も残ります。データアクセスは `lib/salmon.ts`、クライアントからも使う型・定数は `src/domain/salmon/job.ts` にあります。コントロールパネルの「サーモンラン」タブ（`components/SalmonRunPanel.tsx`）から操作し、表示は `components/SalmonStats.tsx` が担います。
+-   **目的**: サーモンランの成績（金イクラ・オオモノ・デス・クリア/失敗・ステージ）を配信セッション単位で記録・集計するAPIルート。データは `src/infrastructure/sqlite/` の SQLite（`data/overlay.db`）に保存され、再起動後も残ります。データアクセスは `src/infrastructure/sqlite/salmonJobRepository.ts`、クライアントからも使う型・定数は `src/domain/salmon/job.ts` にあります。コントロールパネルの「サーモンラン」タブ（`components/SalmonRunPanel.tsx`）から操作し、表示は `components/SalmonStats.tsx` が担います。
 
 #### `/app/side-panel-overlay/page.tsx` と `/app/api/side-panel/route.ts`
 -   **目的**: 配信画面右側（250x584）のサイドパネル。上段にインクタンク型フォロワーゲージ（`components/InkTankGauge.tsx`。Twitch のフォロワー目標、無ければコントロールパネルで手入力した目標を使う）、下段にコントロールパネルの「サイドパネル」タブ（`components/SidePanelSettingsPanel.tsx`）で選んだスロット（サーモンランのスケジュール / 本日の戦績 / 本日のお題 / バーンダウン。スケジュールは `/app/api/salmon-schedule/route.ts` が非公式 API を中継・キャッシュする）を表示します。下段は、常に表示する「固定枠」と、その下で一定時間ごとに1つずつ切り替える「ローテーション枠」に分かれ、どちらも複数選べます（同じスロットは両方に入れられない）。設定は SQLite の `app_state` に保存され、スロットの定義と検証は `src/domain/sidePanel/settings.ts` にあります。

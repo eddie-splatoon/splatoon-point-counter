@@ -17,9 +17,6 @@ export const SIDE_PANEL_SLOT_LABELS: Record<SidePanelSlot, string> = {
     burndown: 'バーンダウン',
 };
 
-// app_state に保存するときのキー
-export const SIDE_PANEL_STATE_KEY = 'sidePanel';
-
 export const MIN_ROTATE_SECONDS = 5;
 export const MAX_ROTATE_SECONDS = 600;
 export const MAX_FOLLOWER_GOAL = 1_000_000;
@@ -95,6 +92,12 @@ export function parseSidePanelSettings(body: unknown): SidePanelSettings | strin
     const parsedChallenges = parseChallenges(challenges);
     if (typeof parsedChallenges === 'string') return parsedChallenges;
     return {fixedSlots, rotationSlots, rotateSeconds, followerGoal, tiktokFollowerGoal, challenges: parsedChallenges};
+}
+
+/** 保存値から設定を作る。未保存（null）、または保存後にスロットが無くなるなどして不正なら既定値 */
+export function parseStoredSidePanelSettings(stored: unknown): SidePanelSettings {
+    const saved = parseSidePanelSettings(stored);
+    return typeof saved === 'string' ? getDefaultSidePanelSettings() : saved;
 }
 
 /**

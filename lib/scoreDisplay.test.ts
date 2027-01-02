@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NewSalmonJob, SalmonJobDetails } from '@/domain/salmon/job';
+import { salmonRecordService } from '@/composition/container';
+import { resetForTest } from '@/composition/testing';
+import { NewSalmonJob } from '@/domain/salmon/job';
+import { SalmonJobDetails } from '@/domain/salmon/jobDetails';
 import { SalmonScheduleData, SalmonScheduleEntry } from '@/domain/salmon/schedule';
 import { DEFAULT_SCORE_DISPLAY } from '@/domain/stream/scoreDisplay';
-import { __TEST_ONLY_setDb, openDb } from '@/infrastructure/sqlite/connection';
 
-import { addJob } from './salmon';
 import {
   computeScoreDisplay,
   getScoreDisplay,
@@ -35,12 +36,12 @@ const details = (overrides: Partial<SalmonJobDetails> = {}): SalmonJobDetails =>
 
 const record = (playedAt: string, jobOverrides: Partial<NewSalmonJob> = {}, detailOverrides: Partial<SalmonJobDetails> = {}) => {
   const recorded = { job: job(jobOverrides), playedAt, details: details(detailOverrides) };
-  addJob(recorded.job, 1000, playedAt, recorded.details);
+  salmonRecordService.addJob(recorded.job, 1000, playedAt, recorded.details);
   return recorded;
 };
 
 beforeEach(() => {
-  __TEST_ONLY_setDb(openDb(':memory:'));
+  resetForTest();
 });
 
 describe('parsePlayedAt', () => {

@@ -1,7 +1,7 @@
 // シャケみくじの抽選・順番待ち・設定（サーバー専用。node:sqlite に依存する）。
 // 設定だけを SQLite の app_state に保存し、引いた人の名前・user_id はメモリだけに持つ。
 import {FortuneData, FortuneDrawResult} from '@/application/fortune/dto';
-import {speechService} from '@/composition/container';
+import {salmonSchedule, speechService} from '@/composition/container';
 import {
     DEFAULT_FORTUNE_SETTINGS,
     fillFortuneMessage,
@@ -22,8 +22,6 @@ import {FORTUNE_MESSAGES} from '@/domain/fortune/messages';
 import {pickCurrentSchedule} from '@/domain/salmon/schedule';
 import {globalState} from '@/infrastructure/memory/globalState';
 import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
-
-import {peekSalmonSchedule} from './salmonScheduleFetch';
 
 export const FORTUNE_STATE_KEY = 'salmonFortune';
 // 設定の画面の「試しに引く」で出す名前
@@ -97,13 +95,13 @@ export const removeFortuneByMessage = (messageId: string): boolean => removeDraw
 
 export function getFortuneData(now = Date.now()): FortuneData {
     // 引いたときに待たずに編成のブキを使えるよう、オーバーレイの問い合わせのついでに読み込んでおく（外部 API には 5 分に 1 回まで）
-    peekSalmonSchedule();
+    salmonSchedule.peek();
     const draws = activeDraws(now).map(({id, userName, fortune, message, startAt}): FortuneDraw => ({id, userName, fortune, message, startAt}));
     return {draws, soundVolume: loadFortuneSettings().soundVolume, serverTime: now};
 }
 
 /** いまのシフトの編成のブキ（わからなければ、クマサン印を除いたすべてのブキ） */
-const currentWeaponNames = (now: number): string[] => fortuneWeaponNames(pickCurrentSchedule(peekSalmonSchedule()?.entries ?? [], now));
+const currentWeaponNames = (now: number): string[] => fortuneWeaponNames(pickCurrentSchedule(salmonSchedule.peek()?.entries ?? [], now));
 
 /** 運勢の文章を 1 つ選ぶ。同じ運勢の文章は、すべて出し切るまでくり返さない */
 function pickMessage(fortune: FortuneId, now: number, random: () => number): string {

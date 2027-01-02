@@ -1,23 +1,20 @@
 import {NextResponse} from 'next/server';
 
-import {SIDE_PANEL_STATE_KEY as STATE_KEY, getDefaultSidePanelSettings, parseSidePanelSettings} from '@/domain/sidePanel/settings';
-import {getAppState, setAppState} from '@/infrastructure/sqlite/appState';
+import {sidePanelSettings} from '@/composition/container';
+import {parseSidePanelSettings} from '@/domain/sidePanel/settings';
 import {readJson} from '@/presentation/http/readJson';
 
-/** 保存済みの設定。未保存、または保存後にスロットが無くなるなどして不正なら既定値 */
 export async function GET() {
-    const saved = parseSidePanelSettings(getAppState(STATE_KEY));
-    return NextResponse.json(typeof saved === 'string' ? getDefaultSidePanelSettings() : saved);
+    return NextResponse.json(sidePanelSettings.load());
 }
 
 export async function POST(request: Request) {
     const json = await readJson(request);
     if (json instanceof NextResponse) return json;
-    const {body} = json;
 
-    const settings = parseSidePanelSettings(body);
+    const settings = parseSidePanelSettings(json.body);
     if (typeof settings === 'string') return NextResponse.json({message: settings}, {status: 400});
 
-    setAppState(STATE_KEY, settings);
+    sidePanelSettings.save(settings);
     return NextResponse.json(settings);
 }

@@ -6,7 +6,6 @@ import { telopService } from '@/composition/container';
 import { resetForTest } from '@/composition/testing';
 
 import { __TEST_ONLY_resetJoinQueue } from '../../../lib/joinQueue';
-import { __TEST_ONLY_resetSalmonScheduleCache } from '../../../lib/salmonScheduleFetch';
 
 import { GET, POST } from './route';
 
@@ -23,7 +22,6 @@ const joinBody = { action: 'join', userId: '999', userName: 'ViewerA', messageId
 
 beforeEach(() => {
   __TEST_ONLY_resetJoinQueue();
-  __TEST_ONLY_resetSalmonScheduleCache();
   resetForTest();
   // スケジュールは取れない（シフトの区切りはわからない）
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
