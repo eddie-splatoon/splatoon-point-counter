@@ -465,15 +465,20 @@ def crop_relative(image, box: tuple[float, float, float, float]):
 
 # ---- ブキの照合 ----
 
-# 実際のアイコン 20 個（4 種）で、正解の類似度は 0.85 以上・2 番目との差は 0.2 以上だった
-WEAPON_MATCH_MIN_SCORE = 0.6
-WEAPON_MATCH_MIN_MARGIN = 0.08
+# 実際のアイコン約 26,000 個で、ブキの類似度は 0.82 以上、ブキでないもの（スペシャル・「？」）は 0.68 以下だった
+WEAPON_MATCH_MIN_SCORE = 0.75
+# ほかのブキとの類似度の差が、その 2 本の間でつきうる最大の差（アイコンが参照画像とまったく同じときの差）の何割以上あれば決めるか。
+# 形の似たブキは、正解でも差が小さい（カーボンローラーとヴァリアブルローラーは最大でも 0.09）ので、差そのものでは決めない。
+# 実際のアイコンで、正解は 0.21 以上だった
+WEAPON_MATCH_MIN_GAP_RATIO = 0.15
 WEAPON_ICON_COMPARE_SIZE = 32
 # イカリング3のアイコンは黒い丸の中にブキが描かれている。丸の外（行の背景）は比べない
 WEAPON_ICON_MASK_RADIUS = 0.85
 # 参照画像を、丸の中のブキと同じくらいの大きさに縮めて少しぼかす（小さなアイコンに見た目を合わせる）
 WEAPON_REF_SCALE = 0.95
 WEAPON_REF_BLUR = 0.7
+# アイコンの切り出しは 1 画素ほどずれるので、参照画像を上下左右にずらしたもの（WEAPON_ICON_COMPARE_SIZE の画素）とも比べる
+WEAPON_REF_SHIFTS = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
 
 
 def load_weapon_list(kind: str = "weapons") -> list[dict]:
@@ -539,16 +544,22 @@ def _masked_vector(image) -> "np.ndarray":
 
 
 def ref_vector(image) -> "np.ndarray":
-    """参照画像（透過 PNG）を、イカリング3のアイコンのように黒い丸の中に小さく置いて照合用のベクトルにする"""
+    """参照画像（透過 PNG）を、イカリング3のアイコンのように黒い丸の中に小さく置いて照合用のベクトルにする（WEAPON_REF_SHIFTS の数だけ並べる）"""
+    import numpy as np
     from PIL import Image, ImageFilter
 
     size = WEAPON_ICON_COMPARE_SIZE
     image = image.convert("RGBA")
     weapon = Image.alpha_composite(Image.new("RGBA", image.size, (0, 0, 0, 255)), image).convert("RGB")
     side = round(size * WEAPON_REF_SCALE)
-    canvas = Image.new("RGB", (size, size), (0, 0, 0))
-    canvas.paste(weapon.resize((side, side), Image.LANCZOS), ((size - side) // 2, (size - side) // 2))
-    return _masked_vector(canvas.filter(ImageFilter.GaussianBlur(WEAPON_REF_BLUR)))
+    weapon = weapon.resize((side, side), Image.LANCZOS)
+    offset = (size - side) // 2
+    vectors = []
+    for dx, dy in WEAPON_REF_SHIFTS:
+        canvas = Image.new("RGB", (size, size), (0, 0, 0))
+        canvas.paste(weapon, (offset + dx, offset + dy))
+        vectors.append(_masked_vector(canvas.filter(ImageFilter.GaussianBlur(WEAPON_REF_BLUR))))
+    return np.stack(vectors)
 
 
 def icon_vector(icon) -> "np.ndarray":
@@ -594,25 +605,40 @@ def special_icon_vector(icon) -> "np.ndarray":
     return _shape_vector(np.asarray(icon.convert("RGB").resize((size, size), Image.LANCZOS)).max(axis=2))
 
 
-def _best_match(vector, refs: dict, min_score: float, min_margin: float) -> str | None:
+def match_special(icon, refs: dict) -> str | None:
+    """いちばん形が似ているスペシャル。似ていない・2 番目と差が無いなら None"""
     if not refs:
         return None
+    vector = special_icon_vector(icon)
     scores = sorted(((float(vector @ ref), key) for key, ref in refs.items()), reverse=True)
     best_score, best_key = scores[0]
     second_score = scores[1][0] if len(scores) > 1 else -1.0
-    if best_score < min_score or best_score - second_score < min_margin:
+    if best_score < SPECIAL_MATCH_MIN_SCORE or best_score - second_score < SPECIAL_MATCH_MIN_MARGIN:
         return None
     return best_key
 
 
-def match_special(icon, refs: dict) -> str | None:
-    """いちばん形が似ているスペシャル。似ていない・2 番目と差が無いなら None"""
-    return _best_match(special_icon_vector(icon), refs, SPECIAL_MATCH_MIN_SCORE, SPECIAL_MATCH_MIN_MARGIN) if refs else None
-
-
 def match_weapon(icon, refs: dict) -> str | None:
-    """いちばん似ている参照画像のブキ。似ていない・2 番目と差が無いなら None（推測で記録しない）"""
-    return _best_match(icon_vector(icon), refs, WEAPON_MATCH_MIN_SCORE, WEAPON_MATCH_MIN_MARGIN) if refs else None
+    """いちばん似ている参照画像のブキ。似ていない・ほかのブキと区別がつかないなら None（推測で記録しない）"""
+    import numpy as np
+
+    if not refs:
+        return None
+    keys = list(refs)
+    vectors = np.stack([refs[key] for key in keys], axis=1)  # ずらしかた × ブキ × 画素
+    all_scores = vectors @ icon_vector(icon)
+    # いちばん似ている参照画像のずらしかたに、ほかのブキもそろえて比べる
+    shift, best = np.unravel_index(all_scores.argmax(), all_scores.shape)
+    scores, aligned = all_scores[shift], vectors[shift]
+    if scores[best] < WEAPON_MATCH_MIN_SCORE:
+        return None
+    gaps = scores[best] - scores
+    # アイコンが best の参照画像とまったく同じときの差（見分けのつかない参照画像があれば 0 になるので、下限を置いて決めないようにする）
+    max_gaps = np.maximum(1 - aligned @ aligned[best], 1e-3)
+    others = np.arange(len(keys)) != best
+    if (gaps[others] < WEAPON_MATCH_MIN_GAP_RATIO * max_gaps[others]).any():
+        return None
+    return keys[best]
 
 
 # アイコンとみなす大きさ（画像の幅に対する比）。イカリング3のアイコンは幅 407px で 17〜18px
