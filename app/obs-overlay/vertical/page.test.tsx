@@ -6,19 +6,19 @@ import { getInitialStreamData } from '@/application/stream/testing';
 
 import ObsOverlayVerticalPage from './page';
 
-vi.mock('../../../components/ScoreDisplay', () => ({
+vi.mock('@/presentation/stream/ScoreDisplay', () => ({
   default: (props: { scoreLabel: string; scoreValue: string }) => (
     <div data-testid="ScoreDisplay">
       {props.scoreLabel} {props.scoreValue}
     </div>
   ),
 }));
-vi.mock('../../../components/MessageScroller', () => ({ default: () => <div data-testid="MessageScroller" /> }));
-vi.mock('../../../components/RandomTipScroller', () => ({ default: () => <div data-testid="RandomTipScroller" /> }));
-vi.mock('../../../components/HeartEffect', () => ({ default: () => <div data-testid="HeartEffect" /> }));
-vi.mock('../../../components/StarEffect', () => ({ default: () => <div data-testid="StarEffect" /> }));
-vi.mock('../../../components/SparkleEffect', () => ({ default: () => <div data-testid="SparkleEffect" /> }));
-vi.mock('../../../components/BubbleEffect', () => ({ default: () => <div data-testid="BubbleEffect" /> }));
+vi.mock('@/presentation/stream/MessageScroller', () => ({ default: () => <div data-testid="MessageScroller" /> }));
+vi.mock('@/presentation/stream/RandomTipScroller', () => ({ default: () => <div data-testid="RandomTipScroller" /> }));
+vi.mock('@/presentation/stream/effects/HeartEffect', () => ({ default: () => <div data-testid="HeartEffect" /> }));
+vi.mock('@/presentation/stream/effects/StarEffect', () => ({ default: () => <div data-testid="StarEffect" /> }));
+vi.mock('@/presentation/stream/effects/SparkleEffect', () => ({ default: () => <div data-testid="SparkleEffect" /> }));
+vi.mock('@/presentation/stream/effects/BubbleEffect', () => ({ default: () => <div data-testid="BubbleEffect" /> }));
 vi.mock('axios');
 
 describe('ObsOverlayVerticalPage', () => {

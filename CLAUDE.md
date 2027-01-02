@@ -55,10 +55,8 @@
 
 ```
 /
-├── app/          # 画面（page.tsx）と API（app/api/*/route.ts）
-├── components/   # React の部品（src/presentation/ へ移す予定）
-├── lib/          # 型・ルール・保存・外部との通信（src/ の各層へ移す予定）
-├── src/          # オニオンの各層。import は `@/`（= src/）で書く
+├── app/          # Next.js のルートだけ（page.tsx は src/presentation の部品を置くだけ。API は app/api/*/route.ts）
+├── src/          # オニオンの各層（domain / application / infrastructure / composition / presentation）。import は `@/`（= src/）で書く
 ├── tools/        # 配信 PC で動かすスクリプト（文字起こし・リザルトの取り込み・Twitch・TikTok）
 ├── docs/         # 機能の説明（features/）・アーキテクチャ・設計書（design/）
 ├── public/       # 静的アセット
@@ -164,7 +162,7 @@ pnpm run lint --fix
 
 - **原因**: `useEffect` 内で直接 `setState` を呼び出している
 - **対応**: アニメーション起動など正当な理由がある場合はコメント付きで無効化
-- **該当箇所**: `ScoreDisplay.tsx`, `BurndownChart.tsx`, `FireworksEffect.tsx`, `app/burndown-overlay/page.tsx`, `components/ControlPanelSettings.tsx`
+- **該当箇所**: `ScoreDisplay.tsx`, `BurndownChart.tsx`, `FireworksEffect.tsx`, `BurndownOverlay.tsx`, `ControlPanelSettings.tsx`
 
 #### 5. `react-hooks/purity`
 
@@ -227,8 +225,8 @@ docker-compose down
 
 新しい画面やオーバーレイを追加する場合：
 
-1. `/app` に新しいルートを作成
-2. `lib/overlayPages.ts` の `OVERLAY_PAGES` に追加（映像の大きさ `size` を入れるとランチャーにプレビューが出て、設定の「OBS のブラウザソース」に大きさが出る）
+1. 本体を `src/presentation/<機能>/` に作り、`/app` の新しい `page.tsx` からはそれを置くだけにする
+2. `src/presentation/shared/overlayPages.ts` の `OVERLAY_PAGES` に追加（映像の大きさ `size` を入れるとランチャーにプレビューが出て、設定の「OBS のブラウザソース」に大きさが出る）
 3. 必要に応じて `StreamData` インターフェースを拡張
 4. テストファイルを作成
 5. `docs/features/` に説明を書いて、このファイルの「機能の索引」に足す。`docs/directory-structure.md` も直す

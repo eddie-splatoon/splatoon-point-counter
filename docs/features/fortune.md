@@ -12,7 +12,7 @@
 - 1 件は `FORTUNE_DISPLAY_MS`（12 秒。最初の `FORTUNE_SHAKE_MS` = 2.6 秒は箱を振る）。続けて引かれたら 1 件ずつ順番に出し、順番待ちは `FORTUNE_MAX_WAITING`（5 件）まで（超えたら `busy` で捨てる）。同じ人は `FORTUNE_USER_INTERVAL_MS`（1 分）に 1 回まで（`throttled`）
 - 取り消し: コメントの削除・BAN / タイムアウト（Twitch は `handleFortuneModeration`、TikTok は `imDelete`）で `{action: 'removeMessage', messageId}` / `{action: 'removeUser', userId}` を送り、設定を無効にしたときはすべて、出ているものと順番待ち・予約した読み上げから外す（不適切な名前を止められるように。再生が始まった読み上げは止まらない）。オーバーレイと効果音には、始まる `FORTUNE_HANDOFF_MS`（1.5 秒）前になってから渡し、オーバーレイはサーバーから無くなったら途中でも消す（`useFortuneDraws` の `onGone`。鳴り始めた効果音は止めない）
 - 読み上げは `speechService.enqueue(text, startAt)` で予約する。始める時刻までは `/api/speech` の GET（`speechService.listReady`）に出さないので、順番待ちの結果が画面より先に読まれない。読み上げの文（`fortuneSpeechText`）では、運勢はかな（「吉」を「よし」と読ませない）、WAVE は「ウェーブ」にする（読み間違いが見つかったら `SPEECH_READINGS` に足す）
-- **効果音は `/voice-overlay` だけで鳴らす**（`useFortuneSound`）。横長と縦型の両方のオーバーレイを開いているので、そちらで鳴らすと二重に聞こえる。音声ファイルは使わず `lib/fortuneSound.ts` が Web Audio API で合成する。箱と棒の動きと音のリズムは合わせてあるので、`FORTUNE_SHAKE_MS` や動きを変えたら両方を直す
-- オーバーレイ（`components/SalmonFortuneOverlay.tsx`）は、開いた時点で始まっていたものは出さない。消すのは時刻で決める（`AnimatePresence` で消えるアニメーションの完了を待つと、OBS で表示していないシーンではアニメーションが止まり、出し終えたものが次と重なる）。箱の絵は自作の SVG
+- **効果音は `/voice-overlay` だけで鳴らす**（`useFortuneSound`）。横長と縦型の両方のオーバーレイを開いているので、そちらで鳴らすと二重に聞こえる。音声ファイルは使わず `src/presentation/fortune/fortuneSound.ts` が Web Audio API で合成する。箱と棒の動きと音のリズムは合わせてあるので、`FORTUNE_SHAKE_MS` や動きを変えたら両方を直す
+- オーバーレイ（`src/presentation/fortune/SalmonFortuneOverlay.tsx`）は、開いた時点で始まっていたものは出さない。消すのは時刻で決める（`AnimatePresence` で消えるアニメーションの完了を待つと、OBS で表示していないシーンではアニメーションが止まり、出し終えたものが次と重なる）。箱の絵は自作の SVG
 - 名前と user_id はメモリだけに持ち、ログには名前・本文を出さない（TikTok は ID も出さない。結果は `data/tiktok-live-events.jsonl` に `type: 'fortune'` で記録する）。設定 `{enabled, soundVolume}` は `app_state`（キー `salmonFortune`）に置き、`PUT {settings}` で保存する
 - 設定の「試しに引く」（`{action: 'test', fortune?}`）は、連投の制限なし・無効のときでも引ける（名前は「テスト」）

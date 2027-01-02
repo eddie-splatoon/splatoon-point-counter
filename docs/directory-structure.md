@@ -10,7 +10,6 @@
 │   ├── icon.svg                  # ファビコン（16px 用に簡略化した金イクラ）
 │   ├── control-panel/
 │   │   ├── layout.tsx            # コントロールパネルのフォント（next/font）と共通の外枠
-│   │   ├── theme.ts              # コントロールパネルの MUI テーマ（色・角丸・文字・ボタンの高さ）
 │   │   ├── page.tsx              # 配信中の画面
 │   │   ├── prepare/
 │   │   │   └── page.tsx          # 準備の画面
@@ -18,7 +17,6 @@
 │   │   │   └── page.tsx          # 振り返りの画面
 │   │   └── settings/
 │   │       ├── page.tsx          # 設定（最初のメニューへ移る）
-│   │       ├── sections.ts       # 設定のメニュー
 │   │       └── [section]/
 │   │           └── page.tsx      # 設定の画面
 │   ├── obs-overlay/
@@ -120,71 +118,6 @@
 │       │   └── route.ts          # シャケみくじAPI（コメントで引く・試しに引く・いま出ているものと順番待ち・設定）
 │       └── screen-stamp/
 │           └── route.ts          # 画面スタンプAPI（チャットの判定・いま出ているスタンプ・設定・集計）
-├── components/                    # 再利用可能なReactコンポーネント
-│   ├── ScoreDisplay.tsx          # スコア表示
-│   ├── ScoreMessageOverlay.tsx   # スコア＆メッセージのオーバーレイの本体（横長 / 縦型配信用で共通）
-│   ├── BurndownChart.tsx         # バーンダウンチャート
-│   ├── MessageScroller.tsx       # メッセージスクロール
-│   ├── RandomTipScroller.tsx     # ランダムTips表示
-│   ├── HeartEffect.tsx           # ハートエフェクト
-│   ├── StarEffect.tsx            # スターエフェクト
-│   ├── BubbleEffect.tsx          # バブルエフェクト
-│   ├── SparkleEffect.tsx         # スパークルエフェクト
-│   ├── FireworksEffect.tsx       # 花火エフェクト
-│   ├── ShootingStarEffect.tsx    # 流れ星エフェクト（TikTok のギフト。縦も横も vmax で流す）
-│   ├── SalmonStats.tsx           # サーモンランの前回・本日合計（タイトルは「本日の戦績」）
-│   ├── BossRanking.tsx           # オオモノ討伐TOP3（サイドパネルのスロット）
-│   ├── SalmonRunPanel.tsx        # 配信中の画面のサーモンランのカード（取り込み・戦績・最近の記録。すべての記録はダイアログ）
-│   ├── SalmonJobDialog.tsx       # サーモンランの手入力・修正のダイアログ（支給ブキのパレットは「ブキを選ぶ」で開く）
-│   ├── SalmonJobRow.tsx          # サーモンランの記録の行・セッションの表記（画面をまたいで共通）
-│   ├── StreamStartCard.tsx       # 準備の画面の「今日の配信」（配信を始める = 新しいセッションを始めて配信中の画面へ）
-│   ├── SalmonPastSessionsCard.tsx # 振り返りの画面の、サーモンランの振り返りの画像と過去のセッション
-│   ├── SidePanelOverlay.tsx      # サイドパネルの本体（2 つのレイアウトで共通）
-│   ├── SidePanelSettingsPanel.tsx # 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・秒数・Twitch と TikTok のフォロワー目標）
-│   ├── ChallengeEditorCard.tsx   # 準備の画面の本日のお題（追加・削除・並べ替え）
-│   ├── useSidePanelSettings.ts   # サイドパネルの設定（お題を含む）の読み込み・その場で保存（最新を読み直して重ねる）
-│   ├── ChoiceChip.tsx            # 準備の画面の、選ぶ・切り替えるチップ
-│   ├── InkTankGauge.tsx          # インクタンク型フォロワーゲージ（Twitch / TikTok で色と見出しを変える）
-│   ├── FollowerGaugeOverlay.tsx  # フォロワーゲージのオーバーレイの本体（横長 / 縦型配信用・Twitch / TikTok で共通）
-│   ├── ChallengeList.tsx         # 本日のお題（サイドパネルのスロット）
-│   ├── SalmonSchedule.tsx        # サーモンランのスケジュール（サイドパネルのスロット）
-│   ├── ScoreDisplayPanel.tsx     # スコア表示の読み込み（useScoreDisplay）・直すダイアログの中身・設定の自動更新のカード
-│   ├── TelopBar.tsx              # 配信中の画面のテロップのカード（先頭 10 個は 2 列のキー・表示中。プリセットは controlPanelContext で共有）
-│   ├── TelopPanel.tsx            # 設定の「テロップのプリセット」の自由入力・プリセットの 1 行編集（文の入力欄・4 つのアイコンのトグル・並べ替え）
-│   ├── TelopOverlay.tsx          # 実況テロップのオーバーレイの本体（横長 / 縦型配信用で共通）
-│   ├── VoiceSettingsPanel.tsx    # 読み上げ（VOICEVOX）の設定（設定の「読み上げ（VOICEVOX）」）
-│   ├── VoiceCreditOverlay.tsx    # VOICEVOX のクレジットのオーバーレイの本体（横長 / 縦型配信用で共通）
-│   ├── WeaponIcon.tsx            # ブキの画像（読み込めなければブキ名）
-│   ├── WeaponPicker.tsx          # カテゴリごとのブキのパレット（記録・ブキ埋めのカードで使う）
-│   ├── WeaponCard.tsx            # ブキ埋めカード（オーバーレイ）
-│   ├── WeaponCardPanel.tsx       # ブキ埋めカードの読み込み（useWeaponCard）・手動で埋めるダイアログの中身・振り返りの画面のカード
-│   ├── SalmonReview.tsx          # サーモンランの振り返り（横長 / 縦長のレイアウト）
-│   ├── SalmonReviewOverlay.tsx   # 振り返りのオーバーレイ（ポーリング。2 つのページで共通）
-│   ├── SalmonReviewDownload.tsx  # 振り返りを SNS 用の PNG にしてダウンロード（振り返りの画面）
-│   ├── EffectClipCard.tsx        # 配信中の画面のエフェクト・クリップのボタン（履歴はダイアログ）
-│   ├── ClipHistory.tsx           # クリップの履歴（エフェクト・クリップのカードの「履歴」）
-│   ├── JoinQueueOverlay.tsx      # 視聴者参加の受付のオーバーレイの本体（横長 / 縦型配信用で共通）
-│   ├── JoinQueuePanel.tsx        # 配信中の画面の参加のカード・準備の画面の参加型の準備（配信者の評価）・振り返りの画面のこれまでの受付
-│   ├── TimelyFixesCard.tsx       # 配信中の画面の「ときどき直すもの」（スコア表示・ブキ埋めカードをダイアログで直す）
-│   ├── ChallengeChecklistCard.tsx # 配信中の画面の本日のお題（達成のチェックだけ）
-│   ├── compactLayout.tsx         # 幅 600px 未満のコンパクト表示（useCompact・配信中の画面の折りたたみ CompactLive・CompactRest）
-│   ├── LiveCard.tsx              # 配信中・準備の画面のカード（見出し + 右の補足）
-│   ├── LiveDialog.tsx            # 配信中の画面のダイアログ（右上の × で閉じる）
-│   ├── BreakControl.tsx          # 休憩の状態（useBreak）とヘッダーのボタン・帯・解除忘れの注意
-│   ├── SectionTitle.tsx          # コントロールパネルのカードの見出し（アイコン + 文字）
-│   ├── ControlPanelShell.tsx     # コントロールパネルの共通の外枠（ヘッダー・フェーズの切り替え・休憩・数字キー）
-│   ├── controlPanelContext.tsx   # 画面をまたいで共有するもの（保存の状態・テロップのプリセット）
-│   ├── useTelopHotkeys.ts        # テロップの数字キー（1〜9, 0）
-│   ├── useStreamSettings.ts      # オーバーレイの設定の読み込み・その場で保存
-│   ├── StreamSettingsPanels.tsx  # 準備の画面の流すメッセージ・バーンダウンと、設定の見た目のカード
-│   ├── ControlPanelSettings.tsx  # 設定の画面（左のメニュー（600px 未満は上にセレクト）と中身・OBS のブラウザソースの一覧）
-│   ├── BreakOverlay.tsx          # 休憩中オーバーレイの本体（横長 / 縦型配信用で共通）
-│   ├── SalmonFortuneOverlay.tsx  # シャケみくじのオーバーレイの本体（横長 / 縦型配信用で共通）
-│   ├── SalmonFortuneSettingsPanel.tsx # 設定の「シャケみくじ」（ON/OFF・効果音の音量・試しに引く）
-│   ├── useFortuneDraws.ts        # 新しく引かれたシャケみくじを 1 回ずつ受け取る（オーバーレイと効果音で共通）
-│   ├── useFortuneSound.ts        # シャケみくじの効果音を演出に合わせて鳴らす（/voice-overlay だけで使う）
-│   ├── ScreenStampOverlay.tsx    # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
-│   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
 ├── src/                           # オニオンの各層（docs/architecture.md）
 │   ├── domain/
 │   │   ├── break/
@@ -297,14 +230,107 @@
 │   │   ├── state.ts                # メモリの状態の一覧
 │   │   └── testing.ts              # テスト用のリセット（空の DB・メモリ）
 │   └── presentation/
-│       └── http/
-│           ├── parseId.ts          # URL のパラメーターの id の検証
-│           └── readJson.ts         # ルートの JSON の受け取り（415 / 400）
-├── lib/
-│   ├── overlayPages.ts           # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
-│   ├── localStorage.ts           # ローカルストレージのラッパー
-│   ├── weaponCardImage.ts        # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
-│   └── fortuneSound.ts           # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
+│       ├── break/
+│       │   ├── BreakControl.tsx    # 休憩の状態（useBreak）とヘッダーのボタン・帯・解除忘れの注意
+│       │   └── BreakOverlay.tsx    # 休憩中オーバーレイの本体（横長 / 縦型配信用で共通）
+│       ├── clip/
+│       │   ├── ClipHistory.tsx     # クリップの履歴（エフェクト・クリップのカードの「履歴」）
+│       │   └── EffectClipCard.tsx  # 配信中の画面のエフェクト・クリップのボタン（履歴はダイアログ）
+│       ├── controlPanel/
+│       │   ├── ChoiceChip.tsx      # 準備の画面の、選ぶ・切り替えるチップ
+│       │   ├── compactLayout.tsx   # 幅 600px 未満のコンパクト表示（useCompact・配信中の画面の折りたたみ CompactLive・CompactRest）
+│       │   ├── controlPanelContext.tsx # 画面をまたいで共有するもの（保存の状態・テロップのプリセット）
+│       │   ├── ControlPanelSettings.tsx # 設定の画面（左のメニュー（600px 未満は上にセレクト）と中身・OBS のブラウザソースの一覧）
+│       │   ├── ControlPanelShell.tsx # コントロールパネルの共通の外枠（ヘッダー・フェーズの切り替え・休憩・数字キー）
+│       │   ├── LiveCard.tsx        # 配信中・準備の画面のカード（見出し + 右の補足）
+│       │   ├── LiveDialog.tsx      # 配信中の画面のダイアログ（右上の × で閉じる）
+│       │   ├── LivePage.tsx        # 配信中の画面
+│       │   ├── PreparePage.tsx     # 準備の画面
+│       │   ├── ReviewPage.tsx      # 振り返りの画面
+│       │   ├── SectionTitle.tsx    # コントロールパネルのカードの見出し（アイコン + 文字）
+│       │   ├── settingsSections.ts # 設定のメニュー
+│       │   └── TimelyFixesCard.tsx # 配信中の画面の「ときどき直すもの」（スコア表示・ブキ埋めカードをダイアログで直す）
+│       ├── followers/
+│       │   ├── FollowerGaugeOverlay.tsx # フォロワーゲージのオーバーレイの本体（横長 / 縦型配信用・Twitch / TikTok で共通）
+│       │   └── InkTankGauge.tsx    # インクタンク型フォロワーゲージ（Twitch / TikTok で色と見出しを変える）
+│       ├── fortune/
+│       │   ├── fortuneSound.ts     # シャケみくじの効果音の合成（Web Audio API。クライアント専用）
+│       │   ├── SalmonFortuneOverlay.tsx # シャケみくじのオーバーレイの本体（横長 / 縦型配信用で共通）
+│       │   ├── SalmonFortuneSettingsPanel.tsx # 設定の「シャケみくじ」（ON/OFF・効果音の音量・試しに引く）
+│       │   ├── useFortuneDraws.ts  # 新しく引かれたシャケみくじを 1 回ずつ受け取る（オーバーレイと効果音で共通）
+│       │   └── useFortuneSound.ts  # シャケみくじの効果音を演出に合わせて鳴らす（/voice-overlay だけで使う）
+│       ├── http/
+│       │   ├── parseId.ts          # URL のパラメーターの id の検証
+│       │   └── readJson.ts         # ルートの JSON の受け取り（415 / 400）
+│       ├── joinQueue/
+│       │   ├── JoinGuideOverlay.tsx # 合流のしかたのオーバーレイ（画像は public/join-guide/）
+│       │   ├── JoinQueueOverlay.tsx # 視聴者参加の受付のオーバーレイの本体（横長 / 縦型配信用で共通）
+│       │   └── JoinQueuePanel.tsx  # 配信中の画面の参加のカード・準備の画面の参加型の準備（配信者の評価）・振り返りの画面のこれまでの受付
+│       ├── launcher/
+│       │   └── Launcher.tsx        # ランチャーの本体（各ページのカードと縮小プレビュー）
+│       ├── salmon/
+│       │   ├── BossRanking.tsx     # オオモノ討伐TOP3（サイドパネルのスロット）
+│       │   ├── SalmonJobDialog.tsx # サーモンランの手入力・修正のダイアログ（支給ブキのパレットは「ブキを選ぶ」で開く）
+│       │   ├── SalmonJobRow.tsx    # サーモンランの記録の行・セッションの表記（画面をまたいで共通）
+│       │   ├── SalmonPastSessionsCard.tsx # 振り返りの画面の、サーモンランの振り返りの画像と過去のセッション
+│       │   ├── SalmonReview.tsx    # サーモンランの振り返り（横長 / 縦長のレイアウト）
+│       │   ├── SalmonReviewDownload.tsx # 振り返りを SNS 用の PNG にしてダウンロード（振り返りの画面）
+│       │   ├── SalmonReviewOverlay.tsx # 振り返りのオーバーレイ（ポーリング。2 つのページで共通）
+│       │   ├── SalmonRunPanel.tsx  # 配信中の画面のサーモンランのカード（取り込み・戦績・最近の記録。すべての記録はダイアログ）
+│       │   ├── SalmonSchedule.tsx  # サーモンランのスケジュール（サイドパネルのスロット）
+│       │   ├── SalmonStats.tsx     # サーモンランの前回・本日合計（タイトルは「本日の戦績」）
+│       │   ├── StreamStartCard.tsx # 準備の画面の「今日の配信」（配信を始める = 新しいセッションを始めて配信中の画面へ）
+│       │   ├── WeaponCard.tsx      # ブキ埋めカード（オーバーレイ）
+│       │   ├── weaponCardImage.ts  # ブキ埋めカードの SNS 投稿用の画像（Canvas で描く。クライアント専用）
+│       │   ├── WeaponCardOverlay.tsx # ブキ埋めカードのオーバーレイ（ポーリング）
+│       │   ├── WeaponCardPanel.tsx # ブキ埋めカードの読み込み（useWeaponCard）・手動で埋めるダイアログの中身・振り返りの画面のカード
+│       │   ├── WeaponIcon.tsx      # ブキの画像（読み込めなければブキ名）
+│       │   └── WeaponPicker.tsx    # カテゴリごとのブキのパレット（記録・ブキ埋めのカードで使う）
+│       ├── screenStamp/
+│       │   ├── ScreenStampOverlay.tsx # 画面スタンプのオーバーレイの本体（横長 / 縦型配信用で共通）
+│       │   └── ScreenStampSettingsPanel.tsx # 設定の「画面スタンプ」と、振り返りの画面の画面スタンプの集計（ScreenStampHistoryCard）
+│       ├── shared/
+│       │   ├── localStorage.ts     # ローカルストレージのラッパー
+│       │   ├── overlayPages.ts     # オーバーレイのページと大きさ（ランチャー・設定の OBS のブラウザソース）
+│       │   └── useFitFontSize.ts   # 幅に収まるように文字を縮める
+│       ├── sidePanel/
+│       │   ├── ChallengeChecklistCard.tsx # 配信中の画面の本日のお題（達成のチェックだけ）
+│       │   ├── ChallengeEditorCard.tsx # 準備の画面の本日のお題（追加・削除・並べ替え）
+│       │   ├── ChallengeList.tsx   # 本日のお題（サイドパネルのスロット）
+│       │   ├── SidePanelOverlay.tsx # サイドパネルの本体（2 つのレイアウトで共通）
+│       │   ├── SidePanelSettingsPanel.tsx # 準備の画面のサイドパネルのカード（固定枠・ローテーション枠・秒数・Twitch と TikTok のフォロワー目標）
+│       │   └── useSidePanelSettings.ts # サイドパネルの設定（お題を含む）の読み込み・その場で保存（最新を読み直して重ねる）
+│       ├── speech/
+│       │   ├── VoiceCreditOverlay.tsx # VOICEVOX のクレジットのオーバーレイの本体（横長 / 縦型配信用で共通）
+│       │   ├── VoiceOverlay.tsx    # 読み上げを順に再生するオーバーレイ（音声だけ）
+│       │   └── VoiceSettingsPanel.tsx # 読み上げ（VOICEVOX）の設定（設定の「読み上げ（VOICEVOX）」）
+│       ├── stream/
+│       │   ├── effects/
+│       │   │   ├── BubbleEffect.tsx # バブルエフェクト
+│       │   │   ├── FireworksEffect.css # 花火のアニメーション
+│       │   │   ├── FireworksEffect.tsx # 花火エフェクト
+│       │   │   ├── HeartEffect.tsx # ハートエフェクト
+│       │   │   ├── ShootingStarEffect.tsx # 流れ星エフェクト（TikTok のギフト。縦も横も vmax で流す）
+│       │   │   ├── SparkleEffect.tsx # スパークルエフェクト
+│       │   │   └── StarEffect.tsx  # スターエフェクト
+│       │   ├── BurndownChart.tsx   # バーンダウンチャート
+│       │   ├── BurndownOverlay.tsx # バーンダウンのオーバーレイ（ポーリング・達成の花火）
+│       │   ├── CaptionOverlay.tsx  # 字幕のオーバーレイ
+│       │   ├── EffectOverlay.tsx   # エフェクトだけのオーバーレイ
+│       │   ├── MessageScroller.tsx # メッセージスクロール
+│       │   ├── RandomTipScroller.tsx # ランダムTips表示
+│       │   ├── ScoreDisplay.tsx    # スコア表示
+│       │   ├── ScoreDisplayPanel.tsx # スコア表示の読み込み（useScoreDisplay）・直すダイアログの中身・設定の自動更新のカード
+│       │   ├── ScoreMessageOverlay.tsx # スコア＆メッセージのオーバーレイの本体（横長 / 縦型配信用で共通）
+│       │   ├── StreamSettingsPanels.tsx # 準備の画面の流すメッセージ・バーンダウンと、設定の見た目のカード
+│       │   └── useStreamSettings.ts # オーバーレイの設定の読み込み・その場で保存
+│       ├── telop/
+│       │   ├── TelopBar.tsx        # 配信中の画面のテロップのカード（先頭 10 個は 2 列のキー・表示中。プリセットは controlPanelContext で共有）
+│       │   ├── TelopOverlay.tsx    # 実況テロップのオーバーレイの本体（横長 / 縦型配信用で共通）
+│       │   ├── TelopPanel.tsx      # 設定の「テロップのプリセット」の自由入力・プリセットの 1 行編集（文の入力欄・4 つのアイコンのトグル・並べ替え）
+│       │   └── useTelopHotkeys.ts  # テロップの数字キー（1〜9, 0）
+│       └── theme/
+│           └── controlPanelTheme.ts # コントロールパネルの MUI テーマ（色・角丸・文字・ボタンの高さ）
 ├── data/                          # SQLite・Twitch トークン（Git / Docker イメージ管理外）
 ├── docs/
 │   ├── architecture.md           # 層のルール・設計の決めごと・移行の状況

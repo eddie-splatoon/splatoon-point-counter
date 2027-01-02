@@ -20,26 +20,26 @@ vi.mock('motion/react', () => ({
   },
 }));
 
-vi.mock('../../components/SalmonStats', () => ({
+vi.mock('@/presentation/salmon/SalmonStats', () => ({
   default: ({ totals }: { totals: { goldenEggs: number } }) => <div data-testid="SalmonStats">金イクラ {totals.goldenEggs}</div>,
 }));
-vi.mock('../../components/SalmonSchedule', () => ({
+vi.mock('@/presentation/salmon/SalmonSchedule', () => ({
   default: ({ schedule }: { schedule: { stage: { name: string } } | null }) => (
     <div data-testid="SalmonSchedule">{schedule ? schedule.stage.name : 'none'}</div>
   ),
 }));
-vi.mock('../../components/ChallengeList', () => ({
+vi.mock('@/presentation/sidePanel/ChallengeList', () => ({
   default: ({ challenges }: { challenges: { text: string }[] }) => <div data-testid="ChallengeList">{challenges.map((c) => c.text).join(',')}</div>,
 }));
-vi.mock('../../components/WeaponCard', () => ({
+vi.mock('@/presentation/salmon/WeaponCard', () => ({
   default: ({ card, compact }: { card: { obtained: unknown[]; total: number }; compact?: boolean }) => (
     <div data-testid="WeaponCard" data-compact={compact}>{card.obtained.length} / {card.total}</div>
   ),
 }));
-vi.mock('../../components/BossRanking', () => ({
+vi.mock('@/presentation/salmon/BossRanking', () => ({
   default: ({ ranking }: { ranking: { session: { boss: string }[] } }) => <div data-testid="BossRanking">{ranking.session.map((c) => c.boss).join(',')}</div>,
 }));
-vi.mock('../../components/BurndownChart', () => ({
+vi.mock('@/presentation/stream/BurndownChart', () => ({
   default: ({ data }: { data: { label: string } }) => <div data-testid="BurndownChart">{data.label}</div>,
 }));
 

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import SalmonReviewOverlayPage from './page';
 import VerticalSalmonReviewOverlayPage from './vertical/page';
 
-vi.mock('../../components/SalmonReviewOverlay', () => ({
+vi.mock('@/presentation/salmon/SalmonReviewOverlay', () => ({
   default: ({ layout }: { layout: string }) => <div data-testid="SalmonReviewOverlay" data-layout={layout} />,
 }));
 

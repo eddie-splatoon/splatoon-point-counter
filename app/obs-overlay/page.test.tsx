@@ -8,7 +8,7 @@ import { MessagePreset } from '@/domain/stream/settings';
 import ObsOverlayPage from './page';
 
 // Mock child components
-vi.mock('../../components/ScoreDisplay', () => ({
+vi.mock('@/presentation/stream/ScoreDisplay', () => ({
   default: (props: { scoreLabel: string; scoreValue: string }) => (
     <div data-testid="ScoreDisplay">
       <span>{props.scoreLabel}</span>
@@ -17,7 +17,7 @@ vi.mock('../../components/ScoreDisplay', () => ({
   ),
 }));
 
-vi.mock('../../components/MessageScroller', () => ({
+vi.mock('@/presentation/stream/MessageScroller', () => ({
   default: (props: { messages: MessagePreset['messages'] }) => (
     <div data-testid="MessageScroller">
       {props.messages.map(m => <span key={m.id}>{m.text}</span>)}
@@ -25,15 +25,15 @@ vi.mock('../../components/MessageScroller', () => ({
   ),
 }));
 
-vi.mock('../../components/RandomTipScroller', () => ({
+vi.mock('@/presentation/stream/RandomTipScroller', () => ({
   default: () => <div data-testid="RandomTipScroller"></div>,
 }));
 
 // Mock all effect components
-vi.mock('../../components/BubbleEffect', () => ({ default: () => <div data-testid="BubbleEffect"></div> }));
-vi.mock('../../components/HeartEffect', () => ({ default: () => <div data-testid="HeartEffect"></div> }));
-vi.mock('../../components/SparkleEffect', () => ({ default: () => <div data-testid="SparkleEffect"></div> }));
-vi.mock('../../components/StarEffect', () => ({ default: () => <div data-testid="StarEffect"></div> }));
+vi.mock('@/presentation/stream/effects/BubbleEffect', () => ({ default: () => <div data-testid="BubbleEffect"></div> }));
+vi.mock('@/presentation/stream/effects/HeartEffect', () => ({ default: () => <div data-testid="HeartEffect"></div> }));
+vi.mock('@/presentation/stream/effects/SparkleEffect', () => ({ default: () => <div data-testid="SparkleEffect"></div> }));
+vi.mock('@/presentation/stream/effects/StarEffect', () => ({ default: () => <div data-testid="StarEffect"></div> }));
 
 
 // Mock axios

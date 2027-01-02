@@ -2,7 +2,7 @@
 
 オニオンアーキテクチャで、依存が内側の層にだけ向くようにする。機能が増えても、コードの置き場所と影響の範囲がわかるようにするため。
 
-> **移行中（Issue #170）**: 9 つの PR に分けて、`lib/`・`components/` を `src/` の各層へ移している。まだ移していない機能のコードは今の場所にある。どこまで移したかは下の「移行の状況」を見る。
+> **移行中（Issue #170）**: 9 つの PR に分けて進めている。`lib/`・`components/` のコードはすべて `src/` の各層へ移し終えた。残りは画面の共通化と大きい部品の分割（下の「移行の状況」）。
 
 ## 目標の構成
 
@@ -32,7 +32,7 @@ app/                        Next.js のルートだけ。page は presentation �
 | `app/api` | 検証 → ユースケースの呼び出し → ステータスコード | composition, domain, application, `presentation/http` |
 | `app/**/page.tsx`・`layout.tsx` | 部品を置くだけ | presentation, domain |
 
-この表は ESLint（`eslint.config.mjs` の `LAYER_ZONES`。`import/no-restricted-paths` と `no-restricted-imports`）で守り、外れた import はエラーになる。テストは実物を組み立てて確かめるので対象外。domain と application では、`node:*`・Next.js・React・axios も使えない。移している途中の `lib/`・`components/` は、内側の 3 層から import できない。`app/api` のルートは、infrastructure・`lib/`・`components/` と、`presentation/http` 以外の presentation を import できない。`page.tsx`・`layout.tsx` のルールは、画面を移してから足す。
+この表は ESLint（`eslint.config.mjs` の `LAYER_ZONES`。`import/no-restricted-paths` と `no-restricted-imports`）で守り、外れた import はエラーになる。テストは実物を組み立てて確かめるので対象外。domain と application では、`node:*`・Next.js・React・axios も使えない。`app/api` のルートは、infrastructure と、`presentation/http` 以外の presentation を import できない。`page.tsx`・`layout.tsx` は、application・infrastructure・composition を import できない。
 
 `src/` のファイルは `@/`（= `src/`。`tsconfig.json` の `paths`）で import する。同じディレクトリのファイルだけ `./` で書く。
 
@@ -49,6 +49,7 @@ app/                        Next.js のルートだけ。page は presentation �
 - JSON を受け取るルートは `src/presentation/http/readJson.ts` で本文を読む（`Content-Type` が JSON でなければ 415、壊れていれば 400。本文を使わないルートは `rejectNonJson` で確かめる）
 - DB は使うときに開く（`src/infrastructure/sqlite/connection.ts` の `getDb`。`next build` がルートを読み込んだときに DB を作らないように）
 - 古いパスからの re-export は残さない
+- `page.tsx` には部品を置くだけにして、本体は `src/presentation/<機能>/` に置く（オーバーレイは `XxxOverlay.tsx`、コントロールパネルの画面は `controlPanel/XxxPage.tsx`）。複数の機能で使うものは、コントロールパネルのカードの共通部品（`LiveCard`・`SectionTitle` など）を `controlPanel/`、エフェクトを `stream/effects/`、そのほかのフックと定義を `shared/` に置く
 - `tools/salmon-result/salmon_result.py` は、ブキとオオモノの定義の TypeScript を Node の型除去で直接読む。この 2 ファイル（`src/domain/salmon/weapons.ts` と `src/domain/salmon/bosses.ts`）には import を書かない（ESLint で禁止している）
 
 ## 移行の状況
@@ -62,5 +63,5 @@ app/                        Next.js のルートだけ。page は presentation �
 | 5 | サーモンランの記録・スケジュール・ブキ埋め・振り返り・サイドパネルの設定 | 済 |
 | 6 | リザルトの取り込み・お祝い・スコア表示・配信画面の設定 | 済 |
 | 7 | 視聴者参加の受付・シャケみくじ・画面スタンプ | 済 |
-| 8 | `components/` を `presentation/<機能>/` へ移す | — |
+| 8 | `components/` を `presentation/<機能>/` へ移す | 済 |
 | 9 | API の呼び出しとポーリングの共通化、大きい部品の分割 | — |

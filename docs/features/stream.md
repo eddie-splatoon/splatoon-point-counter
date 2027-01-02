@@ -1,8 +1,8 @@
 # 配信画面の設定・スコア・メッセージ・バーンダウン・エフェクト
 
-- **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア（値が長くて幅に収まらなければラベルごと縮める）、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `components/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
-- **バーンダウンチャートオーバーレイ** (`/burndown-overlay`) - 進捗状況を可視化
-- **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・SHOOTING_STAR・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフト・いいねの演出に使う
+- **スコア＆メッセージオーバーレイ** (`/obs-overlay`) - メインのオーバーレイ表示。縦型配信用（640x300、左下の立ち絵の左に置く。左寄せで上の段にスコア（値が長くて幅に収まらなければラベルごと縮める）、下の段に暗い帯を敷いたメッセージと Tips。エフェクトは出さない）は `/obs-overlay/vertical`。本体は `src/presentation/stream/ScoreMessageOverlay.tsx`（`layout: 'landscape' | 'portrait'`）
+- **バーンダウンチャートオーバーレイ** (`/burndown-overlay`) - 進捗状況を可視化。本体は `src/presentation/stream/BurndownOverlay.tsx`
+- **エフェクトオーバーレイ** (`/effect-overlay`) - エフェクト（`/api/stream-data` の `lastEvent`。LOVE・STAR・SPARKLE・BUBBLE・SHOOTING_STAR・FIREWORKS）だけを画面いっぱいに出す（縦型配信用 1080x1920。エフェクトは vw / vh で広がるのでどの大きさでも使える）。開いた時点で出ていたものは出さない。TikTok のギフト・いいねの演出に使う。本体は `src/presentation/stream/EffectOverlay.tsx`
 
 ## データモデル
 
@@ -69,7 +69,7 @@ export interface StreamData extends StreamSettings {
 
 ## `/app/obs-overlay/page.tsx`
 
-メインのオーバーレイ画面。本体は `components/ScoreMessageOverlay.tsx`（縦型配信用の `/obs-overlay/vertical` と共通）。
+メインのオーバーレイ画面。本体は `src/presentation/stream/ScoreMessageOverlay.tsx`（縦型配信用の `/obs-overlay/vertical` と共通）。
 
 - 1秒ごとに `/api/stream-data` をポーリング
 - `ScoreDisplay` と `MessageScroller` を表示
@@ -78,7 +78,7 @@ export interface StreamData extends StreamSettings {
 
 ## `/app/burndown-overlay/page.tsx`
 
-バーンダウンチャート専用のオーバーレイ（250x584px）。
+バーンダウンチャート専用のオーバーレイ（250x584px）。本体は `src/presentation/stream/BurndownOverlay.tsx`。
 
 - 1秒ごとにデータをポーリング
 - 目標達成時（残りポイント ≤ 0）に `FireworksEffect` を表示（`PATCH /api/stream-data {event: 'FIREWORKS'}` でエフェクトだけを送る。設定を丸ごと送ると、開いたときの古い値でコントロールパネルの設定を上書きしてしまうため）
@@ -88,13 +88,13 @@ export interface StreamData extends StreamSettings {
 
 スコア表示（`/obs-overlay` の `scoreLabel` / `scoreValue`）を、サーモンランのリザルトの取り込みのたびに自動で入れる機能。
 
-- 値と設定 `{scoreLabel, scoreValue, autoUpdate}` は SQLite の `app_state`（キー `scoreDisplay`）。`GET /api/stream-data` は `StreamData` に合わせて返す。以前はコントロールパネルが `StreamData` を丸ごと POST していたので、サーバーで書き換えても次の保存で戻っていた。いまはパネルの POST に含めず、配信中の画面の「ときどき直すもの」の「直す」（`components/ScoreDisplayPanel.tsx` の `ScoreDisplayEditor`）が `PATCH /api/score-display`（送った項目だけ書き換える。`Content-Type: application/json` 必須）で「反映」したときだけ保存する。自動更新の ON/OFF は設定の「スコア表示の自動更新」（`ScoreAutoUpdateCard`）。編集中は 3 秒ごとの読み込み直しで入力を上書きしない
+- 値と設定 `{scoreLabel, scoreValue, autoUpdate}` は SQLite の `app_state`（キー `scoreDisplay`）。`GET /api/stream-data` は `StreamData` に合わせて返す。以前はコントロールパネルが `StreamData` を丸ごと POST していたので、サーバーで書き換えても次の保存で戻っていた。いまはパネルの POST に含めず、配信中の画面の「ときどき直すもの」の「直す」（`src/presentation/stream/ScoreDisplayPanel.tsx` の `ScoreDisplayEditor`）が `PATCH /api/score-display`（送った項目だけ書き換える。`Content-Type: application/json` 必須）で「反映」したときだけ保存する。自動更新の ON/OFF は設定の「スコア表示の自動更新」（`ScoreAutoUpdateCard`）。編集中は 3 秒ごとの読み込み直しで入力を上書きしない
 - 自動更新（`updateFromImport`。値の決め方は `src/domain/stream/importedScore.ts` の `computeScoreDisplay`）: `PATCH /api/salmon/import` が succeeded で記録したあと、最新のバイト（`jobs` の最後）で決める。`autoUpdate` が false・値を決められないときは変えない。失敗しても取り込みは成功として返す
   - いつものバイト: 「現在のバイト評価」と評価（`formatGrade`。でんせつは `720` のように数字だけ、それ以外は `たつじん+3 450`）
   - ビッグラン / バイトチームコンテスト: 「ハイスコア」と、そのバイトの日時を含むスケジュールの枠（同じ種類）で記録したバイトのチームの金イクラの最大（`getShiftHighScore`。ビッグランは失敗も数え、チームコンテストはクリアだけ。ゲーム内のハイスコアに合わせた）。日時はイカリング3の表示（日本時間）なので `src/domain/salmon/playedAt.ts` の `parsePlayedAt` でエポックミリ秒に直す。スケジュール（非公式 API）が取れない・過去の枠で見つからないときは変えない
 - 型・検証・既定値は `src/domain/stream/scoreDisplay.ts`（クライアントからも使う）
 
-## `/components/ScoreDisplay.tsx`
+## `src/presentation/stream/ScoreDisplay.tsx`
 
 スコアとラベルを表示するコンポーネント。
 
@@ -102,7 +102,7 @@ export interface StreamData extends StreamSettings {
 - 設定可能なトランジションエフェクト（slide/fade/scale/none）
 - ESLint警告: `react-hooks/set-state-in-effect` を意図的に無効化（アニメーション目的）
 
-## `/components/BurndownChart.tsx`
+## `src/presentation/stream/BurndownChart.tsx`
 
 バーンダウンチャートを描画するコンポーネント。
 

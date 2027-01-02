@@ -1,6 +1,6 @@
 import {Inter, JetBrains_Mono, Noto_Sans_JP} from 'next/font/google';
 
-import ControlPanelShell from '../../components/ControlPanelShell';
+import ControlPanelShell from '@/presentation/controlPanel/ControlPanelShell';
 
 const inter = Inter({subsets: ['latin']});
 // 日本語は unicode-range で分割されたものを使う分だけ読み込むので、preload はしない

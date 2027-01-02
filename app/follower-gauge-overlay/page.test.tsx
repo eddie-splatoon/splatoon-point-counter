@@ -10,7 +10,7 @@ import FollowerGaugeOverlayPage from './page';
 import TikTokFollowerGaugeOverlayPage from './tiktok/page';
 import VerticalFollowerGaugeOverlayPage from './vertical/page';
 
-vi.mock('../../components/InkTankGauge', () => ({
+vi.mock('@/presentation/followers/InkTankGauge', () => ({
   default: ({ current, target, variant }: { current: number; target: number; variant: string }) => (
     <div data-testid="InkTankGauge" data-variant={variant}>{current} / {target}</div>
   ),
